@@ -2,7 +2,7 @@ import { draft } from './tactics.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { resolve, rotate, cards } from './engine.js'
-const url = process.env.URL || 'http://localhost:3000/v4/'
+const url = process.env.URL || 'http://localhost:3000/'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -65,26 +65,9 @@ try {
     )
     return actual
   }
-  await p.goto(new URL('../', url).href)
-  await p.waitForSelector('.tryIV')
+  await p.goto(url)
   await p.waitForFunction(() => navigator.serviceWorker.controller)
-  await snap('classic')
-  await tap('#free')
-  await tap('#begin')
-  await tap('#skip')
-  await tap('#prev')
-  await tap('#go')
-  await p.waitForFunction(
-    () =>
-      document.querySelector('#turn').textContent.startsWith('2') &&
-      document.querySelector('#go').textContent === 'Résoudre',
-  )
-  await tap('#menu')
-  await p.waitForSelector('.tryIV')
-  const v3 = () => p.evaluate(() => localStorage.getItem('ringfall1.state'))
-  const snapshot = await v3()
-  assert.ok(snapshot)
-  await tap('.tryIV')
+  assert.equal(await p.locator('#menu a').count(), 0)
   await p.waitForSelector('#start')
   await snap('menu')
   await tap('#start')
@@ -256,12 +239,8 @@ try {
   await tap('#analysis')
   await snap('compare')
   await tap('#close')
-  assert.equal(await v3(), snapshot)
-  await tap('#menu a')
-  await tap('#resume')
-  assert.equal(await v3(), snapshot)
   assert.deepEqual(errors, [])
-  console.log('V3 intacte, reprise hors ligne, atelier, victoire et défaite OK')
+  console.log('reprise hors ligne, atelier, victoire et défaite OK')
 } finally {
   await browser.close()
 }

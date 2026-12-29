@@ -22,7 +22,7 @@ export function art(id) {
   let i = cards[id].art
   if (i >= 60) i += 4
   const n = i % 16
-  return `<span class="art" style="background-image:url(../assets/atlas${Math.floor(i / 16)}.webp);background-position:${((n % 4) * 115 + 7.5) / 3.6}% ${i < 16 ? [1.5, 31.9, 62.4, 95.6][Math.floor(n / 4)] : (Math.floor(n / 4) * 115 + 7.5) / 3.6}%"></span>`
+  return `<span class="art" style="background-image:url(${windowAtlas(Math.floor(i / 16))});background-position:${((n % 4) * 115 + 7.5) / 3.6}% ${i < 16 ? [1.5, 31.9, 62.4, 95.6][Math.floor(n / 4)] : (Math.floor(n / 4) * 115 + 7.5) / 3.6}%"></span>`
 }
 export function modal(title, html, style = '') {
   const d = document.querySelector('#overlay')
@@ -52,4 +52,8 @@ export function detail(id, s) {
     `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.rune === id ? '<p>Gravure · +3 dégâts sur la cible principale ce tour, inclus dans la valeur affichée.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
     'artwork',
   )
+}
+
+export function windowAtlas(n) {
+  return globalThis.ringfallArt?.[n] || 'assets/atlas' + n + '.webp'
 }

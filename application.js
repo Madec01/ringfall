@@ -89,7 +89,7 @@ export function atMenu() {
   if (
     pending &&
     !document.hidden &&
-    $('#hall.home:not([hidden])') &&
+    $('#menu:not([hidden])') &&
     !$('dialog[open],.rf-workshop')
   )
     reload()
@@ -98,7 +98,7 @@ export function applicationSettings(modal) {
   const panel = $('#appOptions')
   panel.innerHTML = `<h3>Ringfall · ${version}</h3>
  <button data-install id="installGame">Installer le jeu</button><span id="installState"></span>
- ${supported ? '<button id="updateGame">Vérifier les mises à jour</button><p id="updateState" role="status"></p>' : '<p>Les mises à jour nécessitent la <a href="' + publicUrl + '">version en ligne</a>. Pour transférer votre profil, utilisez Exporter et Importer depuis votre nom.</p>'}`
+ ${supported ? '<button id="updateGame">Vérifier les mises à jour</button><p id="updateState" role="status"></p>' : '<p>Les mises à jour nécessitent la <a href="' + publicUrl + '">version en ligne</a>.</p>'}`
   $('#installGame').onclick = () => install(modal)
   if (supported)
     $('#updateGame').onclick = () => (pending ? reload() : check(true))

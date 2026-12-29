@@ -30,7 +30,7 @@ test('60 cartes illustrées et jouables sur les 14 modèles', () => {
     assert.ok(c.art >= 0 && c.art < 120)
     assert.match(sign(c.id), /svg/)
     const path = art(c.id).match(/url\((.+?)\)/)[1]
-    assert.ok(existsSync(new URL(path, import.meta.url)), path)
+    assert.ok(existsSync(new URL('../' + path, import.meta.url)), path)
   }
 })
 

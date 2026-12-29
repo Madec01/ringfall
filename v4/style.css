@@ -1,10 +1,10 @@
 @font-face {
   font-family: cin;
-  src: url(../assets/cinzel.woff2);
+  src: url(assets/cinzel.woff2);
 }
 @font-face {
   font-family: ale;
-  src: url(../assets/alegreya-sans.woff2);
+  src: url(assets/alegreya-sans.woff2);
 }
 :root {
   --gold: #ffda92;
@@ -30,7 +30,7 @@ body {
   overflow: hidden;
   background:
     linear-gradient(#0b0813bc, #10091766 36%, #140d1a70 67%, #090711f7),
-    url(../assets/crypt.webp) center/cover;
+    url(assets/crypt.webp) center/cover;
 }
 button,
 a {
@@ -89,7 +89,7 @@ main {
       #100c16b0 44%,
       #0a0710f7 66%
     ),
-    url(../assets/home.webp) 83% top/auto 74% no-repeat,
+    url(assets/home.webp) 83% top/auto 74% no-repeat,
     #100c16;
   overflow: auto;
 }
@@ -102,7 +102,7 @@ nav {
   padding: 10px 14px;
   align-items: center;
 }
-nav a,
+nav #installHome,
 .prefs {
   font: 16px cin;
   background: #100c17d9;
@@ -842,7 +842,7 @@ canvas {
   opacity: 0;
 }
 @media (max-width: 365px) {
-  nav a {
+  nav #installHome {
     font-size: 13px;
     padding: 10px 8px;
   }
@@ -884,4 +884,32 @@ canvas {
 }
 #rivals:has(.shared) .who {
   margin-bottom: 3px;
+}
+#prefs {
+  margin-left: auto;
+}
+#prefs.updateReady {
+  box-shadow: 0 0 12px var(--gold);
+}
+#appOptions {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#updateState {
+  font-size: 16px;
+}
+#daily {
+  font: 600 17px ale;
+  color: #ffe0a0;
+  padding: 10px 15px;
+  border-radius: 22px;
+  border: 1px solid #b88d55;
+  background: linear-gradient(#412834f2, #211620f2);
+  margin-left: auto;
+}
+@media (max-height: 650px) {
+  #portal.hasRun #story {
+    display: none;
+  }
 }

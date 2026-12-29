@@ -59,7 +59,7 @@ export function tracker(version) {
 }
 export function summary() {
   const data = records()
-  return [3, 4]
+  return [4]
     .map((v) => {
       const rows = data[v] || []
       const avg = (k) =>
@@ -73,7 +73,7 @@ export function summary() {
         2000
       return (
         '<p><b>Ringfall ' +
-        (v === 3 ? 'III' : 'IV') +
+        'IV' +
         '</b><br>' +
         (rows.length
           ? rows.length +

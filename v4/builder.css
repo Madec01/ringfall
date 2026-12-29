@@ -9,7 +9,7 @@
     sans-serif;
   background:
     linear-gradient(180deg, #100b19cc, #0a0811aa 35%, #0a0813fa 84%),
-    url(../assets/crypt.webp) center/cover;
+    url(assets/crypt.webp) center/cover;
   isolation: isolate;
 }
 #builder .bWrap {

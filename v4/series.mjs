@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { resolve, rotate, maneuver } from './engine.js'
-const url = process.env.URL || 'http://localhost:3000/v4/'
+const url = process.env.URL || 'http://localhost:3000/'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],

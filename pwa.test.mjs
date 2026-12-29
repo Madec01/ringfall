@@ -60,10 +60,12 @@ const browser = await chromium.launchPersistentContext('', {
 })
 try {
   const page = browser.pages()[0]
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(30000)
   const click = (id) => page.click('#' + id)
   const state = () =>
-    page.evaluate(() => localStorage.getItem('ringfall1.state'))
+    page.evaluate(() => localStorage.getItem('ringfall4.spatial.1'))
   const version = async () =>
     page.waitForFunction((r) => document.title.startsWith(r + '-'), rev)
   await page.goto('http://127.0.0.1:' + server.address().port + '/ringfall/')
@@ -89,12 +91,11 @@ try {
   await page.evaluate(() => dispatchEvent(new Event('online')))
   await version()
   console.log('automatic OK')
-  await click('free')
-  await click('begin')
-  await click('skip')
-  await click('prev')
+  await click('start')
+  await click('right')
   const saved = await state()
-  assert(JSON.parse(saved).history.length)
+  assert.equal(JSON.parse(saved).run.offset, 1)
+  await click('help')
   await click('settings')
   rev = 'broken'
   await click('updateGame')
@@ -113,9 +114,9 @@ try {
   await click('updateGame')
   await version()
   await page.waitForSelector('#resume:visible')
-  assert(await page.isHidden('main'))
+  assert(await page.isHidden('#fight'))
   await click('resume')
-  await page.waitForSelector('#settings:visible')
+  await page.waitForSelector('#fight:visible')
   assert.equal(await state(), saved)
   console.log('manual + combat OK')
   server.close()
@@ -124,6 +125,7 @@ try {
   await page.reload()
   await version()
   await click('resume')
+  await click('help')
   await click('settings')
   await click('updateGame')
   await page.waitForFunction(() =>
@@ -132,7 +134,22 @@ try {
     ),
   )
   assert.equal(await state(), saved)
-  console.log('offline OK')
+  for (const route of [
+    'v4/',
+    'v4classic/',
+    'v4classic/index.html',
+    'v4/index.html',
+  ]) {
+    await page.goto(new URL(route, page.url()).href)
+    await page.waitForSelector('#resume:visible')
+    assert.equal(new URL(page.url()).pathname, '/ringfall/')
+    assert.equal(await state(), saved)
+  }
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [
+    'ringfall-test-c',
+  ])
+  assert.deepEqual(errors, [])
+  console.log('offline, old links and cache cleanup OK')
 } finally {
   await browser.close()
   if (server.listening) server.close()

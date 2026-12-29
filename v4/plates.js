@@ -1,3 +1,4 @@
+import { windowAtlas } from './cards.js'
 import * as T from 'three'
 import {
   body,
@@ -237,7 +238,7 @@ function cardArt(invalidate) {
           map.needsUpdate = true
           invalidate()
         }
-        sheet.src = '../assets/atlas' + n + '.webp'
+        sheet.src = windowAtlas(n)
       }
       return
     }

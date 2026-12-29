@@ -342,3 +342,22 @@ test('Rouages conserve ses huit cartes et expose le héros à une attaque dès l
   assert.equal(p.next.units[0].hp, s.units[0].hp - 6)
   assert.equal(p.steps, 2)
 })
+import { daily } from './daily.js'
+test('365 défis reproductibles, deux menaces et une victoire réalisable dans le délai', () => {
+  for (let day = 20000; day < 20365; day++) {
+    const { base, path } = daily(day)
+    assert.ok(path.length >= 3 && path.length <= 5)
+    assert.ok(
+      base.units
+        .slice(1)
+        .every((u) => cards[base.ids[u.slot]].kind === 'attack'),
+    )
+    let s = { ...base, limit: path.length }
+    for (const { ops, target } of path) {
+      for (const op of ops) s = maneuver(s, op)
+      s = resolve(s, target).next
+    }
+    assert.equal(s.result, 'Victoire')
+  }
+  assert.deepEqual(daily(123), daily(123))
+})

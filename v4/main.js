@@ -1,3 +1,10 @@
+import { daily } from './daily.js'
+import {
+  applicationSettings,
+  install,
+  startUpdates,
+  atMenu,
+} from '../application.js'
 import { tools, jewel, draft, seats } from './tactics.js'
 let mode = '',
   future = false
@@ -49,9 +56,13 @@ function load() {
   } catch {}
   return initial()
 }
+let challenge = false
+function currentRun() {
+  return challenge ? data.challenge : data.run
+}
 const data = load(),
   opts = data.opts,
-  sound = audio(opts, '../')
+  sound = audio(opts)
 let view,
   busy = false,
   ghost = 0,
@@ -84,9 +95,11 @@ function screen(id) {
   if (id !== 'fight') sound.score(null)
 }
 function menu() {
+  challenge = false
   screen('menu')
+  atMenu()
   const e = encounters[data.encounter],
-    r = data.run,
+    r = currentRun(),
     active = r && !r.base.result
   $('#resume').hidden = !active
   $('#portal').classList.toggle('hasRun', !!active)
@@ -193,7 +206,7 @@ function prefs() {
           `<label>${label}<input data-pref="${k}" ${k in sliders ? 'type="range" min="0" max="100" value="' + opts[k] + '"' : 'type="checkbox" ' + (opts[k] ? 'checked' : '')}></label>`,
       )
       .join('') +
-      '<button id="analysis">Comparer mes tours III et IV</button><button id="teach">Réactiver le tutoriel du duel</button><p>Prototype IV · Les parties, cartes et réglages de Ringfall III restent séparés.</p>',
+      '<button id="analysis">Statistiques des tours</button><button id="teach">Réactiver le tutoriel du duel</button><div id="appOptions"></div>',
   )
   d.querySelectorAll('input').forEach(
     (input) =>
@@ -205,6 +218,7 @@ function prefs() {
         view?.resize()
       }),
   )
+  applicationSettings(modal)
   btn('#analysis', () => {
     modal(
       'Mes tours',
@@ -224,18 +238,41 @@ function prefs() {
   })
 }
 btn('.prefs', prefs)
-function begin(replay = false) {
+btn('#daily', () => {
+  const { day, base, path } = daily()
+  const resume = data.challenge?.day === day && !data.challenge.base.result
+  const best =
+    data.best?.day === day
+      ? '<p>Votre record · ' +
+        data.best.turn +
+        ' tours avec ' +
+        data.best.hp +
+        ' PV.</p>'
+      : ''
+  modal(
+    'Défi du jour',
+    `<p>Abattez l’Assassin et le Vagabond en <b>${path.length} tours maximum</b>. Les deux sont prêts à frapper dès le premier tour.</p><p>Une roue imposée, vos deux reliques et autant d’essais que vous voulez. Votre combat libre est conservé.</p>${best}<button id="launch" class="primary">${resume ? 'Reprendre · Tour ' + data.challenge.base.turn : 'Relever le défi'}</button>`,
+  )
+  btn('#launch', () => {
+    challenge = true
+    if (resume) return enter()
+    begin(false, { day, base: { ...base, limit: path.length } })
+  })
+})
+function begin(replay = false, trial = null) {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]
   const base = replay
-    ? data.run.start
-    : create(
+    ? currentRun().start
+    : (trial?.base ??
+      create(
         data.sets[data.index].ids,
         data.encounter,
         seed,
         data.shift === -1 ? seed % 8 : data.shift,
-      )
-  data.run = {
-    gear: replay ? data.run.gear : data.gear.slice(),
+      ))
+  data[challenge ? 'challenge' : 'run'] = {
+    day: replay ? currentRun().day : trial?.day,
+    gear: replay ? currentRun().gear : data.gear.slice(),
     start: base,
     base,
     offset: 0,
@@ -247,7 +284,7 @@ function begin(replay = false) {
   enter()
 }
 btn('#start', () => {
-  if (!data.run || data.run.base.result) return begin()
+  if (!currentRun() || currentRun().base.result) return begin()
   modal(
     'Nouveau combat',
     '<p>La partie en cours sera remplacée. Vos roues enregistrées seront conservées.</p><button class="primary" id="confirm">Commencer</button>',
@@ -287,14 +324,14 @@ function reset() {
 }
 function guide() {
   if (busy || gesture || future) return
-  const { base } = data.run
+  const { base } = currentRun()
   modal(
     'La Crypte',
     `<p>${encounters[base.encounter].desc}</p>
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les deux reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
- <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. Égalité après ${base.limit} tours sans vainqueur.</p>
+ <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${challenge ? 'Défi manqué' : 'Égalité'} après ${base.limit} tours sans vainqueur.</p>
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">Recommencer</button><button id="settings">Réglages</button>`,
   )
   btn('#settings', prefs)
@@ -304,7 +341,7 @@ function guide() {
 btn('#help', guide)
 btn('#turn', guide)
 function plan() {
-  const r = data.run
+  const r = currentRun()
   const s = draft(r, ghost)
   return { s, ...resolve(s, r.target) }
 }
@@ -314,7 +351,7 @@ function cardLabel(s, id) {
     : sign(id, s) + (s.rune === id ? ' ✧ ' : ' ') + cards[id].name
 }
 function report() {
-  if (future || busy || gesture || data.run?.base.result) return
+  if (future || busy || gesture || currentRun()?.base.result) return
   const { s, next, events, notes } = plan()
   modal(
     'Tour ' + s.turn,
@@ -339,8 +376,8 @@ function report() {
   btn('#timeline', () =>
     modal(
       'Journal',
-      data.run.log
-        .map(
+      currentRun()
+        .log.map(
           (t, i) =>
             '<p><b>Tour ' + (i + 1) + '</b><br>' + t.join('<br>') + '</p>',
         )
@@ -354,7 +391,7 @@ function info(s, next, i, current = null, acted = false) {
   const u = s.units[i],
     v = next.units[i],
     id = s.ids[u.slot],
-    target = data.run.target === i
+    target = currentRun().target === i
   const face = i && s.encounter === 3
   const life = current || u
   const shield = life.shield
@@ -395,9 +432,9 @@ function showStats(s, next, snapshot, events = []) {
   document.querySelectorAll('[data-unit]').forEach(
     (el) =>
       (el.onclick = () => {
-        if (future || busy || gesture || data.run?.base.result) return
+        if (future || busy || gesture || currentRun()?.base.result) return
         const i = +el.dataset.unit,
-          r = data.run
+          r = currentRun()
         if (i && i !== r.target) {
           r.target = i
           sound.play('tap')
@@ -408,7 +445,7 @@ function showStats(s, next, snapshot, events = []) {
   )
 }
 function instructions(s, next, notes) {
-  const r = data.run
+  const r = currentRun()
   const scheduled = s.upcoming
   const suffix = notes.join(' · ')
   const first =
@@ -466,13 +503,18 @@ function instructions(s, next, notes) {
   $('#right').classList.toggle('hint', first && !r.offset && !ghost)
 }
 function paint(delta = 0) {
-  const r = data.run,
+  const r = currentRun(),
     { s, next, notes, events } = plan()
   view.show(s, delta)
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
-    'La Crypte <span>· Tour ' + s.turn + ' / ' + s.limit + '</span>'
+    (challenge ? 'Défi' : 'La Crypte') +
+    ' <span>· Tour ' +
+    s.turn +
+    ' / ' +
+    s.limit +
+    '</span>'
   instructions(s, next, notes)
   showStats(s, next, null, events)
   const rem = s.points
@@ -507,7 +549,7 @@ function paint(delta = 0) {
 }
 function apply(type, n) {
   if (busy || gesture || future) return
-  const r = data.run
+  const r = currentRun()
   const s = draft(r)
   const op = { type, n }
   if ((n < 0 && type !== 'turn') || !maneuver(s, op)) {
@@ -528,7 +570,7 @@ function apply(type, n) {
   paint(type === 'turn' ? n : 0)
 }
 function rotateTo(n) {
-  const delta = n - data.run.offset
+  const delta = n - currentRun().offset
   if (delta) apply('turn', delta)
 }
 btn('#undo', () => {
@@ -538,7 +580,7 @@ btn('#undo', () => {
     mode = ''
     return paint()
   }
-  const r = data.run
+  const r = currentRun()
   const op = r.history.pop()
   if (!op) return
   const d = op.type === 'turn' ? op.n : 0
@@ -548,7 +590,7 @@ btn('#undo', () => {
   paint(-d)
 })
 function peek(n) {
-  if (future || Math.abs(n) > draft(data.run).points || n === ghost) return
+  if (future || Math.abs(n) > draft(currentRun()).points || n === ghost) return
   const delta = n - ghost
   ghost = n
   paint(delta)
@@ -585,7 +627,7 @@ function position(s, next) {
 }
 function equip(s) {
   document.querySelectorAll('#belt .charm').forEach((b) => b.remove())
-  data.run.gear.forEach((type, i) => {
+  currentRun().gear.forEach((type, i) => {
     const b = document.createElement('button')
     b.className = 'charm ' + type
     b.dataset.relic = type
@@ -593,7 +635,7 @@ function equip(s) {
     b.disabled = s.used.includes(type)
     b.setAttribute('aria-pressed', mode === type)
     b.onclick = () => {
-      if (busy || gesture || future || data.run.base.result) return
+      if (busy || gesture || future || currentRun().base.result) return
       if (type === 'wake' && !s.spent.length)
         return notice('Toutes les cartes sont actives')
       mode = mode === type ? '' : type
@@ -606,7 +648,7 @@ for (const dir of [-1, 1]) {
   const el = $(dir < 0 ? '#left' : '#right')
   let timer
   el.onpointerdown = (e) => {
-    if (future || busy || gesture || data.run?.base.result) return
+    if (future || busy || gesture || currentRun()?.base.result) return
     el.setPointerCapture(e.pointerId)
     gesture = { id: e.pointerId }
     timer = setTimeout(() => peek(dir), 230)
@@ -627,16 +669,16 @@ for (const dir of [-1, 1]) {
           e.clientY <= b.bottom
         ) {
           if (ghost) commitGhost()
-          else rotateTo(data.run.offset + dir)
+          else rotateTo(currentRun().offset + dir)
         } else peek(0)
       }
   el.onclick = (e) => {
-    if (!e.detail && !busy && !gesture && !future && !data.run.base.result)
-      rotateTo(data.run.offset + dir)
+    if (!e.detail && !busy && !gesture && !future && !currentRun().base.result)
+      rotateTo(currentRun().offset + dir)
   }
 }
 function commitGhost() {
-  const r = data.run
+  const r = currentRun()
   for (let i = 0; i < Math.abs(ghost); i++)
     r.history.push({ type: 'turn', n: Math.sign(ghost) })
   r.offset += ghost
@@ -655,7 +697,7 @@ function angle(e) {
   )
 }
 cv.onpointerdown = (e) => {
-  if (future || busy || gesture || data.run?.base.result) return
+  if (future || busy || gesture || currentRun()?.base.result) return
   const slot = view.hit(e.clientX, e.clientY)
   if (slot < 0) return
   if (mode === 'swap' || mode === 'wake') return apply(mode, slot)
@@ -669,13 +711,13 @@ cv.onpointermove = (e) => {
   const change = Math.atan2(Math.sin(a), Math.cos(a)) / (Math.PI / 4)
   if (Math.abs(change) > 0.27) gesture.drag = true
   const n = Math.sign(change) * Math.min(2, Math.floor(Math.abs(change) + 0.67))
-  const cap = draft(data.run).points,
-    x = data.run.offset + Math.max(-cap, Math.min(cap, n))
-  if (n && x === data.run.offset && !gesture.warn) {
+  const cap = draft(currentRun()).points,
+    x = currentRun().offset + Math.max(-cap, Math.min(cap, n))
+  if (n && x === currentRun().offset && !gesture.warn) {
     notice('Plus de points de manœuvre')
     gesture.warn = true
   }
-  peek(x - data.run.offset)
+  peek(x - currentRun().offset)
 }
 cv.onpointerup =
   cv.onpointercancel =
@@ -720,7 +762,7 @@ async function play() {
     return
   }
   if (gesture) return
-  const r = data.run
+  const r = currentRun()
   if (r.base.result) return result()
   const { s, next, events, steps, notes } = plan()
   metrics.finish()
@@ -731,6 +773,19 @@ async function play() {
   $('#go').textContent = 'Accélérer'
   if (s.encounter === 0 && r.start.ids.every((id, i) => id === wheels[0][i]))
     data.tutorial = false
+  if (challenge && next.result === 'Victoire') {
+    const best = data.best,
+      hp = next.units[0].hp
+    if (
+      !best ||
+      best.day !== r.day ||
+      next.turn < best.turn ||
+      (next.turn === best.turn && hp > best.hp)
+    ) {
+      data.best = { day: r.day, turn: next.turn, hp }
+      r.record = true
+    }
+  }
   r.base = next
   r.target = next.units[r.target]?.hp
     ? r.target
@@ -791,19 +846,25 @@ async function play() {
 }
 btn('#go', play)
 function result() {
-  const s = data.run.base
+  const s = currentRun().base
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
   modal(
-    s.result,
-    `<p>${encounters[s.encounter].name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite des douze tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
+    challenge
+      ? s.result === 'Victoire'
+        ? 'Défi réussi'
+        : 'Défi manqué'
+      : s.result,
+    (currentRun().record ? '<p>Nouveau record du jour !</p>' : '') +
+      `<p>${encounters[s.encounter].name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
   )
   btn('#restart', () => begin(true))
+  if (challenge) $('#another').textContent = 'Menu'
   btn('#another', menu)
   btn('#timeline', () =>
     modal(
       'Journal',
-      data.run.log
-        .map(
+      currentRun()
+        .log.map(
           (t, i) =>
             '<p><b>Tour ' + (i + 1) + '</b><br>' + t.join('<br>') + '</p>',
         )
@@ -811,8 +872,6 @@ function result() {
     ),
   )
 }
-if ('serviceWorker' in navigator)
-  navigator.serviceWorker
-    .register('../sw.js', { scope: '../' })
-    .catch(() => notice('Mode hors connexion indisponible'))
+btn('#installHome', () => install(modal))
+startUpdates()
 menu()

@@ -14,9 +14,15 @@ function data(file) {
     readFileSync('dist/' + file).toString('base64')
   )
 }
-const js = read('game.js')
-  .replace(/assets\/(?:music|duel|vault|foley)\.mp3/g, (file) => data(file))
-  .replaceAll('</script>', '<\\/script>')
+const js =
+  'globalThis.ringfallArt=' +
+  JSON.stringify(
+    Array.from({ length: 8 }, (_, n) => data('assets/atlas' + n + '.webp')),
+  ) +
+  ';' +
+  read('game.js')
+    .replace(/assets\/(?:music|duel|vault|foley)\.mp3/g, (file) => data(file))
+    .replaceAll('</script>', '<\\/script>')
 const css = read('style.css').replace(
   /url\((assets\/[^)]+)\)/g,
   (_, file) => 'url(' + data(file) + ')',
@@ -30,6 +36,6 @@ const html = read('index.html')
   .replace(/<link rel="stylesheet"[^>]+>/, () => '<style>' + css + '</style>')
   .replace(
     /<script[^>]+><\/script>/,
-    () => '<script>' + js + '</script><!--' + licenses + '-->',
+    () => '<script type="module">' + js + '</script><!--' + licenses + '-->',
   )
 writeFileSync('Ringfall.html', html)

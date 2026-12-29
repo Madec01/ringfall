@@ -1,23 +1,26 @@
 import { build } from 'esbuild'
 import {
   cpSync,
+  rmSync,
   readFileSync,
   writeFileSync,
   readdirSync,
   mkdirSync,
 } from 'node:fs'
 import { createHash } from 'node:crypto'
-mkdirSync('dist', { recursive: true })
-for (const f of ['index.html', 'assets', 'style.css', 'game.webmanifest'])
+// Produce a single playable build, even when dist contains a previous release.
+rmSync('dist', { recursive: true, force: true })
+mkdirSync('dist')
+for (const f of ['index.html', 'assets', 'game.webmanifest'])
   cpSync(f, 'dist/' + f, { recursive: true })
 writeFileSync(
   'dist/style.css',
-  ['style.css', 'hall.css', 'workshop.css', 'combos.css', 'alignment.css']
+  ['v4/style.css', 'v4/builder.css']
     .map((f) => readFileSync(f, 'utf8'))
     .join('\n'),
 )
 await build({
-  entryPoints: ['main.js'],
+  entryPoints: ['v4/main.js'],
   outfile: 'dist/game.js',
   minify: true,
   bundle: true,
@@ -28,25 +31,15 @@ await build({
   },
   legalComments: 'inline',
 })
-for (const mode of ['v4', 'v4classic']) {
-  mkdirSync('dist/' + mode, { recursive: true })
-  cpSync(mode + '/index.html', 'dist/' + mode + '/index.html')
+for (const alias of ['v4', 'v4classic']) {
+  mkdirSync('dist/' + alias)
   writeFileSync(
-    'dist/' + mode + '/style.css',
-    [mode + '/style.css', mode + '/builder.css']
-      .map((f) => readFileSync(f, 'utf8'))
-      .join('\n'),
+    'dist/' + alias + '/index.html',
+    `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Ringfall</title><script>location.replace('../')</script><meta http-equiv="refresh" content="0;url=../"><a href="../">Jouer à Ringfall</a></html>`,
   )
-  await build({
-    entryPoints: [mode + '/main.js'],
-    outfile: 'dist/' + mode + '/game.js',
-    minify: true,
-    bundle: true,
-    legalComments: 'inline',
-  })
 }
 const files = readdirSync('dist', { recursive: true }).filter(
-  (x) => !['assets', 'v4', 'v4classic', 'sw.js'].includes(x),
+  (x) => !['assets', 'v4', 'v4classic'].includes(x),
 )
 const integrity = Object.fromEntries(
   files.sort().map((file) => [
