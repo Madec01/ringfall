@@ -900,3 +900,72 @@ body.calm * {
     margin-bottom: 24px;
   }
 }
+#installHome {
+  background: #171426df;
+  border: 1px solid #e8c484;
+  border-radius: 22px;
+  padding: 8px 14px;
+  margin-right: 12px;
+  min-height: 42px;
+  font-size: 15px;
+  gap: 6px;
+}
+#appOptions {
+  margin-top: 16px;
+  border-top: 1px solid #926d48;
+  padding-top: 12px;
+}
+#appOptions h3 {
+  margin: 0 0 6px;
+  font: 17px cin;
+  color: #ffda90;
+}
+#appOptions button {
+  font-size: 16px;
+}
+#updateState,
+#installState {
+  font-size: 15px;
+  margin: 6px 0;
+}
+#installState:empty {
+  display: none;
+}
+dialog a {
+  color: #ffda90;
+  text-decoration: underline;
+}
+.updateReady {
+  position: relative;
+}
+.updateReady:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #76eaff;
+  box-shadow: 0 0 8px #54dfff;
+}
+@media (max-width: 600px) {
+  #installHome {
+    padding: 8px;
+    width: 42px;
+    margin-right: 6px;
+  }
+  #installHome span {
+    display: none;
+  }
+  #amber {
+    padding: 6px 9px;
+    margin-right: 6px;
+  }
+  #profile > span:last-child {
+    max-width: 25vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

@@ -26,7 +26,9 @@ Le losange indique votre cible. Touchez l’autre ennemi pour le viser. Maintene
 
 ## Installation et sauvegarde
 
-Dans Chrome Android, ouvrez le jeu en HTTPS puis choisissez Installer l’application ou Ajouter à l’écran d’accueil. Laissez le premier téléchargement se terminer avant de couper le réseau. Fermez toutes les fenêtres du jeu puis rouvrez-les pour activer une mise à jour. Pour récupérer une ancienne partie, conservez vos données de site.
+Sur Android, ouvrez [Ringfall](https://madec01.github.io/ringfall/) dans Chrome et touchez la flèche de téléchargement ou **Réglages → Installer le jeu**. Confirmez dans le navigateur. Attendez la fin du téléchargement avant de passer hors connexion.
+
+Le jeu en ligne ou installé vérifie les mises à jour au lancement, au retour au premier plan, à la reconnexion et toutes les 15 minutes quand il est visible. Il vérifie chaque fichier avant de remplacer la version hors ligne. La nouvelle version s’ouvre automatiquement au menu. En combat, ouvrez **Réglages → Vérifier les mises à jour**, puis **Mettre à jour maintenant** pour reprendre immédiatement sur la nouvelle version. Depuis la 3.0.0, rouvrez le jeu en ligne une première fois puis rechargez-le. Le fichier autonome Ringfall.html reste une version fixe.
 
 Le navigateur conserve la partie et les réglages localement. Touchez votre nom puis **Exporter** pour transférer le profil en JSON. L’import remplace le profil et la partie locale après confirmation. Il crée une copie du profil précédent. Les combats en cours restent propres à l’appareil d’origine. Aucun serveur de compte.
 
@@ -41,7 +43,7 @@ npm run build
 python3 -m http.server 3000 --directory dist
 ```
 
-Ouvrez http://localhost:3000/. Pour vérifier une expédition complète, exécutez dans un deuxième terminal `node browser.test.mjs` avec Chromium. CHROME permet de choisir son exécutable. URL change la cible du test et SHOTS désigne le répertoire de captures. Le script utilise un profil de navigateur temporaire. `npm run standalone` génère Ringfall.html avec les ressources intégrées.
+Après la compilation, lancez `node pwa.test.mjs` avec Chromium pour vérifier l’installation, les mises à jour et la reprise hors ligne. Ouvrez http://localhost:3000/. Pour vérifier une expédition complète, exécutez dans un deuxième terminal `node browser.test.mjs` avec Chromium. CHROME permet de choisir son exécutable. URL change la cible du test et SHOTS désigne le répertoire de captures. Le script utilise un profil de navigateur temporaire. `npm run standalone` génère Ringfall.html avec les ressources intégrées.
 
 Le workflow Pages publie dist à chaque mise à jour de main. Un tag vX.Y.Z lance la création d’une version téléchargeable.
 

@@ -1,26 +1,43 @@
 const cacheName = 'ringfall-VERSION'
-self.addEventListener('install', (e) =>
-  e.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(FILES))),
-)
-self.addEventListener('activate', (e) =>
-  e.waitUntil(
+const files = FILES
+const scope = self.registration.scope
+self.addEventListener('install', (event) => {
+  // A failed or partial deployment must leave the previous version operational.
+  event.waitUntil(
     (async () => {
-      for (const key of await caches.keys())
+      const cache = await caches.open(cacheName)
+      await cache.addAll(
+        Object.entries(files).map(
+          ([file, integrity]) =>
+            new Request(new URL(file, scope), { cache: 'reload', integrity }),
+        ),
+      )
+      await self.skipWaiting()
+    })(),
+  )
+})
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim()
+      for (const key of await caches.keys()) {
         if (key.startsWith('ringfall-') && key !== cacheName)
           await caches.delete(key)
-      await clients.claim()
+      }
     })(),
-  ),
-)
-self.addEventListener('fetch', (e) => {
-  if (e.request.method === 'GET')
-    e.respondWith(
-      caches
-        .open(cacheName)
-        .then(
-          async (cache) =>
-            (await cache.match(e.request, { ignoreSearch: true })) ||
-            fetch(e.request),
-        ),
-    )
+  )
+})
+self.addEventListener('fetch', (event) => {
+  const request = event.request
+  if (request.method !== 'GET' || !request.url.startsWith(scope)) return
+  const path =
+    new URL(request.url).pathname.slice(new URL(scope).pathname.length) ||
+    'index.html'
+  if (!Object.hasOwn(files, path)) return
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      return (await cache.match(new URL(path, scope))) || fetch(request)
+    })(),
+  )
 })

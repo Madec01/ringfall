@@ -1,3 +1,4 @@
+import { applicationSettings, startUpdates } from './application.js'
 import { hall } from './hall.js'
 import { profile, battle, cycle, finish, roles } from './journey.js'
 import { illustration, imageStyle } from './codex.js'
@@ -475,8 +476,9 @@ function options(fromHome) {
         ? ''
         : (run ? '' : '<p>' + again + '</p>') +
           '<button id="exit">Menu principal</button>') +
-      '<p>MaDeC Games · 3.0.0</p>',
+      '<section id="appOptions"></section>',
   )
+  applicationSettings(modal)
   if (!fromHome) {
     if (!run) wire()
     btn('#exit', () => {
@@ -717,5 +719,4 @@ if (s && !s.result) resume()
 else if (s?.result && reward && !old.ack) {
   resume()
 } else ui.home()
-if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js').catch(console.warn)
+startUpdates()

@@ -25,7 +25,7 @@ const licenses = ['cinzel', 'alegreya-sans', 'three']
   .map((f) => read('assets/' + f + '.txt'))
   .join('\n')
 const html = read('index.html')
-  .replace('assets/192.png', data('assets/192.png'))
+  .replaceAll('assets/192.png', data('assets/192.png'))
   .replace(/<link rel="manifest"[^>]+>/, '')
   .replace(/<link rel="stylesheet"[^>]+>/, () => '<style>' + css + '</style>')
   .replace(

@@ -21,16 +21,28 @@ await build({
   outfile: 'dist/game.js',
   minify: true,
   bundle: true,
+  define: {
+    RINGFALL_VERSION: JSON.stringify(
+      JSON.parse(readFileSync('package.json')).version,
+    ),
+  },
   legalComments: 'inline',
 })
 const files = readdirSync('dist', { recursive: true }).filter(
   (x) => !['assets', 'sw.js'].includes(x),
 )
-let hash = createHash('sha256')
-for (let file of files) hash.update(readFileSync('dist/' + file))
-writeFileSync(
-  'dist/sw.js',
-  readFileSync('sw.js', 'utf8')
-    .replace('VERSION', hash.digest('hex').slice(0, 12))
-    .replace('FILES', JSON.stringify(['./', ...files])),
+const integrity = Object.fromEntries(
+  files.sort().map((file) => [
+    file,
+    'sha256-' +
+      createHash('sha256')
+        .update(readFileSync('dist/' + file))
+        .digest('base64'),
+  ]),
 )
+const worker = readFileSync('sw.js', 'utf8').replace(
+  'FILES',
+  JSON.stringify(integrity),
+)
+const hash = createHash('sha256').update(worker).digest('hex').slice(0, 16)
+writeFileSync('dist/sw.js', worker.replace('VERSION', hash))

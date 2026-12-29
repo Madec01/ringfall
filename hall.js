@@ -1,3 +1,4 @@
+import { install, atMenu } from './application.js'
 import { backup, restore, write, read } from './save.js'
 import { openWorkshop } from './workshop.js'
 import { codex } from './codex.js'
@@ -67,7 +68,7 @@ export function hall({
     root.className = 'home'
     root.innerHTML = `
   <div class="mast"><button id="profile"><span class="level">${p.level}</span><span>${escape(p.name)}<small class="xp"><i style="width:${(100 * p.xp) / need(p.level)}%"></i></small></span></button>
-  <div><button id="amber">◆ ${p.amber}</button><button id="prefs" aria-label="Réglages">${$('#settings').innerHTML}</button></div></div>
+  <div><button id="amber">◆ ${p.amber}</button><button id="installHome" data-install aria-label="Installer Ringfall" title="Installer Ringfall">${sigil('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}<span>Installer</span></button><button id="prefs" aria-label="Réglages">${$('#settings').innerHTML}</button></div></div>
   <div class="welcome"><div class="brand">Ringfall</div><div class="motto">Les anneaux du destin</div>
   <div class="start">
   ${active ? `<button class="primary" id="resume">Reprendre <small>${boards[s?.board || run?.board || 0].name} · ${run ? 'Étape ' + (run.step + 1) : 'Tour ' + s.turn}</small></button>` : ''}
@@ -75,6 +76,8 @@ export function hall({
   <button id="run" class="${!active && p.wins ? 'primary' : 'secondary'}">Expédition <span>›</span></button>
   <button id="daily">${sigil(icons[4])} Défi du jour</button></div></div>
   <div class="dock">${['Codex', 'Ringpacks', 'Atelier', 'Guide'].map((t, i) => `<button id="dock${i}">${sigil(icons[i])}${t}${i === 1 && (p.pack || p.packs) ? '<b>' + (p.packs + Number(!!p.pack)) + '</b>' : ''}</button>`).join('')}</div>`
+    listen('#installHome', () => install(modal))
+    atMenu()
     listen('#prefs', () => options(true))
     listen('#profile', stats)
     listen('#amber', () => packs())
