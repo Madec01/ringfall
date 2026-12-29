@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   const relative =
     new URL(request.url).pathname.slice(new URL(scope).pathname.length) ||
     'index.html'
-  const path = relative === 'v4/' ? 'v4/index.html' : relative
+  const path = ['v4/', 'v4classic/'].includes(relative) ? relative + 'index.html' : relative
   if (!Object.hasOwn(files, path)) return
   event.respondWith(
     (async () => {
