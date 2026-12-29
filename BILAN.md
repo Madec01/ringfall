@@ -57,3 +57,15 @@ Après `npm ci`, lancer `npm test` puis `npm run standalone`. Servir dist sur le
 - `node browser.test.mjs` joue une expédition et ouvre un Ringpack.
 - `node pwa.test.mjs` simule les mises à jour automatique, incomplète et manuelle.
 - `node music.test.mjs` mesure la sortie audio de la piste en jeu.
+
+## Contrôle de la version publiée
+
+Le navigateur Chromium a ouvert [GitHub Pages](https://madec01.github.io/ringfall/) avec un profil vierge. Le script servi et le manifeste de cache étaient identiques à ceux de la compilation locale de `3fac145`. Les captures suivantes proviennent de deux parties distinctes en émulation tactile.
+
+À 360 × 800, la Fracture annoncée pour la fin du tour 3 a déplacé Propriété de trois crans antihoraires. Après annulation puis reprise hors ligne, le chevalier a bien obtenu Épée, Feu et Double avec 30 PV. Un nouveau chargement a conservé le tour 4 et la prochaine Fracture au tour 6. Le glisser-déposer sur les ennemis et les trois anneaux, la coupure du son, la musique de combat et la reprise audio hors ligne ont également passé les contrôles.
+
+<img src="screenshots/fracture.png" alt="Fracture annoncée" width="210"> <img src="screenshots/prediction.png" alt="Prévision du tour 4" width="210"> <img src="screenshots/after.png" alt="Tour 4 après reprise" width="210">
+
+À 412 × 915, un combat libre par rotations seules a abouti à une victoire au tour 13 avec 3 PV, 130 XP et un Ringpack au passage au niveau 2. Le test a comparé les intentions et les combattants après chaque résolution avec le moteur local.
+
+<img src="screenshots/crypte-412.png" alt="Combat libre sur Pages" width="230"> <img src="screenshots/victoire.png" alt="Victoire sur Pages" width="230">
