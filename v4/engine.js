@@ -26,10 +26,10 @@ add(
 add(
   'Marteau du veilleur',
   'attack',
-  6,
+  7,
   9,
   0,
-  'Brise jusqu’à 4 de protection, puis inflige 6 dégâts.',
+  'Brise jusqu’à 4 de protection, puis inflige 7 dégâts.',
   'La pierre se souvient du premier coup.',
   { shatter: 4 },
 )
@@ -131,10 +131,10 @@ add(
 add(
   'Aiguille',
   'attack',
-  5,
+  6,
   5,
   1,
-  'Inflige 5 dégâts en ignorant la protection.',
+  'Inflige 6 dégâts en ignorant la protection.',
   'Le métal a ses coutures.',
   { pierce: true },
 )
@@ -161,11 +161,12 @@ add(
 add(
   'Lame astrale',
   'attack',
-  13,
+  9,
   49,
   2,
-  'Inflige 13 dégâts.',
+  'Inflige 9 dégâts et fait tourner la roue de 2 crans ↻ en fin de tour.',
   'Celui qui la brandit ne la garde jamais.',
+  { steps: 2 },
 )
 add(
   'Reflux',
@@ -188,13 +189,76 @@ add(
   { steps: -1 },
 )
 
+add(
+  'Armure épineuse',
+  'guard',
+  6,
+  76,
+  2,
+  'Accorde 6 de garde. Au premier blocage, renvoie jusqu’à 3 dégâts absorbés.',
+  'Le fer aussi sait fleurir.',
+  { thorns: 3 },
+)
+add(
+  'Source',
+  'heal',
+  6,
+  107,
+  1,
+  'Rend jusqu’à 6 PV. En fin de tour, la roue tourne de 1 cran ↺.',
+  'Une seconde de vie remonte le courant.',
+  { steps: -1 },
+)
+add(
+  'Ancrage',
+  'guard',
+  4,
+  61,
+  2,
+  'Accorde 4 de garde et annule les rotations de fin de ce tour.',
+  'Le dernier maillon porte la ville.',
+  { anchor: true },
+)
+add(
+  'Permutation',
+  'move',
+  4,
+  24,
+  3,
+  'Un demi-tour en fin de tour échange toutes les cartes opposées.',
+  'Ce qui fut tien revient à ton rival.',
+  { steps: 4 },
+)
+add(
+  'Bélier',
+  'attack',
+  4,
+  90,
+  0,
+  'Inflige 4 dégâts et donne 4 de garde à son utilisateur.',
+  'Sous la porte, une armée.',
+  { selfGuard: 4 },
+)
+add(
+  'Ricochet',
+  'attack',
+  4,
+  70,
+  2,
+  'Inflige 4 dégâts à la cible et 7 à chaque autre adversaire.',
+  'Le second trait trouve le roi.',
+  { splash: 7 },
+)
+
 export const wheels = [
   [0, 1, 2, 3, 4, 5, 6, 7],
-  [3, 0, 9, 15, 12, 1, 5, 17],
-  [4, 3, 10, 6, 1, 2, 16, 9],
-  [5, 17, 13, 3, 14, 8, 16, 1],
-  [15, 6, 9, 2, 0, 12, 5, 11],
-  [3, 2, 4, 1, 8, 7, 11, 10],
+  [12, 0, 15, 17, 9, 1, 5, 3],
+  [4, 0, 22, 11, 6, 1, 3, 18],
+  [17, 14, 16, 1, 13, 3, 5, 8],
+  [0, 2, 5, 12, 9, 15, 6, 11],
+  [8, 3, 1, 2, 4, 11, 10, 22],
+  [9, 3, 20, 21, 5, 23, 19, 11],
+  [0, 10, 19, 3, 12, 9, 7, 16],
 ]
 export const wheelNames = [
   'Équilibre',
@@ -203,8 +267,20 @@ export const wheelNames = [
   'Rouages',
   'Audace',
   'Communes',
+  'Embuscade',
+  'Jouvence',
 ]
 
+export const strategies = [
+  'Apprenez à alterner attaque et défense.',
+  'Huit attaques. Achevez la cible avant sa riposte.',
+  'Bloquez le premier coup, puis frappez à couvert.',
+  'Préparez vos positions avec les rotations de fin de tour.',
+  'Des armes puissantes face à face. Surveillez votre vie.',
+  'Une roue entièrement commune, sans carte rare.',
+  'Visez le plus solide pour éliminer son voisin par ricochet.',
+  'Alternez Siphon et soins pour reprendre l’avantage.',
+]
 export function valid(ids) {
   return (
     Array.isArray(ids) &&
@@ -220,13 +296,13 @@ export const encounters = [
     desc: 'Le Squelette reste en face de vous. Rotation automatique tous les 3 tours.',
     period: 3,
     life: 14,
-    enemies: [['Squelette', 0, 20]],
+    enemies: [['Squelette', 0, 23]],
   },
   {
     name: 'La patrouille',
     desc: 'Le Vagabond alterne entre le sommet et le siège de droite après chaque tour.',
     period: 3,
-    life: 22,
+    life: 18,
     enemies: [
       ['Squelette', 7, 14],
       ['Vagabond', 1, 11],
@@ -236,7 +312,7 @@ export const encounters = [
     name: 'La garde de nuit',
     desc: 'Le Gardien donne sa protection au Vagabond tant que celui-ci vit. Le Vagabond change de siège à chaque tour.',
     period: 2,
-    life: 24,
+    life: 19,
     enemies: [
       ['Gardien', 7, 21],
       ['Vagabond', 1, 19],
@@ -273,6 +349,7 @@ export function create(
       seed,
       turn: 1,
       limit: 12,
+      spent: [],
       result: null,
       upcoming: fracture(seed, e.period),
       units: [
@@ -288,12 +365,14 @@ export function rotate(s, steps) {
   if (!Number.isInteger(steps)) throw new Error('Rotation invalide')
   return { ...s, ids: s.ids.map((_, i) => s.ids[(i - steps) & 7]) }
 }
+export const spent = (state, id) => !!state.spent?.includes(id)
 const copy = (units) => units.map((u) => ({ ...u }))
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
 export function resolve(s, targetIndex = 1) {
   const events = [],
     notes = []
-  let steps = 0
+  let steps = 0,
+    anchored = false
   if (s.result) return { next: s, events, notes, steps }
   const units = copy(s.units),
     hero = units[0],
@@ -308,11 +387,23 @@ export function resolve(s, targetIndex = 1) {
       if (u.owner === actor) {
         u.shield = 0
         u.owner = null
+        delete u.thorns
       }
     if (!user.hp) continue
     const card = s.ids[user.slot],
       c = cards[card],
       parts = []
+    if (spent(s, card)) {
+      events.push({
+        actor,
+        target: actor,
+        card,
+        paused: true,
+        label: 'Dalle éteinte',
+        units: copy(units),
+      })
+      continue
+    }
     const guard = c.guard || (c.kind === 'guard' ? c.value : 0)
     const target =
       c.kind === 'attack'
@@ -336,6 +427,13 @@ export function resolve(s, targetIndex = 1) {
       }
       if (broken) parts.push('−' + broken + ' garde')
       if (blocked) parts.push(blocked + ' bloqués')
+      if (blocked && u.thorns && user.hp) {
+        const hit = Math.min(u.thorns, blocked, user.hp)
+        delete u.thorns
+        user.hp -= hit
+        parts.push('épines −' + hit + ' PV sur ' + user.name)
+      }
+      if (!u.shield) delete u.thorns
       if (loss) parts.push('−' + loss + ' PV')
       return loss
     }
@@ -346,7 +444,7 @@ export function resolve(s, targetIndex = 1) {
     }
     if (c.kind === 'attack') {
       const loss = damage(target, c.value)
-      if (c.drain) {
+      if (c.drain && user.hp) {
         parts.push(user.name)
         heal(Math.min(loss, c.drain))
       }
@@ -359,15 +457,27 @@ export function resolve(s, targetIndex = 1) {
         })
     }
     if (c.kind === 'heal') heal(c.value)
-    if (guard) {
-      units[target].shield = guard
-      units[target].owner = actor
-      parts.push('+' + guard + ' garde')
+    if ((guard || c.selfGuard) && user.hp) {
+      const protectedUnit = c.selfGuard ? user : units[target]
+      protectedUnit.shield = guard || c.selfGuard
+      protectedUnit.owner = actor
+      if (c.thorns) protectedUnit.thorns = c.thorns
+      else delete protectedUnit.thorns
+      parts.push(
+        (c.selfGuard ? user.name + ' ' : '') +
+          '+' +
+          protectedUnit.shield +
+          ' garde',
+      )
     }
     if (c.kind === 'skip') parts.push('Passe')
     if (c.steps) {
       steps += c.steps
       parts.push(sign(c.steps))
+    }
+    if (c.anchor) {
+      anchored = true
+      parts.push('Ancrage')
     }
     if (c.delay) {
       upcoming.turn++
@@ -394,6 +504,12 @@ export function resolve(s, targetIndex = 1) {
   } else if (upcoming.turn !== s.upcoming.turn)
     notes.push('Rotation reportée au tour ' + upcoming.turn)
   // Équivalence circulaire des contributions de cartes et de la fracture.
+  if (anchored && steps) {
+    steps = 0
+    notes.push('Rotation annulée')
+  }
+  // Une dalle est disponible dès qu’elle a passé une résolution sans occupant.
+  next.spent = events.map((e) => e.card)
   steps = steps % 8
   if (steps > 4) steps -= 8
   if (steps < -4) steps += 8

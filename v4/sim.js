@@ -65,10 +65,12 @@ function run(policy, ids, index, seed) {
         }
       }
     }
-    if (last === plan.action) repeat++
+    if (last === plan.action && !plan.events[0].paused) repeat++
     last = plan.action
     if (
-      plan.events.some((e) => e.actor !== 0 && cards[e.card].kind === 'attack')
+      plan.events.some(
+        (e) => !e.paused && e.actor !== 0 && cards[e.card].kind === 'attack',
+      )
     )
       noHit = false
     clicks += Math.abs(plan.d)
@@ -89,7 +91,7 @@ assert.ok(Number.isInteger(samples) && samples > 0)
 console.log('Colonnes :', encounters.map((e) => e.name).join(' | '))
 console.log(
   samples * wheels.length * encounters.length * Object.keys(policies).length,
-  'combats • victoire %, nul %, tours, crans/tour, victoire sans attaque ennemie %, même carte %',
+  'combats • victoire %, nul %, tours, crans/tour, victoire sans attaque ennemie %, même carte activée %',
 )
 for (const [p, policy] of Object.entries(policies)) {
   console.log(p)

@@ -161,7 +161,8 @@ export function stage(canvas, opts = {}) {
     playing = {
       actor,
       target,
-      action: card?.shatter ? 'Marteau' : weapons[kind],
+      action:
+        kind === 'skip' ? 'Vide' : card?.shatter ? 'Marteau' : weapons[kind],
       element: card?.id === 0 ? 'Feu' : '',
       start: performance.now(),
       duration: Math.max(duration, 1),

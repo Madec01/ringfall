@@ -424,3 +424,18 @@
   color: #ffdc91;
   border-color: #976941;
 }
+#builder .bModels small {
+  display: block;
+  color: #ecd9bf;
+  font: 15px ale;
+  margin: 4px 0;
+}
+#builder #family {
+  border: 1px solid #815d3b;
+  border-radius: 6px;
+  color: #ffdfaa;
+  padding: 5px 3px;
+  background: #1f1721;
+  font: 16px ale;
+  max-width: 48%;
+}

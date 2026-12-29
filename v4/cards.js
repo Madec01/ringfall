@@ -1,4 +1,4 @@
-import { cards } from './engine.js'
+import { cards, spent } from './engine.js'
 const ranks = ['Commune', 'Rare', 'Épique', 'Légendaire']
 export const families = {
   attack: 'Attaque',
@@ -45,11 +45,11 @@ export function modal(title, html, style = '') {
   }
   return d
 }
-export function detail(id) {
+export function detail(id, s) {
   const c = cards[id]
   modal(
     '',
-    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p><q>${c.quote}</q></section>`,
+    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s && spent(s, id) ? '<p class="unlit">× Carte éteinte. Laissez-la sur un siège libre pendant un tour pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
     'artwork',
   )
 }

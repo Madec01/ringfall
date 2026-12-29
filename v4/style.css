@@ -207,11 +207,9 @@ dialog button:not(#close) {
 #fight {
   max-width: 640px;
   display: grid;
-  grid-template-rows: clamp(42px, 6dvh, 63px) clamp(
-      32px,
-      4.7dvh,
-      50px
-    ) auto minmax(0, 1fr) auto clamp(62px, 9dvh, 90px);
+  grid-template-rows:
+    clamp(42px, 6dvh, 63px) clamp(32px, 4.7dvh, 50px)
+    auto minmax(0, 1fr) auto clamp(62px, 9dvh, 90px);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -654,4 +652,8 @@ canvas {
   max-width: 95%;
   width: max-content;
   text-align: center;
+}
+.unlit {
+  font: 600 0.94em ale;
+  color: #c3b4df;
 }

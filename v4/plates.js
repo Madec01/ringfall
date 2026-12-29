@@ -66,11 +66,11 @@ function borders(c) {
 }
 // Eight upright action plaques are typeset together on a single texture.
 // Their numbers and their illustrations travel around the bronze sockets.
-function badges(ids) {
+function badges(ids, spent) {
   return paint(1024, 512, (c) => {
     c.translate(-512, -512)
     ids.forEach((id, i) => {
-      const card = cards[id]
+      const card = spent.includes(id) ? { kind: 'skip' } : cards[id]
       const [key, ink, shade] = inks[card.kind] || inks.skip
       const [, path, cut] = glyphs[key]
       c.save()
@@ -125,7 +125,14 @@ function badges(ids) {
       c.fillStyle = '#fffbec'
       c.font = 'bold 91px sans-serif'
       c.textAlign = 'center'
-      c.fillText(card.value || Math.abs(card.steps || 0) || '–', 39, 31, 104)
+      c.fillText(
+        spent.includes(id)
+          ? '×'
+          : card.value || Math.abs(card.steps || 0) || '–',
+        39,
+        31,
+        104,
+      )
       c.restore()
     })
   })
@@ -362,7 +369,8 @@ export function plates(invalidate) {
     }
     uv.needsUpdate = numbers.needsUpdate = true
   }
-  let original = [],
+  let inactive = null,
+    original = [],
     target = 0,
     from = 0,
     start = 0
@@ -379,15 +387,31 @@ export function plates(invalidate) {
     ) {
       original = s.ids.slice()
       art.fill(original)
-      labels.material.map?.dispose()
-      labels.material.map = badges(original)
-      labels.material.needsUpdate = true
+      inactive = null
       target = from = 0
       start = -1000
     } else if (delta) {
       target += delta
       from = lastAngle ?? 0
       start = reduced ? -1000 : now
+    }
+    const signature = (s.spent || []).join(',')
+    if (signature !== inactive) {
+      inactive = signature
+      labels.material.map?.dispose()
+      labels.material.map = badges(original, s.spent || [])
+      labels.material.needsUpdate = true
+      const color = artGeo.attributes.color
+      original.forEach((id, i) => {
+        const asleep = s.spent?.includes(id)
+        for (let j = 0; j < vertices.count; j++) {
+          const v = i * vertices.count + j
+          const t = tints[3 * v]
+          if (asleep) color.setXYZ(v, t * 0.14, t * 0.16, t * 0.26)
+          else color.setXYZ(v, t, t, t)
+        }
+      })
+      color.needsUpdate = true
     }
     pointers.slice(0, 3).forEach((m, i) => {
       m.visible = !!s.units[i]?.hp

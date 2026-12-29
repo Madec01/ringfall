@@ -5,6 +5,7 @@ import {
   cards,
   wheels,
   wheelNames,
+  spent,
   valid,
   create,
   rotate,
@@ -249,6 +250,7 @@ function guide() {
     'La Crypte',
     `<p>${encounters[base.encounter].desc}</p>
  <p>Votre carte est en bas. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
+ <p><b>Dalles éteintes · ×</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Tournez de zéro à deux crans. Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
  <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. Égalité après ${base.limit} tours sans vainqueur.</p>
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">Recommencer</button><button id="settings">Réglages</button>`,
@@ -263,6 +265,11 @@ function plan() {
   const r = data.run
   const s = rotate(r.base, r.offset + ghost)
   return { s, ...resolve(s, r.target) }
+}
+function cardLabel(s, id) {
+  return spent(s, id)
+    ? '<span class="unlit">× ' + cards[id].name + ' · inactive</span>'
+    : sign(id) + ' ' + cards[id].name
 }
 function report() {
   if (busy || gesture || data.run?.base.result) return
@@ -282,8 +289,7 @@ function report() {
           next.units
             .filter((u) => u.hp)
             .map(
-              (u) =>
-                `<p>${u.name} · ${cards[next.ids[u.slot]].name} ${sign(next.ids[u.slot])}</p>`,
+              (u) => `<p>${u.name} · ${cardLabel(next, next.ids[u.slot])}</p>`,
             )
             .join('')) +
       '<button id="timeline">Tours précédents</button>',
@@ -302,11 +308,10 @@ function report() {
 }
 btn('#forecast', report)
 
-function info(s, next, i, current = null) {
+function info(s, next, i, current = null, acted = false) {
   const u = s.units[i],
     v = next.units[i],
     id = s.ids[u.slot],
-    c = cards[id],
     target = data.run.target === i
   const life = current || u
   const shield = life.shield
@@ -316,11 +321,11 @@ function info(s, next, i, current = null) {
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
  <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous'} <strong>${life.hp}${forecast} PV</strong></span>
  <span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>
- <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i ? 'Éliminé avant son action' : sign(id) + ' ' + c.name}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span></button>`
+ <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span></button>`
 }
-function showStats(s, next, snapshot) {
+function showStats(s, next, snapshot, events = []) {
   $('#rivals').innerHTML = s.units
-    .map((u, i) => (i && u.hp ? info(s, next, i, snapshot?.[i]) : ''))
+    .map((u, i) => (i && u.hp ? info(s, next, i, snapshot?.[i], events.some(e => e.actor === i)) : ''))
     .join('')
   $('#player').innerHTML = info(s, next, 0, snapshot?.[0])
   document.querySelectorAll('[data-unit]').forEach(
@@ -334,7 +339,7 @@ function showStats(s, next, snapshot) {
           sound.play('tap')
           save()
           paint()
-        } else detail(s.ids[s.units[i].slot])
+        } else detail(s.ids[s.units[i].slot], s)
       }),
   )
 }
@@ -367,6 +372,9 @@ function instructions(s, next, notes) {
         : r.offset
           ? 'Observez les PV. Essayez aussi ↻ depuis le départ.'
           : 'Vous jouez en bas, le Squelette en haut. Essayez ↻.'
+  if (!s.result && !next.result && spent(s, s.ids[4])) {
+    line = '× Carte éteinte · tournez la roue · ' + line
+  }
   if (ghost) {
     const baseline = resolve(rotate(r.base, r.offset), r.target).next
     const diff = next.units[0].hp - baseline.units[0].hp
@@ -390,14 +398,14 @@ function instructions(s, next, notes) {
 }
 function paint(delta = 0) {
   const r = data.run,
-    { s, next, notes } = plan()
+    { s, next, notes, events } = plan()
   view.show(s, delta)
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
     'La Crypte <span>· Tour ' + s.turn + ' / ' + s.limit + '</span>'
   instructions(s, next, notes)
-  showStats(s, next)
+  showStats(s, next, null, events)
   const offset = r.offset + ghost,
     rem = 2 - Math.abs(offset)
   if (!s.result) metrics.observe(offset + '/' + r.target, !!ghost)
@@ -406,7 +414,7 @@ function paint(delta = 0) {
   $('#undo').disabled = !r.history.length
   $('#left').classList.toggle('limit', offset <= -2)
   $('#right').classList.toggle('limit', offset >= 2)
-  $('#go').textContent = busy ? 'Accélérer' : 'Résoudre'
+  $('#go').textContent = busy ? 'Accélérer' : spent(s, s.ids[4]) ? 'Passer' : 'Résoudre'
   if (s.result) {
     $('#go').textContent = 'Bilan'
     result()
@@ -541,7 +549,7 @@ cv.onpointerup =
       view.focus(-1)
       if (e.type !== 'pointerup') return peek(0)
       if (ghost) commitGhost()
-      else if (!g.drag) detail(plan().s.ids[g.slot])
+      else if (!g.drag) detail(plan().s.ids[g.slot], data.run.base)
     }
 function pause(ms) {
   return new Promise((resolve) => {
@@ -592,8 +600,18 @@ async function play() {
   sound.score(s, true)
   try {
     for (const e of events) {
-      const c = cards[e.card]
-      const duration = quick ? 40 : opts.reduced ? 215 : opts.fast ? 365 : 740
+      const c = e.paused
+        ? { kind: 'skip', name: 'Carte éteinte' }
+        : cards[e.card]
+      const duration = quick
+        ? 40
+        : e.paused
+          ? 220
+          : opts.reduced
+            ? 215
+            : opts.fast
+              ? 365
+              : 740
       $('#forecast').textContent = s.units[e.actor].name + ' · ' + c.name
       view.act(e.actor, e.target, c.kind, duration, e.units)
       await pause(duration * 0.34)

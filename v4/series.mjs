@@ -22,7 +22,7 @@ try {
   const wait = (t) => p.waitForTimeout(t)
   const snap = async (name) => {
     if (process.env.SHOTS) {
-      await wait(320)
+      await wait(2600)
       await p.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
     }
   }

@@ -1,5 +1,5 @@
-import { cards, wheels, valid, wheelNames } from './engine.js'
-import { art, sign, detail } from './cards.js'
+import { cards, wheels, valid, wheelNames, strategies } from './engine.js'
+import { art, sign, detail, families } from './cards.js'
 
 const roman = ['I', 'II', 'III']
 const esc = (s) =>
@@ -13,6 +13,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
   sets = structuredClone(sets)
   const initial = JSON.stringify(sets)
   const history = []
+  let family = ''
   let selected = 4,
     preview = false,
     pair = false,
@@ -120,7 +121,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
   function presets() {
     sheet(
       'Modèles de roue',
-      `<p>Choisissez un modèle pour la roue ${roman[index]}. Vous pouvez annuler avant de sauvegarder.</p><div class="bModels">${wheels.map((row, j) => `<button data-model="${j}">${wheelNames[j]}<span>${row.map((id) => art(id)).join('')}</span></button>`).join('')}</div>`,
+      `<p>Choisissez un modèle pour la roue ${roman[index]}. Vous pouvez annuler avant de sauvegarder.</p><div class="bModels">${wheels.map((row, j) => `<button data-model="${j}">${wheelNames[j]}<small>${strategies[j]}</small><span>${row.map((id) => art(id)).join('')}</span></button>`).join('')}</div>`,
     )
     all('data-model', (el, j) => {
       el.onclick = () => {
@@ -156,6 +157,8 @@ export function builder(root, { sets, index, onSave, onBack }) {
     else notify('Chaque roue doit avoir 8 cartes distinctes dont 2 offensives.')
   }
   function draw() {
+    if (!cards.some((c) => c.kind === family && !ids().includes(c.id)))
+      family = ''
     const current = ids()[selected],
       displayName = esc(sets[index].name)
     const actors = pair ? [4, 7, 1] : [4, 0]
@@ -182,11 +185,38 @@ export function builder(root, { sets, index, onSave, onBack }) {
         <p>Les ennemis utilisent les mêmes cartes que vous. Touchez une carte pour voir son effet.</p>`
           : `<div class="bCurrent"><button data-show="${current}" aria-label="Voir la carte ${cards[current].name}">${art(current)}</button><div><button data-show="${current}">${cards[current].name} ›</button><div>${cards[current].desc}</div></div></div>
        <div class="bRow bTools"><button id="bSwap">${swap ? 'Arrêter' : 'Échanger'}</button><button id="bBrowse">Remplacer</button><button id="bUndo" ${history.length ? '' : 'disabled'}>↶ Annuler</button></div>
-       <div class="bRow bLabel">Remplacer la carte <small>${cards.length - 8} disponibles</small></div>
-       <div class="bLibrary">${cards.map((c, id) => (ids().includes(id) ? '' : `<button data-choice="${id}">${art(id)}<b>${c.name}</b>${sign(id)}</button>`)).join('')}</div>`
+       <div class="bRow bLabel">Remplacer la carte <select id="family" aria-label="Famille de cartes"><option value="">Toutes (${cards.length - 8})</option>${Object.entries(
+         families,
+       )
+         .map(([k, name]) => {
+           const n = cards.filter(
+             (c) => c.kind === k && !ids().includes(c.id),
+           ).length
+           return (
+             '<option value="' +
+             k +
+             '" ' +
+             (family === k ? 'selected' : '') +
+             ' ' +
+             (!n ? 'disabled' : '') +
+             '>' +
+             name +
+             ' (' +
+             n +
+             ')</option>'
+           )
+         })
+         .join('')}</select></div>
+       <div class="bLibrary">${cards.map((c, id) => (ids().includes(id) || (family && c.kind !== family) ? '' : `<button data-choice="${id}">${art(id)}<b>${c.name}</b>${sign(id)}</button>`)).join('')}</div>`
       }
        <div class="bInfo" role="status"></div>
     </div>`
+    if ($('#family'))
+      $('#family').onchange = (e) => {
+        family = e.target.value
+        draw()
+        $('.bLabel').scrollIntoView({ block: 'center' })
+      }
     all('data-piece', piece)
     all('data-show', (el, id) => {
       el.onclick = () => detail(id)
