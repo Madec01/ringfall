@@ -11,7 +11,7 @@ import {
   gradient,
   glyphs,
 } from '../wheel.js'
-import { cards } from './engine.js'
+import { cards, effective } from './engine.js'
 
 const step = Math.PI / 4,
   outer = 4.5,
@@ -67,13 +67,13 @@ function borders(c) {
 }
 // Eight upright action plaques are typeset together on a single texture.
 // Their numbers and their illustrations travel around the bronze sockets.
-function badges(ids, spent, rune) {
+function badges(ids, spent, rune, s) {
   return paint(1024, 512, (c) => {
     c.translate(-512, -512)
     ids.forEach((id, i) => {
-      const card = cards[id],
+      const card = effective(s, id),
         asleep = spent.includes(id),
-        engraved = id === rune
+        engraved = id === rune || s.marks?.includes(id)
       const [key, ink, shade] = inks[card.kind] || inks.skip
       const [, path, cut] = glyphs[key]
       c.save()
@@ -164,9 +164,7 @@ function badges(ids, spent, rune) {
       c.font = 'bold 91px sans-serif'
       c.textAlign = 'center'
       c.fillText(
-        engraved
-          ? card.value + 3
-          : card.value || Math.abs(card.steps || 0) || '–',
+        engraved ? card.value : card.value || Math.abs(card.steps || 0) || '–',
         39,
         31,
         104,
@@ -509,11 +507,12 @@ export function plates(invalidate) {
       }
     }
     previous = s.spent || []
-    const signature = previous.join(',') + '/' + s.rune
+    const signature =
+      previous.join(',') + '/' + s.rune + '/' + s.trip + '/' + s.marks
     if (signature !== inactive) {
       inactive = signature
       labels.material.map?.dispose()
-      labels.material.map = badges(original, previous, s.rune)
+      labels.material.map = badges(original, previous, s.rune, s)
       labels.material.needsUpdate = true
       const color = artGeo.attributes.color
       original.forEach((id, i) => {

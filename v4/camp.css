@@ -1,0 +1,449 @@
+#journey {
+  min-height: 64px !important;
+  margin: 2.2dvh auto !important;
+  display: grid;
+  align-content: center;
+}
+#journey small,
+#road .place small,
+.finish > small {
+  font: 600 13px ale;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#journey small {
+  color: #71411c;
+}
+#portal #resume {
+  margin: 0 auto 1dvh;
+}
+#road {
+  display: flex;
+  flex-direction: column;
+  max-width: 570px;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: linear-gradient(#130e19d6, #150f1bef);
+  text-align: center;
+}
+#road header,
+.roadStats,
+.entry,
+.travelSet,
+.travelGear {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#road header {
+  height: clamp(46px, 7dvh, 70px);
+  border-bottom: 1px solid var(--line);
+  font: 20px cin;
+  color: var(--gold);
+}
+#road header button {
+  font: 16px ale;
+  width: 62px;
+  min-height: 44px;
+}
+#road #leave {
+  font-size: 34px;
+}
+.stamps {
+  display: flex;
+  justify-content: space-between;
+  margin: 1.6dvh 8% 0.7dvh;
+  background: linear-gradient(90deg, transparent, #bf9169, transparent)
+    center/100% 1px no-repeat;
+}
+.stamps span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: clamp(28px, 4.6dvh, 45px);
+  border-radius: 100%;
+  border: 1px solid #8e6e49;
+  background: #170f19;
+  box-shadow: inset 0 0 0 3px #31222a;
+  font: 600 14px cin;
+  color: #b29c88;
+}
+.stamps .on {
+  background: #ffde9a;
+  color: #421f10;
+  box-shadow:
+    0 0 18px #ffa54266,
+    inset 0 0 0 3px #774820;
+}
+.stamps .taken {
+  color: #86ffee;
+  border-color: #64cbbb;
+}
+.roadBody {
+  padding: 0 5% 18px;
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+}
+.roadStats {
+  padding: 1.3dvh 0;
+  font-weight: 600;
+  color: #ffcc7e;
+}
+.roadStats span:first-child {
+  color: #97f7d8;
+}
+.roadStats small {
+  color: #cdbfa9;
+}
+.routes,
+.services,
+.pack,
+.bids {
+  display: flex;
+  gap: 8px;
+}
+.place {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  height: clamp(112px, 20dvh, 214px);
+  border-radius: 13px;
+  border: 1px solid #977658;
+  color: #ffe9bb;
+  text-shadow: 0 1px 5px #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  padding-bottom: 11px;
+  background: #0e0912;
+}
+.place:before,
+#fight.voyage:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(assets/realms.webp) var(--cx) var(--cy) / 300% 200%;
+  z-index: -1;
+}
+.place:before {
+  mask-image: linear-gradient(black 25%, #000a 60%, transparent);
+  transition: transform 0.35s;
+}
+.place[aria-pressed='true']:before {
+  transform: scale(1.06);
+}
+.place:only-child:before {
+  inset: -25% 0 -45%;
+}
+.place b {
+  font: clamp(18px, 5vw, 25px)/1.1 cin;
+}
+.place small {
+  margin-bottom: 5px;
+}
+#road [aria-pressed='true'],
+#bench [aria-pressed='true'] {
+  border-color: #ffdf8a;
+  box-shadow:
+    0 0 0 1px #ffcf77,
+    inset 0 0 20px #ffc26133;
+}
+.place[aria-pressed='true']:not(:only-child):after {
+  content: '✓';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 50%;
+  background: #ffdf8a;
+  color: #241722;
+  width: 24px;
+  line-height: 24px;
+}
+#road h3 {
+  margin: 1.6dvh auto 0.6dvh;
+  color: #ffdf9e;
+  font: 600 clamp(17px, 4.8vw, 22px) ale;
+}
+#road p,
+#bench p {
+  font: clamp(16px, 4.45vw, 19px)/1.14 ale;
+  margin: 0.8dvh auto 1.5dvh;
+  color: #e5d7cf;
+  text-wrap: pretty;
+}
+.travelSet {
+  font-size: 16px;
+  padding: 10px 0;
+}
+.travelSet select {
+  max-width: 63%;
+  font: 600 17px ale;
+  padding: 9px;
+  color: #ffde97;
+  border: 1px solid #93704c;
+  border-radius: 6px;
+  background: #1f1824;
+}
+.pack {
+  gap: 3px;
+  margin: 6px 0 12px;
+}
+.pack button,
+.anvil button,
+.bids button {
+  flex: 1;
+  position: relative;
+  border: 1px solid #976d46;
+  border-radius: 5px;
+  background: #100b15;
+  min-width: 0;
+  overflow: hidden;
+}
+.pack button {
+  height: clamp(53px, 8.5dvh, 85px);
+}
+.pack .sign,
+.anvil .sign {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #100d19e8;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 0;
+  font-size: clamp(13px, 3.8vw, 18px);
+}
+.travelGear {
+  justify-content: center;
+  gap: 24px;
+  font-size: 15px;
+  color: #f7d297;
+}
+.travelGear svg {
+  width: 37px;
+  display: block;
+  margin: auto;
+}
+.roadFoot {
+  padding: 9px 5% 12px;
+  border-top: 1px solid var(--line);
+}
+.roadFoot button {
+  width: 100%;
+  min-height: 50px;
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px auto;
+}
+.services button,
+#wear {
+  border-radius: 7px;
+  min-height: 53px;
+  border: 1px solid #99754f;
+  background: linear-gradient(#392535, #1c1622);
+  font: 600 16px ale;
+  padding: 5px;
+}
+.services small {
+  display: block;
+  color: #ffcd72;
+  font-size: 14px;
+}
+#road #choice {
+  min-height: 2.3em;
+  color: #bedfef;
+}
+#overlay.forgePanel {
+  width: min(96%, 445px);
+  text-align: center;
+  padding: 18px;
+  background:
+    linear-gradient(#1b1018e6, #18101afa),
+    url(assets/realms.webp) 50% 0/300% 200%;
+}
+.anvil {
+  width: min(95%, 38dvh);
+  aspect-ratio: 1;
+  margin: 1.5dvh auto;
+  position: relative;
+  border: 3px double #c29464;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-conic-gradient(#341e1c 0 1deg, transparent 1deg 8deg),
+    radial-gradient(
+      #451513,
+      #e3822d 21%,
+      #ffe4a0 22%,
+      #25161a 23% 30%,
+      #714023 31%,
+      #130e16 52%,
+      #af7330 63%,
+      #34221e 64%
+    );
+}
+.anvil strong {
+  color: #fff3c9;
+  text-shadow: 0 1px 4px #000;
+}
+#bench .anvil button {
+  width: 23%;
+  height: 26%;
+  min-height: 0;
+  margin: 0;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  box-shadow: 0 4px 10px #000;
+}
+#bench .anvil button[aria-pressed='true'] {
+  box-shadow: 0 0 14px #ffbd52;
+  border: 2px solid #ffdc7f;
+}
+#bench .bids button {
+  font-size: 15px;
+  margin: 0;
+  padding: 4px;
+}
+#bench .bids .art {
+  height: clamp(42px, 8dvh, 74px);
+  margin-bottom: 4px;
+}
+#overlay #temper {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  min-height: 46px;
+}
+#temper:disabled {
+  opacity: 1;
+  filter: grayscale(0.8) brightness(0.65);
+}
+.finish {
+  padding-top: 4dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+.finish h2 {
+  color: #ffdc91;
+  font: 26px cin;
+  margin: 8px 0;
+}
+.entry {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.treasure {
+  width: min(85%, 27dvh);
+  aspect-ratio: 1;
+  margin: 1dvh auto;
+  background: url(assets/chest.webp) center/cover;
+  mask-image: radial-gradient(black 50%, transparent 71%);
+}
+#wear {
+  color: var(--gold);
+}
+#fight.voyage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #110d18;
+  grid-template-rows: clamp(36px, 5.6dvh, 62px) 22px clamp(
+      32px,
+      4.7dvh,
+      48px
+    ) auto minmax(0, 1fr) auto clamp(55px, 9dvh, 85px);
+}
+#fight.voyage:before {
+  opacity: 0.48;
+  inset: 0 calc((100% - 100dvh) / 2);
+  mask-image: linear-gradient(#0003, black 35%, #000a 75%, transparent);
+}
+#fight.voyage #turn {
+  font-size: clamp(14px, 4.25vw, 21px);
+}
+#fight.voyage #turn span {
+  font-size: 15px;
+}
+#objective:empty {
+  display: none;
+}
+#objective {
+  background: #170d18ac;
+  font: 600 15px/22px ale;
+  text-align: center;
+  color: #ffda8b;
+}
+#fight.three #belt {
+  grid-template-columns: 16% 50% 17% 17%;
+}
+.three .charm span {
+  font-size: 11px;
+}
+#seats .danger {
+  border: 2px dashed #ff8464;
+  color: #ff6737;
+  font-size: 24px;
+  box-shadow:
+    0 0 12px #fb3a19,
+    inset 0 0 10px red;
+  z-index: 1;
+  align-items: start;
+  line-height: 0.45;
+  text-shadow: 1px 1px 3px #000;
+}
+#seats .danger.now {
+  border-style: solid;
+}
+#fight.detonate #stage {
+  filter: drop-shadow(0 0 15px #fd5322) sepia(0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #road:not(.still) .treasure {
+    animation: appear 0.8s ease-out;
+  }
+  #road:not(.still) .on {
+    animation: appear 0.45s ease-out;
+  }
+  @keyframes appear {
+    from {
+      transform: scale(0.8);
+      filter: brightness(2);
+    }
+  }
+}
+@media (max-height: 700px) {
+  #journey {
+    min-height: 47px !important;
+    margin: 7px auto !important;
+    font-size: 15px;
+  }
+  #journey small {
+    font-size: 11px;
+  }
+  #portal.hasRun #story {
+    display: none;
+  }
+  .place {
+    height: 103px;
+  }
+  #road h3 {
+    margin: 6px auto;
+  }
+  .roadStats {
+    padding: 6px 0;
+  }
+  #fight.voyage {
+    grid-template-rows: 35px 20px 30px auto minmax(0, 1fr) auto 53px;
+  }
+  #objective {
+    font-size: 14px;
+  }
+}

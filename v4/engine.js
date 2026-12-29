@@ -782,9 +782,10 @@ export const spent = (state, id) => !!state.spent?.includes(id)
 const copy = (units) => units.map((u) => ({ ...u }))
 export function effective(s, id) {
   const card = cards[id]
-  return s.rune === id && card.kind === 'attack'
-    ? { ...card, value: card.value + 3 }
-    : card
+  const extra =
+    (s.marks?.includes(id) ? 3 : 0) +
+    (s.rune === id && card.kind === 'attack' ? (s.trip === 'coals' ? 4 : 3) : 0)
+  return extra ? { ...card, value: card.value + extra } : card
 }
 const free = (units, slot) => !units.some((u) => u.hp && u.slot === slot)
 export function maneuver(s, op) {
@@ -798,7 +799,11 @@ export function maneuver(s, op) {
   if (n < 0 || n > 7) return null
   const used = s.used ?? []
   const use = () => [...used, type]
-  if (type !== 'move' && (used.length >= 2 || used.includes(type))) return null
+  if (
+    type !== 'move' &&
+    (used.length >= (s.relicLimit ?? 2) || used.includes(type))
+  )
+    return null
   if (type === 'move' || type === 'jump') {
     if (!free(s.units, n)) return null
     if (type === 'move' && (!points || distance(n, s.units[0].slot) !== 1))
@@ -820,7 +825,7 @@ export function maneuver(s, op) {
   return null
 }
 const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
-function reposition({ units, encounter, ids, spent }, notes, events) {
+function reposition({ units, encounter, ids, spent, trip }, notes, events) {
   const [hero, a, b] = units
   // L’ordre fixe réserve chaque destination immédiatement, y compris si
   // un ennemi a été tué. En cas d’égalité on préfère le sens horaire.
@@ -842,7 +847,12 @@ function reposition({ units, encounter, ids, spent }, notes, events) {
   // Après une dalle éteinte, la priorité va à une attaque disponible.
   const ready = (slot) =>
     !spent.includes(ids[slot]) && cards[ids[slot]].kind === 'attack'
-  const skipped = (i) => events.some((e) => e.actor === i && e.paused)
+  const skipped = (i) =>
+    events.some(
+      (e) =>
+        e.actor === i &&
+        (e.paused || (trip && cards[e.card].kind !== 'attack')),
+    )
   function seek(i) {
     const u = units[i]
     if (!u.hp || !skipped(i)) return false
@@ -965,6 +975,7 @@ export function resolve(s, targetIndex = 1) {
     }
     if (c.kind === 'attack') {
       const loss = damage(target, c.value)
+      if (!actor && s.charm === 'fang' && loss && user.hp) heal(2)
       if (c.drain && user.hp) {
         parts.push(user.name)
         heal(Math.min(loss, c.drain))
@@ -1022,20 +1033,67 @@ export function resolve(s, targetIndex = 1) {
       label: parts.join(' · '),
       units: copy(units),
     })
-    if (!hero.hp || !units.slice(1).some((u) => u.hp)) {
+    if (
+      !hero.hp ||
+      !units.slice(1).some((u) => u.hp) ||
+      (s.hunt && !units[s.hunt].hp)
+    ) {
       next.result = hero.hp ? 'Victoire' : 'Défaite'
       break
     }
   }
-  if (!next.result && s.turn >= s.limit) next.result = 'Égalité'
+  if (!next.result && upcoming.turn === s.turn && upcoming.blast) {
+    for (const [actor, u] of units.entries()) {
+      if (!u.hp || !upcoming.blast.includes(u.slot)) continue
+      if (
+        s.encounter === 3 &&
+        actor === 2 &&
+        upcoming.blast.includes(units[1].slot)
+      )
+        continue
+      const loss = Math.min(7, u.hp)
+      u.hp -= loss
+      if (s.encounter === 3 && actor) units[3 - actor].hp = u.hp
+      notes.push(u.name + ' −' + loss + ' PV')
+      events.push({
+        actor,
+        target: actor,
+        card: s.ids[u.slot],
+        blast: true,
+        label: 'Déflagration −' + loss + ' PV',
+        units: copy(units),
+      })
+    }
+    if (!hero.hp || !units.slice(1).some((u) => u.hp))
+      next.result = hero.hp ? 'Victoire' : 'Défaite'
+  }
+  if (!next.result && s.turn >= s.limit)
+    next.result =
+      s.hold && units.slice(1).some((u) => !u.hp)
+        ? 'Victoire'
+        : s.trip
+          ? 'Défaite'
+          : 'Égalité'
   if (next.result) return { next, events, steps: 0, notes }
+  const phase =
+    s.trip === 'janus' && !s.enraged && units[1].hp * 2 <= units[1].max
+  if (phase) next.enraged = true
   if (upcoming.turn === s.turn) {
+    if (upcoming.pair) {
+      const [a, b] = upcoming.pair.map((id) => s.ids.indexOf(id))
+      next.ids = s.ids.slice()
+      ;[next.ids[a], next.ids[b]] = [next.ids[b], next.ids[a]]
+      notes.push('Échange des dalles')
+    }
+    if (upcoming.ice != null) notes.push('Gel · ' + cards[upcoming.ice].name)
     steps += upcoming.steps
     if (upcoming.engrave != null) {
       next.rune = upcoming.engrave
-      notes.push(cards[next.rune].name + ' +3')
+      notes.push(cards[next.rune].name + (s.trip === 'coals' ? ' +4' : ' +3'))
     }
-    next.upcoming = nextEvent(s, s.turn + encounters[s.encounter].period)
+    next.upcoming = s.trip
+      ? eventFor(next, s.turn + 2)
+      : nextEvent(s, s.turn + encounters[s.encounter].period)
   } else if (upcoming.turn !== s.upcoming.turn)
     notes.push('Rotation reportée au tour ' + upcoming.turn)
   // Équivalence circulaire des contributions de cartes et de la fracture.
@@ -1044,7 +1102,17 @@ export function resolve(s, targetIndex = 1) {
     notes.push('Rotation annulée')
   }
   // Une dalle est disponible dès qu’elle a passé une résolution sans occupant.
-  next.spent = events.map((e) => e.card)
+  next.spent = events.filter((e) => !e.blast).map((e) => e.card)
+  if (
+    upcoming.turn === s.turn &&
+    upcoming.ice != null &&
+    !next.spent.includes(upcoming.ice)
+  )
+    next.spent.push(upcoming.ice)
+  if (phase) {
+    next.upcoming = eventFor(next, next.upcoming.turn)
+    notes.push('Janus · Phase II')
+  }
   steps = steps % 8
   if (steps > 4) steps -= 8
   if (steps < -4) steps += 8
@@ -1055,4 +1123,31 @@ export function resolve(s, targetIndex = 1) {
   reposition(next, notes, events)
   next.turn++
   return { next, events, steps, notes }
+}
+
+export function eventFor(s, turn) {
+  const x = (s.seed ^ Math.imul(turn, 0x85ebca6b)) >>> 0
+  const e = { turn, steps: 0 }
+  const attacks = s.ids.filter((id) => cards[id].kind === 'attack')
+  const mark = attacks[x % attacks.length]
+  switch (s.trip) {
+    case 'gate':
+      return { ...e, steps: (x & 1 ? 1 : -1) * (1 + ((x >>> 6) % 2)) }
+    case 'frost':
+    case 'stars':
+      return { ...e, ice: mark }
+    case 'coals':
+      return { ...e, engrave: mark }
+    case 'tide':
+      return { ...e, pair: [mark, s.ids[(s.ids.indexOf(mark) + 4) % 8]] }
+    case 'janus':
+      if (!s.enraged) return { ...e, engrave: mark }
+    // At casting time, lock the seat, never the moving character.
+    case 'elite': {
+      const slot = s.units[0].slot
+      return { ...e, blast: [(slot + 7) % 8, slot, (slot + 1) % 8] }
+    }
+    default:
+      throw Error('Lieu inconnu')
+  }
 }

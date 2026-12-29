@@ -4,7 +4,9 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-<img src="screenshots/spatial/menu.png" width="216" alt="Menu"> <img src="screenshots/spatial/daily.png" width="216" alt="Patrouille"> <img src="screenshots/spatial/janus320.png" width="216" alt="Janus">
+**Version 4.2.0 · Les cinq sceaux** — Choisissez « Partir en expédition » pour tenter cinq combats avec une seule réserve de PV. La forge renforce une carte pour les deux camps. Les haltes, les embranchements et les reliques vous donnent plusieurs façons de préparer le duel contre Janus. Votre progression se sauvegarde sur cet appareil.
+
+<img src="screenshots/expedition/menu.png" width="216" alt="Menu"> <img src="screenshots/expedition/cross1.png" width="216" alt="Embranchement"> <img src="screenshots/expedition/forge1.png" width="216" alt="Forge">
 
 **Défi du jour** propose chaque jour à minuit UTC une roue imposée face à deux ennemis prêts à attaquer. Le moteur vérifie que le délai est réalisable sans relique. Le record local privilégie la victoire la plus rapide, puis les PV restants. Le combat libre conserve sa propre sauvegarde.
 

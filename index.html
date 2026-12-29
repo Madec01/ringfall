@@ -23,10 +23,7 @@
       <section id="portal">
         <h1>Ringfall <span>IV</span></h1>
         <div class="subtitle">L’anneau partagé</div>
-        <p class="intro">
-          Huit cartes. Une roue. Vos ennemis jouent<br />avec les mêmes armes
-          que vous.
-        </p>
+        <button id="journey" class="primary">Partir en expédition</button>
         <button class="primary" id="resume" hidden>Reprendre</button>
         <div id="match">
           <button id="earlier" aria-label="Rencontre précédente">‹</button
@@ -39,6 +36,7 @@
         <button id="options"></button>
       </section>
     </main>
+    <main id="road" hidden></main>
     <section id="builder" hidden></section>
     <main id="fight" hidden>
       <header>
@@ -46,6 +44,7 @@
         ><button id="turn"></button
         ><button id="help" aria-label="Guide">?</button>
       </header>
+      <div id="objective"></div>
       <button id="forecast"></button>
       <div id="rivals"></div>
       <section id="stage">

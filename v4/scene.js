@@ -151,6 +151,16 @@ export function stage(canvas, opts = {}) {
     trail = tracer(world)
   function show(s, delta = 0) {
     playing = null
+    rim.color.setHex(
+      [
+        0x9abaff,
+        0xff682f,
+        0x55ffe0,
+        0x79dfff,
+        0xcb86ff,
+        s.enraged ? 0xff3131 : 0xffae47,
+      ][s.realm || 0],
+    )
     units = s.units
     previous = units
     const ms = performance.now()

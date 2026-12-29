@@ -15,7 +15,7 @@ for (const f of ['index.html', 'assets', 'game.webmanifest'])
   cpSync(f, 'dist/' + f, { recursive: true })
 writeFileSync(
   'dist/style.css',
-  ['v4/style.css', 'v4/builder.css']
+  ['v4/style.css', 'v4/builder.css', 'v4/camp.css']
     .map((f) => readFileSync(f, 'utf8'))
     .join('\n'),
 )

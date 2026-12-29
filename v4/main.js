@@ -1,3 +1,6 @@
+import { camp, landscape } from './camp.js'
+import { sites, conclude, score } from './expedition.js'
+let travelling = false
 import { daily } from './daily.js'
 import {
   applicationSettings,
@@ -58,7 +61,7 @@ function load() {
 }
 let challenge = false
 function currentRun() {
-  return challenge ? data.challenge : data.run
+  return travelling ? data.trip.fight : challenge ? data.challenge : data.run
 }
 const data = load(),
   opts = data.opts,
@@ -90,13 +93,24 @@ function notice(msg) {
 }
 function screen(id) {
   $('#overlay').close()
-  for (const name of ['menu', 'builder', 'fight'])
+  for (const name of ['menu', 'builder', 'fight', 'road'])
     $('#' + name).hidden = name !== id
   if (id !== 'fight') sound.score(null)
 }
 function menu() {
   challenge = false
+  travelling = false
+  sound.realm(0)
   screen('menu')
+  const t = data.trip
+  $('#journey').innerHTML =
+    '<small>Les cinq sceaux · 5 combats</small>' +
+    (t
+      ? ['lost', 'won'].includes(t.phase)
+        ? 'Voir le bilan'
+        : 'Reprendre · ' + (t.trail.length + 1) + ' / 5'
+      : 'Partir en expédition')
+
   atMenu()
   const e = encounters[data.encounter],
     r = currentRun(),
@@ -105,7 +119,7 @@ function menu() {
   $('#portal').classList.toggle('hasRun', !!active)
   if (active) $('#resume').textContent = 'Reprendre · Tour ' + r.base.turn
   $('#start').textContent = active ? 'Nouveau combat' : 'Entrer dans la Crypte'
-  $('#start').classList.toggle('primary', !active)
+  $('#start').classList.remove('primary')
   $('#choose').innerHTML =
     `<small>Rencontre 0${data.encounter + 1} / 04</small>${e.name}`
   $('#story').textContent = e.desc
@@ -125,6 +139,36 @@ function select(n) {
   menu()
   sound.play('tap')
 }
+function travel() {
+  const t = data.trip
+  if (t?.phase === 'fight') {
+    if (!t.fight.base.result) {
+      travelling = true
+      return enter()
+    }
+    data.trip = conclude(t)
+    if (data.trip.phase === 'won') {
+      data.travelBest = Math.max(data.travelBest || 0, score(data.trip))
+      if (!data.solar) data.opts.look = { armor: 3, dye: 1, shield: 2 }
+      data.solar = true
+    }
+    save()
+  }
+  travelling = false
+  screen('road')
+  sound.realm(0)
+  camp(
+    data,
+    () => {
+      travelling = true
+      enter()
+    },
+    menu,
+    save,
+    sound,
+  )
+}
+btn('#journey', travel)
 btn('#earlier', () => select(data.encounter - 1))
 btn('#later', () => select(data.encounter + 1))
 btn('#choose', () => select(data.encounter + 1))
@@ -218,6 +262,20 @@ function prefs() {
         view?.resize()
       }),
   )
+  if (data.solar) {
+    const wear = document.createElement('button')
+    wear.textContent =
+      opts.look?.armor === 3
+        ? 'Reprendre l’armure d’acier'
+        : 'Équiper l’armure du soleil'
+    wear.onclick = () => {
+      opts.look = opts.look?.armor === 3 ? {} : { armor: 3, dye: 1, shield: 2 }
+      save()
+      d.close()
+      if (!$('#fight').hidden) paint()
+    }
+    $('#appOptions').before(wear)
+  }
   applicationSettings(modal)
   btn('#analysis', () => {
     modal(
@@ -294,6 +352,11 @@ btn('#start', () => {
 btn('#resume', enter)
 function enter() {
   screen('fight')
+  const s = currentRun().base
+  $('#fight').classList.toggle('voyage', travelling)
+  $('#fight').setAttribute('style', landscape(s.realm || 0))
+  sound.realm(s.realm || 0)
+
   metrics.reset()
   if (!view) view = stage($('canvas'), opts)
   view.resize()
@@ -315,6 +378,18 @@ btn('#back', () => {
   }
 })
 function reset() {
+  if (travelling) {
+    modal(
+      'Abandonner le voyage ?',
+      '<p>Pour conserver votre expédition, revenez au menu avec la flèche. Abandonner efface les améliorations du voyage.</p><button id="surrender">Abandonner l’expédition</button>',
+    )
+    btn('#surrender', () => {
+      data.trip = null
+      save()
+      menu()
+    })
+    return
+  }
   if (busy) return
   modal(
     'Recommencer',
@@ -326,13 +401,14 @@ function guide() {
   if (busy || gesture || future) return
   const { base } = currentRun()
   modal(
-    'La Crypte',
-    `<p>${encounters[base.encounter].desc}</p>
+    travelling ? sites[base.trip].name : 'La Crypte',
+    `<p>${travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Après une action non offensive, les ennemis cherchent une attaque voisine.' : encounters[base.encounter].desc}</p>
+    ${base.charm ? '<p>' + (base.charm === 'fang' ? 'Croc de verre · +2 PV par attaque qui blesse la cible principale.' : 'Ressort royal · 3 PM au premier tour.') + '</p>' : ''}
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
- <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les deux reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
- <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${challenge ? 'Défi manqué' : 'Égalité'} après ${base.limit} tours sans vainqueur.</p>
- <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">Recommencer</button><button id="settings">Réglages</button>`,
+ <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
+ <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
+ <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><button id="settings">Réglages</button>`,
   )
   btn('#settings', prefs)
   btn('#tryAgain', reset)
@@ -348,7 +424,9 @@ function plan() {
 function cardLabel(s, id) {
   return spent(s, id)
     ? '<span class="unlit">◷ ' + cards[id].name + ' · inactive</span>'
-    : sign(id, s) + (s.rune === id ? ' ✧ ' : ' ') + cards[id].name
+    : sign(id, s) +
+        (s.rune === id || s.marks?.includes(id) ? ' ✧ ' : ' ') +
+        cards[id].name
 }
 function report() {
   if (future || busy || gesture || currentRun()?.base.result) return
@@ -401,7 +479,7 @@ function info(s, next, i, current = null, acted = false) {
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
  <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous'} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
- <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span></button>`
+ <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span></button>`
 }
 function showStats(s, next, snapshot, events = []) {
   $('#rivals').innerHTML = s.units
@@ -422,7 +500,9 @@ function showStats(s, next, snapshot, events = []) {
     const to = next.units[1].hp
     $('#rivals').insertAdjacentHTML(
       'afterbegin',
-      '<strong class="shared">Janus · ' +
+      '<strong class="shared">Janus ' +
+        (s.trip ? (s.enraged ? 'II' : 'I') : '') +
+        ' · ' +
         hp +
         (!snapshot && to !== hp ? ' → ' + to : '') +
         ' PV partagés</strong>',
@@ -469,13 +549,35 @@ function instructions(s, next, notes) {
     line = event + ' · ' + suffix
   if (s.turn === scheduled.turn && !suffix) line = 'Fin du tour · Roue immobile'
   if (s.turn === scheduled.turn && suffix) line = 'Fin du tour · ' + suffix
+  if (s.trip) {
+    const e = scheduled
+    const action = e.blast
+      ? 'Explosion · 7 PV'
+      : e.ice != null
+        ? 'Gel · ' + cards[e.ice].name
+        : e.pair
+          ? e.pair.map((id) => cards[id].name).join(' ⇄ ')
+          : e.engrave != null
+            ? cards[e.engrave].name + (s.trip === 'coals' ? ' +4' : ' +3')
+            : 'Roue ' + arrow(e.steps)
+    line = 'Fin T' + e.turn + ' · ' + action
+    if (e.turn === s.turn && next.upcoming.turn === e.turn + 1)
+      line = 'Report au tour ' + next.upcoming.turn
+    if (e.turn === s.turn && e.steps)
+      line = notes.find((n) => n.startsWith('Roue ')) || 'Roue immobile'
+    const rotation = notes.find((n) => n.startsWith('Roue '))
+    if (rotation && !(e.turn === s.turn && e.steps))
+      line = rotation + ' · ' + line
+    if (!s.enraged && next.enraged)
+      line = 'Phase II · Explosion T' + next.upcoming.turn
+  }
   if (next.result) line = next.result + ' prévue'
   if (s.result) line = s.result
-  if (first && !ghost)
+  if (first && !ghost && !travelling)
     line = r.history.length
       ? 'Comparez les PV, puis résolvez ou annulez.'
       : 'Touchez + pour marcher ou ↻ pour tourner la roue.'
-  if (!s.result && !next.result && spent(s, s.ids[s.units[0].slot]))
+  if (!s.trip && !s.result && !next.result && spent(s, s.ids[s.units[0].slot]))
     line = '◷ Dalle à libérer · ' + line
   if (mode)
     line =
@@ -509,12 +611,16 @@ function paint(delta = 0) {
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
-    (challenge ? 'Défi' : 'La Crypte') +
+    (travelling ? sites[s.trip].name : challenge ? 'Défi' : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
     ' / ' +
     s.limit +
     '</span>'
+  $('#objective').textContent = travelling
+    ? data.trip.trail.length + 1 + '/5 · ' + sites[s.trip].goal
+    : ''
+  $('#fight').classList.toggle('three', r.gear.length === 3)
   instructions(s, next, notes)
   showStats(s, next, null, events)
   const rem = s.points
@@ -531,8 +637,12 @@ function paint(delta = 0) {
         r.target,
       !!ghost,
     )
-  $('#budget').innerHTML =
-    `<span>${[1, 2].map((n) => (n <= rem ? '◆' : '◇')).join(' ')}</span>${rem} PM`
+  $('#budget').innerHTML = `<span>${Array.from(
+    { length: Math.max(2, r.base.points) },
+    (_, i) => i + 1,
+  )
+    .map((n) => (n <= rem ? '◆' : '◇'))
+    .join(' ')}</span>${rem} PM`
   $('#undo').disabled = !r.history.length && !mode
   $('#left').classList.toggle('limit', !rem)
   $('#right').classList.toggle('limit', !rem)
@@ -612,7 +722,11 @@ function preview() {
     'Aperçu du tour ' + next.turn + ' · Toucher pour revenir'
   $('#forecast').title = 'Retour à la préparation'
   $('#go').textContent = 'Retour'
-  $('#turn').innerHTML = 'La Crypte <span>· Tour ' + next.turn + ' prévu</span>'
+  $('#turn').innerHTML =
+    (travelling ? sites[next.trip].name : 'La Crypte') +
+    ' <span>· Tour ' +
+    next.turn +
+    ' prévu</span>'
 }
 function position(s, next) {
   if (busy || future || s.result) return
@@ -807,9 +921,11 @@ async function play() {
   sound.score(s, true)
   try {
     for (const e of events) {
-      const c = e.paused
-        ? { kind: 'skip', name: 'Carte éteinte' }
-        : cards[e.card]
+      const c = e.blast
+        ? { kind: 'attack', name: 'Déflagration' }
+        : e.paused
+          ? { kind: 'skip', name: 'Carte éteinte' }
+          : cards[e.card]
       const duration = quick
         ? 40
         : e.paused
@@ -820,6 +936,7 @@ async function play() {
               ? 365
               : 740
       $('#forecast').textContent = s.units[e.actor].name + ' · ' + c.name
+      $('#fight').classList.toggle('detonate', !!e.blast && !opts.reduced)
       view.act(e.actor, e.target, c.kind, duration, e.units)
       await pause(duration * 0.34)
       $('#strike').textContent = e.label
@@ -837,10 +954,47 @@ async function play() {
       await pause(quick ? 20 : duration * 0.66)
       $('#strike').textContent = ''
     }
-    if (steps) sound.accent('fracture')
+    if (
+      !next.result &&
+      s.trip &&
+      (s.upcoming.turn === s.turn || (next.enraged && !s.enraged))
+    ) {
+      const e = s.upcoming
+      const phase = next.enraged && !s.enraged
+      const name = phase
+        ? 'Phase II · Janus s’éveille'
+        : next.upcoming.turn === s.turn + 1
+          ? 'Événement reporté'
+          : e.pair
+            ? 'Inversion des dalles'
+            : e.ice != null
+              ? 'Givre · ' + cards[e.ice].name
+              : e.engrave != null
+                ? 'Gravure · ' + cards[e.engrave].name
+                : e.blast
+                  ? 'Déflagration'
+                  : steps
+                    ? 'Roue ' + arrow(steps)
+                    : 'Roue immobile'
+      $('#strike').textContent = name
+      sound.accent(
+        phase ? 'phase' : e.ice != null ? 'lock' : e.pair ? 'swap' : 'overload',
+      )
+      if (!opts.reduced)
+        $('#stage').animate(
+          [
+            { filter: 'brightness(1)' },
+            { filter: 'brightness(1.38) saturate(1.4)' },
+            { filter: 'brightness(1)' },
+          ],
+          { duration: quick ? 100 : 470 },
+        )
+      await pause(quick ? 20 : opts.fast ? 270 : 650)
+      $('#strike').textContent = ''
+    } else if (steps) sound.accent('fracture')
   } finally {
     busy = false
-    $('#fight').classList.remove('busy')
+    $('#fight').classList.remove('busy', 'detonate')
     paint(steps)
   }
 }
@@ -848,6 +1002,17 @@ btn('#go', play)
 function result() {
   const s = currentRun().base
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
+  if (travelling) {
+    const won = s.result === 'Victoire',
+      last = s.trip === 'janus'
+    const step = data.trip.trail.length + 1
+    modal(
+      won ? 'Sceau ' + step + ' sur 5' : 'Expédition perdue',
+      `<p>${sites[s.trip].name} · ${s.turn} tours · ${s.units[0].hp} PV</p><p>${won ? (last ? 'Les portes du trésor sont ouvertes.' : '◆ +' + (sites[s.trip].elite ? 4 : 2) + ' braises · Vos reliques se rechargent.') : s.units[0].hp ? 'Objectif non atteint dans le délai.' : 'Votre chevalier est tombé.'}</p><button class="primary" id="advance">${won ? (last ? 'Ouvrir le coffre' : 'Choisir la prochaine halte') : 'Voir le bilan'}</button>`,
+    )
+    btn('#advance', travel)
+    return
+  }
   modal(
     challenge
       ? s.result === 'Victoire'

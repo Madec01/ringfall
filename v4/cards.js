@@ -49,7 +49,7 @@ export function detail(id, s) {
   const c = cards[id]
   modal(
     '',
-    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.rune === id ? '<p>Gravure · +3 dégâts sur la cible principale ce tour, inclus dans la valeur affichée.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
+    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.marks?.includes(id) ? '<p>Forge · +3 à la valeur principale pour les deux camps, déjà inclus.</p>' : ''}${s?.rune === id ? '<p>Bonus du tour · +' + (s.trip === 'coals' ? 4 : 3) + ' sur la cible principale, inclus dans la valeur.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
     'artwork',
   )
 }

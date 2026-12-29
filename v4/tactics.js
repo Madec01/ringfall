@@ -55,6 +55,15 @@ export function seats(view, s, next, mode, apply, select) {
   for (let n = 0; n < 8; n++) {
     let i = s.units.findIndex((u) => u.hp && u.slot === n)
     const pos = view.seat(n)
+    if (s.upcoming.blast?.includes(n)) {
+      const danger = mark(
+        pos,
+        'danger',
+        'Explosion au tour ' + s.upcoming.turn,
+        '×',
+      )
+      danger.classList.toggle('now', s.upcoming.turn === s.turn)
+    }
     if (power) {
       if (maneuver(s, { type: mode, n })) {
         mark(
