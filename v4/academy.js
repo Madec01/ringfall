@@ -128,6 +128,7 @@ export function school(i, data) {
   const [, , mode, names, life, realm] = lessons[i]
   const s = create(wheels[0], mode, 1001 + i, 0)
   s.lesson = i
+  if (i >= 6) s.alchemy = true
   s.realm = realm
   if (names.length === 3) s.units.push({ ...s.units[1], slot: 0 })
   names.forEach((name, j) =>

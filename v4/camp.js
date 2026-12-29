@@ -1,10 +1,12 @@
+import { adapt, recap, challengeChoice } from './chronicle.js'
+import { landmarks, visit } from './detours.js'
 import { roster } from './instinct.js'
 import { heroes } from './magic.js'
 import { deadline } from './expedition.js'
 import { enchant, initBook } from './hand.js'
 import { ascentRules, availableRank } from './ascend.js'
 import { regions } from './roads.js'
-import { atlas, treasure, relics } from './cartography.js'
+import { atlas, treasure, relics, detourPanel } from './cartography.js'
 import { claim, nextSeed } from './roads.js'
 import { cards, wheels, wheelNames } from './engine.js'
 import { art, sign, modal, detail } from './cards.js'
@@ -102,6 +104,7 @@ export function camp(data, go, leave, save, sound) {
       prefs.ascent,
     )
     t.build = { hero: p.hero, deck: p.deck.slice() }
+    adapt(t, p, prefs.challenge)
     if (p.hero === 1) {
       t.hp -= 4
       t.max -= 4
@@ -129,9 +132,10 @@ export function camp(data, go, leave, save, sound) {
           .join(''),
     )
   function prepareMenu() {
-    return `<div class="expedModes"><label><input id="longVoyage" type="checkbox" ${prefs.long ? 'checked' : ''}><span>Traversée<small>10 combats · 2 boss</small></span></label>
+    return `<div class="expedModes"><label><input id="longVoyage" type="checkbox" ${prefs.long ? 'checked' : ''}><span>Traversée<small>10 combats · 5 détours</small></span></label>
    <select aria-label="Difficulté" id="ascent">${Array.from({ length: unlocked + 1 }, (_, i) => '<option value="' + i + '" ' + (i === t.ascent ? 'selected' : '') + '>' + (i ? 'Ascension ' + i : 'Classique') + '</option>').join('')}</select>
    <button id="ascInfo" aria-label="Règles des ascensions">?</button></div>
+   ${challengeChoice(t)}
    ${t.ascent ? '<p class="rankTip">' + ascentRules[t.ascent - 1] + '</p>' : ''}`
   }
   let n = t.trail.length
@@ -146,7 +150,7 @@ export function camp(data, go, leave, save, sound) {
       if (!data.trip)
         return modal(
           title(),
-          '<p>Partagez vos PV entre cinq combats ou partez pour la traversée des six royaumes. Les deux boss de cette traversée attendent aux étapes 5 et 10. Faites glisser la carte pour voir la suite. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
+          '<p>Partagez vos PV entre cinq combats ou partez pour la traversée des six royaumes. Les deux boss de cette traversée attendent aux étapes 5 et 10. Faites glisser la carte pour voir la suite. Les cinq médaillons turquoise sont des détours facultatifs. Touchez-les après le butin pour faire votre choix avant la halte. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
         )
       modal(
         'Abandonner le voyage ?',
@@ -188,7 +192,8 @@ export function camp(data, go, leave, save, sound) {
  <div class="roadBody">
  ${!n ? prepareMenu() : t.ascent ? '<button id="ascInfo" class="rankInfo">Ascension ' + t.ascent + ' · Règles ›</button>' : ''}
  <div class="roadStats"><span>♥ ${(q || t).hp} / ${(q || t).max} PV</span><span>◆ ${(q || t).embers} braises</span>${t.trail.length ? `<small>+${t.trail.at(-1).gain} gagnées</small>` : ''}</div>
- <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
+ ${detourPanel(t)}
+ <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${k === 'orion' ? 'Boss secret' : sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
  <h3>${block.goal} · ${deadline(block, t.ascent)} tours</h3><p>${t.instinct && roster(site) ? '<b>' + roster(site).join(' · ') + '</b><br>' : ''}${block.rule}</p>
  ${
    !n
@@ -199,6 +204,7 @@ export function camp(data, go, leave, save, sound) {
  <div class="travelGear">${t.gear.map((k) => '<div>' + jewel(k) + '</div>').join('')}</div>
  <p>Les cartes de votre collection sont disponibles en expédition. Touchez un lieu de la carte pour étudier le parcours.</p>`
      : `<h3>Choisissez une halte</h3>
+ ${t.adaptive && t.rating >= 2 ? '<p>Défi · premier ennemi +3 garde au départ. Victoire +2 ambre.</p>' : ''}
  ${n === total() - 1 ? '<p>Après cette halte, chaque braise restante soigne 1 PV avant le boss, dans la limite de vos PV max.</p>' : ''}
  <div class="services">${paths(t)
    .map(
@@ -219,7 +225,45 @@ export function camp(data, go, leave, save, sound) {
     const track = $('#road .atlasTrack')
     if (track)
       track.scrollLeft =
-        track.scrollWidth * ((n + 0.5) / total()) - track.clientWidth / 2
+        (track.querySelector('[data-stop].chosen:not(.done)')?.offsetLeft ||
+          0) -
+        track.clientWidth / 2
+    list(
+      '[data-detour]',
+      (el) =>
+        (el.onclick = () => {
+          const a = landmarks(t).find(
+            (v) => v.step === Number(el.dataset.detour),
+          )
+          if (a.step === n && $('#detour')) {
+            $('#detour').open = true
+            $('#detour').scrollIntoView({ block: 'start' })
+          } else
+            modal(
+              a.name,
+              '<p>Après le combat ' +
+                a.step +
+                ' · ' +
+                (a.done?.label || a.hint || 'Le mystère sera levé sur place.') +
+                '</p>',
+            )
+        }),
+    )
+    list(
+      '[data-visit]',
+      (el) =>
+        (el.onclick = () => {
+          const next = visit(t, n, el.dataset.visit)
+          if (!next) return
+          if (el.dataset.visit === 'pact') site = 'orion'
+          t = data.trip = next
+          $('#road .roadBody').scrollTop = 0
+          act = { kind: '' }
+          save()
+          sound.accent('align')
+          render()
+        }),
+    )
     list(
       '[data-stop]',
       (el) =>
@@ -245,6 +289,7 @@ export function camp(data, go, leave, save, sound) {
     )
     if (!n) {
       const configure = () => {
+        if ($('#challengeMode')) prefs.challenge = $('#challengeMode').checked
         prefs.long = $('#longVoyage').checked
         prefs.oath = $('#oath').checked
         prefs.ascent = Number($('#ascent').value)
@@ -255,6 +300,7 @@ export function camp(data, go, leave, save, sound) {
         site = t.map[0][0]
         render()
       }
+      if ($('#challengeMode')) $('#challengeMode').onchange = configure
       $('#oath').onchange =
         $('#longVoyage').onchange =
         $('#ascent').onchange =
@@ -392,6 +438,7 @@ export function camp(data, go, leave, save, sound) {
     const won = t.phase === 'won'
     root.innerHTML = `<div class="roadBody finish"><small>${title()} · ${t.ascent ? 'Ascension ' + t.ascent : 'Classique'}</small><h2>${won ? sites[t.site].name + ' est tombé' + (t.site === 'nox' ? 'e' : '') : 'Voyage interrompu'}</h2>
  ${stamps(t.trail.filter((s) => s.won).length, total())}
+ ${recap(t, data)}
  ${won && t.ascent < 10 ? '<p>Ascension ' + (t.ascent + 1) + ' disponible</p>' : ''}
  ${won ? `<div class="treasure"></div><h3>Armure du soleil</h3><p>Ornement débloqué · sans bonus de combat</p><button id="wear">${data.opts.look?.armor === 3 ? 'Reprendre l’armure d’acier' : 'Équiper l’armure'}</button>` : ''}
  ${t.oath && won ? '<p>Serment tenu · +20 ambre</p>' : ''}

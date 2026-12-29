@@ -1,4 +1,6 @@
 import { hunts, awaken, intention, traitText } from './instinct.js'
+import { record, recipeGrid } from './chronicle.js'
+import { recipes, states, followUp } from './reactions.js'
 import { archive, paintHand } from './grimoire.js'
 import { enchant, manage } from './hand.js'
 import { heroes, spells, affinity, affinityBonus, usable } from './magic.js'
@@ -439,8 +441,10 @@ function begin(replay = false, trial = null) {
         seed,
         data.shift === -1 ? seed % 8 : data.shift,
       ))
-  if (!trial && !replay && !challenge)
+  if (!trial && !replay && !challenge) {
+    base.alchemy = true
     enchant(awaken(base, data.encounter), data)
+  }
   data[challenge ? 'challenge' : 'run'] = {
     day: replay ? currentRun().day : trial?.day,
     gear: replay ? currentRun().gear : data.gear.slice(),
@@ -528,7 +532,7 @@ function guide() {
         : challenge
           ? 'Défi du jour'
           : encounterOf(base).name,
-    `<button id="codex">Codex illustré</button>${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+    `<button id="codex">Codex illustré</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
     ${
       base.instinct
         ? base.units
@@ -559,6 +563,8 @@ function guide() {
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><button id="settings">Réglages</button>`,
   )
   btn('#codex', () => codex(guide))
+  if (base.alchemy)
+    btn('#synergies', () => modal('Synergies', recipeGrid(data.profile)))
   if (teaching && base.lesson < 10) {
     btn('#explain', () => introduction(base.lesson))
     btn('#bypass', () => {
@@ -631,16 +637,17 @@ function info(s, next, i, current = null, acted = false, event = null) {
     v = next.units[i],
     id = s.ids[u.slot],
     target = currentRun().target === i
+  const status = s.alchemy ? states(current || u) : u.wet ? 'Mouillé' : ''
   const face = i && s.encounter === 3
   const factor = i && s.magic ? affinityBonus(s, i) : 0
   const f = affinity(u)
   const tip =
     i && s.magic && f.weak && s.units.length === 2
       ? `<span class="weak"><span class="${factor > 0 ? 'active' : ''}">Faiblesse · ${f.weak} +3</span> <span class="${factor < 0 ? 'active' : ''}">Résistance · ${f.strong} −3</span></span>` +
-        (u.wet ? 'Mouillé' : '')
+        status
       : i && s.magic && f.weak
         ? '<span class="weak">' +
-          (u.wet ? 'Mouillé · ' : '') +
+          (status ? status + ' · ' : '') +
           '<span class="' +
           (factor > 0 ? 'active' : '') +
           '">+3 ' +
@@ -651,14 +658,18 @@ function info(s, next, i, current = null, acted = false, event = null) {
           f.strong +
           '</span></span>'
         : ''
-  const power = current ? '' : intention(s, i, next, event)
+  const power = current
+    ? ''
+    : event?.reaction
+      ? '✦ ' + recipes[event.reaction].name
+      : intention(s, i, next, event)
   const life = current || u
   const shield = life.shield
   const delta = v.hp - u.hp
   const guard = v.shield !== u.shield && !current ? ' → ' + v.shield : ''
   const forecast = !current && delta ? ' → ' + v.hp : ''
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
- <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous'} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
+ <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous' + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
  <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
@@ -706,6 +717,11 @@ function showStats(s, next, snapshot, events = []) {
           paint()
         } else {
           detail(s.ids[s.units[i].slot], s)
+          if (i && s.alchemy && followUp(s.units[0], s.units[i]))
+            $('#overlay .relic h2').insertAdjacentHTML(
+              'afterend',
+              '<p>✦ ' + followUp(s.units[0], s.units[i]) + '</p>',
+            )
           if (i && s.instinct)
             $('#overlay .relic h2').insertAdjacentHTML(
               'afterend',
@@ -935,6 +951,35 @@ function paint(delta = 0) {
     action.closest('button').title = 'Voir le calcul des dégâts'
     action.closest('button').onclick = report
   }
+  const reaction = events[0]?.reaction
+  const goal = $('#objective').textContent
+  const obj = $('#objective')
+  if (s.alchemy && !reaction && !teaching && !s.result) {
+    const tip = followUp(s.units[0], s.units[r.target])
+    if (tip && !goal) obj.textContent = tip
+  }
+  $('#fight').classList.toggle(
+    'resonance',
+    !!reaction || (!!obj.textContent && !travelling && !teaching),
+  )
+  if (reaction) {
+    obj.innerHTML =
+      '<button id="resonance">✦ ' +
+      recipes[reaction].name +
+      ' · ' +
+      (recipes[reaction].name.length > 14 && innerWidth < 365
+        ? 'Détail'
+        : recipes[reaction].formula) +
+      '</button>'
+    btn('#resonance', () => {
+      if (!busy)
+        modal(
+          'Réaction prévue',
+          recipeGrid(data.profile, reaction) +
+            (goal ? '<p>' + goal + '</p>' : ''),
+        )
+    })
+  }
   if (!s.result)
     metrics.observe(
       s.ids.join(',') +
@@ -973,6 +1018,9 @@ function apply(type, n, victim) {
   const op = { type, n }
   if (type === 'cast' || type === 'discard') {
     if (!manage(s, op)) return
+    // Le pacte utilise la paire affichée, même après un changement de cible.
+    if (s.passives?.includes('forbidden'))
+      op.prepared = [s.spell ?? null, s.second ?? null]
     if (victim && victim !== r.target) {
       op.oldTarget = r.target
       r.target = victim
@@ -1207,6 +1255,7 @@ async function play() {
   if (r.base.result) return result()
   const { s, next, events, steps, notes } = plan()
   $('#fight').classList.remove('showSwipe')
+  const wallet = { ...data.profile }
   metrics.finish()
   busy = true
   $('#seats').replaceChildren()
@@ -1268,6 +1317,15 @@ async function play() {
     data.profile.amber += 20
     r.reward += ' · Serment +20 ambre'
   }
+  const bonus = record(
+    data,
+    travelling ? data.trip : null,
+    s,
+    next,
+    events,
+    wallet,
+  )
+  if (bonus) r.reward += ' · Défi +' + bonus + ' ambre'
   r.base = next
   r.target = next.units[r.target]?.hp
     ? r.target
@@ -1310,7 +1368,11 @@ async function play() {
             : opts.fast
               ? 365
               : 740
-      $('#forecast').textContent = s.units[e.actor].name + ' · ' + c.name
+      $('#forecast').textContent = e.reaction
+        ? (!e.actor && data.profile.discoveries?.[e.reaction] === 1
+            ? 'Découverte · '
+            : '✦ ') + recipes[e.reaction].name
+        : s.units[e.actor].name + ' · ' + c.name
       $('#fight').classList.toggle('detonate', !!e.blast && !opts.reduced)
       view.act(
         e.actor,
@@ -1321,7 +1383,7 @@ async function play() {
         e.copy != null
           ? spells[e.copy]
           : !e.actor && !e.blast && s.spell != null
-            ? spells[s.spell]
+            ? spells[s.second ?? s.spell]
             : null,
         e,
       )

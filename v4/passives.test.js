@@ -20,8 +20,8 @@ function play(s) {
   assert.deepEqual(r, resolve(JSON.parse(raw)))
   return r.next
 }
-test('20 talismans distincts, recharge unique et cadence des PM', () => {
-  assert.equal(new Set(Object.values(passives).map((p) => p.name)).size, 20)
+test('24 talismans distincts, recharge unique et cadence des PM', () => {
+  assert.equal(new Set(Object.values(passives).map((p) => p.name)).size, 24)
   const s = set(3, 2, 'balm echo dawn')
   assert.equal(s.units[0].hp, 15)
   const q = play(s)

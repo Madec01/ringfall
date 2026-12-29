@@ -47,3 +47,26 @@ test('Les 60 dalles ont des sons dans la banque et les dix attaques ont des pris
   assert.deepEqual(samples(3, 0), samples(0))
   assert.ok(samples(1, null, 740, 'Faiblesse +3').length > samples(1).length)
 })
+test('Les huit réactions ont des accents distincts et respectent le mode rapide', () => {
+  const patterns = new Set()
+  for (const reaction of [
+    'shock',
+    'shatter',
+    'explode',
+    'toxic',
+    'reflect',
+    'leech',
+    'purify',
+    'thermal',
+  ]) {
+    const traces = []
+    const events = (...args) => traces.push(args)
+    const e = { reaction, label: '', actor: 0 }
+    strike(events, {}, e, cards[0], 740)
+    patterns.add(JSON.stringify(traces))
+    traces.length = 0
+    strike(events, {}, e, cards[0], 40)
+    assert.equal(traces.length, 1)
+  }
+  assert.equal(patterns.size, 8)
+})

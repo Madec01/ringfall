@@ -1,3 +1,5 @@
+import { applyDifficulty } from './chronicle.js'
+import { recordPass } from './detours.js'
 import { awaken } from './instinct.js'
 import { arm } from './ascend.js'
 import { others, chart, depths } from './roads.js'
@@ -76,6 +78,16 @@ export const sites = {
     rule: 'Deux faces, une vie. Une attaque gagne +3 tous les deux tours. À mi-vie, Janus avance et il vise trois sièges à chaque tour. Chaque croix frappe pour 7 PV, même à travers une garde. Janus peut aussi être touché.',
   },
 }
+// Rencontre hors du tirage normal, accessible uniquement par le pacte.
+Object.defineProperty(sites, 'orion', {
+  value: {
+    ...sites.nox,
+    name: 'Orion',
+    life: [66, 66],
+    goal: 'Éteignez les deux étoiles',
+    rule: 'Deux astres, une vie. Une attaque gagne +3. À mi-vie, Orion vise votre siège et ses deux voisins. Victoire · 5 braises.',
+  },
+})
 export const forks = [
   ['gate'],
   ['frost', 'coals'],
@@ -112,6 +124,8 @@ export function voyage(
     ...startTrip(ids, gear, seed),
     oath,
     instinct: true,
+    alchemy: true,
+    detours: [],
     hp: oath ? 20 : 30,
     max: oath ? 20 : 30,
     map: chart(seed, long, ascent),
@@ -254,6 +268,7 @@ export function embark(t, site, action) {
     base.units[2].name = d.name + ' II'
   }
   if (t.map) {
+    if (t.alchemy) base.alchemy = true
     base.passives = q.passives.slice()
     prepare(base)
   }
@@ -284,6 +299,7 @@ export function embark(t, site, action) {
       max: t.instinct ? 7 : 12,
     })
   if (t.instinct && !base.boss) awaken(base)
+  if (t.alchemy) applyDifficulty(base, t)
   base.upcoming = eventFor(base, q.ascent === 10 && site === 'janus' ? 1 : 2)
   const gear = q.blessed ? ['jump', 'swap', 'wake'] : q.gear.slice()
   const fight = {
@@ -295,14 +311,21 @@ export function embark(t, site, action) {
     history: [],
     log: [],
   }
-  return { ...q, phase: 'fight', site, action, fight, blessed: false }
+  return {
+    ...recordPass(q),
+    phase: 'fight',
+    site,
+    action,
+    fight,
+    blessed: false,
+  }
 }
 export function conclude(t) {
   const s = t.fight?.base
   if (t.phase !== 'fight' || !s?.result) return t
   const won = s.result === 'Victoire',
     elite = !!sites[t.site].elite
-  const gain = won ? 2 + (elite ? 2 : 0) : 0
+  const gain = won ? 2 + (elite ? 2 : t.site === 'orion' ? 3 : 0) : 0
   const entry = {
     site: t.site,
     turn: s.turn,

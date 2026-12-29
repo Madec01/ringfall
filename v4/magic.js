@@ -46,6 +46,7 @@ export const bestiary = {
   Vulcain: affinities('Eau', 'Feu'),
   Morne: affinities('Lumière', 'Arc'),
   Nérée: affinities('Foudre', 'Eau'),
+  Orion: affinities('Ombre', 'Lumière'),
   Ymir: affinities('Feu', 'Glace'),
 }
 export function affinity(u) {
@@ -116,8 +117,8 @@ const rows = [
     5,
     'Givre',
     'Attaque −4',
-    'L’attaque de la cible perd 4 dégâts ce tour.',
-    { need: 'danger', weaken: 4 },
+    'L’attaque de la cible perd 4 dégâts ce tour. En alchimie, la cible gèle.',
+    { need: 'danger', weaken: 4, primer: 'ice' },
   ],
   [
     66,
@@ -132,7 +133,7 @@ const rows = [
     2,
     'Marée',
     'Eau +2',
-    'Attaque · Eau +2. Mouille la cible jusqu’à la prochaine Foudre.',
+    'Attaque · Eau +2. Mouille la cible pour préparer une décharge.',
     { attack: 2, tag: 'Eau', wet: true },
   ],
   [
@@ -156,16 +157,16 @@ const rows = [
     3,
     'Emprise',
     'Roue ↻ 1',
-    'Ajoute un cran horaire en fin de tour.',
-    { steps: 1 },
+    'Ajoute un cran horaire en fin de tour. En alchimie, huile la cible.',
+    { steps: 1, primer: 'oil' },
   ],
   [
     83,
     0,
     'Pointe',
     'Perce la garde',
-    'Attaque · devient Percée, ignore la garde et ajoute 1 dégât.',
-    { attack: 1, tag: 'Percée', pierce: true },
+    'Attaque · Percée +1, ignore la garde. En alchimie, empoisonne la cible.',
+    { attack: 1, tag: 'Percée', pierce: true, primer: 'poison' },
   ],
   [
     32,
@@ -690,13 +691,35 @@ export function usable(s, id, target = 1) {
       return true
   }
 }
+export function pairAllowed(s, target = 1) {
+  const a = s.spell,
+    b = s.second
+  return (
+    b != null &&
+    a !== b &&
+    !!s.passives?.includes('forbidden') &&
+    s.book?.hand.includes(a) &&
+    s.book.hand.includes(b) &&
+    usable(s, a, target) &&
+    usable(s, b, target) &&
+    s.units[0].hp > 3 + (rows[a][5].cost || 0) + (rows[b][5].cost || 0)
+  )
+}
+function combine(s, id, target) {
+  const fx = rows[id]?.[5] || {}
+  if (id !== s.spell || !pairAllowed(s, target)) return fx
+  const both = { ...fx, cost: (fx.cost || 0) + 3 }
+  for (const [k, v] of Object.entries(rows[s.second][5]))
+    both[k] = typeof v === 'number' ? (both[k] || 0) + v : v
+  return both
+}
 export function affinityBonus(s, target = 1, id = s.spell) {
   if (!s.magic || s.noAffinity || !s.units[target]?.hp) return 0
   const hero = s.units[0],
     victim = s.units[target],
     key = s.ids[hero.slot],
     c = cards[key]
-  const fx = usable(s, id, target) ? rows[id][5] : {}
+  const fx = usable(s, id, target) ? combine(s, id, target) : {}
   if (
     (c.kind !== 'attack' && !fx.convert) ||
     (s.spent.includes(key) && !fx.wake)
@@ -717,7 +740,8 @@ export function casting(s, next, target) {
     usable(s, s.spell, target) && (!s.book || s.book.hand.includes(s.spell))
       ? s.spell
       : null
-  const fx = rows[id]?.[5] || {}
+  const fx = combine(s, id, target)
+  const second = id != null && pairAllowed(s, target) ? s.second : null
   const job = s.heroClass ?? 0
   const addGuard = (c, n) => {
     if (!n) return
@@ -738,6 +762,8 @@ export function casting(s, next, target) {
       return c
     }
     if (id !== null) parts.push(spells[id].name)
+    if (second != null) parts.push(spells[second].name)
+    if (s.alchemy && fx.primer) c.primer = fx.primer
     if (fx.cost) {
       hero.hp -= fx.cost
       parts.push('−' + fx.cost + ' PV sacrifiés')
@@ -787,11 +813,11 @@ export function casting(s, next, target) {
     if (fx.pierce) c.pierce = true
     if (fx.drain) c.drain = (c.drain || 0) + fx.drain
     if (fx.splash) c.splash = (c.splash || 0) + fx.splash
-    if (fx.wet) {
+    if (!s.alchemy && fx.wet) {
       victim.wet = true
       parts.push('Mouillé')
     }
-    if (tag === 'Foudre' && victim.wet) {
+    if (!s.alchemy && tag === 'Foudre' && victim.wet) {
       delete victim.wet
       extra += 3
       c.splash = (c.splash || 0) + 3
@@ -811,6 +837,8 @@ export function casting(s, next, target) {
     id,
     modify,
     recharge,
+    second,
+    tag: fx.tag,
     muted: fx.silence ? target : -1,
     wake: fx.wake,
   }

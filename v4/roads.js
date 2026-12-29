@@ -1,3 +1,4 @@
+import { familyOf } from './magic.js'
 import { cards } from './engine.js'
 import { passives } from './passives.js'
 
@@ -256,12 +257,14 @@ const omens = [
     'Cédez votre première relique pour les deux nouvelles et 4 braises.',
   ],
 ]
-export function loot(t) {
+export function availableTalismans(t) {
   const n = t.trail.length
   const beforeFinal = n < (t.map?.length || 5) - 1
   const deck = t.ids.map((id) => cards[id])
   const guard = deck.some((c) => c.kind === 'guard')
   const ok = {
+    anvil: beforeFinal && t.ids.some((id) => familyOf(id) === 'Marteau'),
+    forbidden: !!t.build?.deck?.length,
     roots: guard,
     riposte: guard,
     mantle: guard || deck.some((c) => c.guard || c.selfGuard),
@@ -271,16 +274,22 @@ export function loot(t) {
     furnace: t.marks.length > 0,
     hunter: beforeFinal,
   }
-  const bag = Object.keys(passives).filter(
-    (id) => !t.passives.includes(id) && ok[id] !== false,
+  // Conserver l’ordre du tirage d’un voyage commencé avant la Traversée enrichie.
+  const pool = Object.keys(passives).filter(
+    (id) =>
+      t.alchemy || !['crown', 'anvil', 'forbidden', 'ghostRing'].includes(id),
   )
+  const bag = pool.filter((id) => !t.passives.includes(id) && ok[id] !== false)
   // Sur dix étapes les pactes doubles peuvent épuiser la réserve éligible.
   if (bag.length < 2)
     bag.push(
-      ...Object.keys(passives).filter(
-        (id) => !t.passives.includes(id) && !bag.includes(id),
-      ),
+      ...pool.filter((id) => !t.passives.includes(id) && !bag.includes(id)),
     )
+  return bag
+}
+export function loot(t) {
+  const n = t.trail.length
+  const bag = availableTalismans(t)
   const key = 100 * n + t.site.length * 7
   const options = [1, 2].map(
     (j) => bag.splice(draw(t.seed, key + j, bag.length), 1)[0],

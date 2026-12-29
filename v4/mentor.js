@@ -76,21 +76,30 @@ export function lessonHint(s, r, next) {
   }
 }
 
+import { recipes } from './reactions.js'
 export function calculation(s, event) {
   if (event?.power == null) return ''
   const id = event.card,
     base = effective(s, id).value
   const delta = affinityBonus(s, event.target)
-  const extra = event.power - base - delta
+  if (event.reaction === 'leech') return '<p>' + recipes.leech.desc + '</p>'
+  const extra = event.power - base - delta - (event.reactionBonus || 0)
   const target = s.units[event.target]
   const line = (name, value) =>
     '<div><span>' + name + '</span><b>' + value + '</b></div>'
   const change = (n) => (n > 0 ? '+' + n : '−' + Math.abs(n))
-  const label = s.spell == null ? 'Autres effets' : spells[s.spell].name
-  const fire = s.spell === 0 && s.heroClass === 0
+  const label =
+    s.spell == null
+      ? 'Autres effets'
+      : spells[s.spell].name +
+        (s.second != null ? ' + ' + spells[s.second].name : '')
+  const fire = s.second == null && s.spell === 0 && s.heroClass === 0
   return (
     '<section class="arithmetic"><h3>Votre attaque</h3>' +
     line(cards[id].name, base) +
+    (event.reactionBonus
+      ? line(recipes[event.reaction].name, change(event.reactionBonus))
+      : '') +
     (extra
       ? line(
           label + (fire ? ' (3 − 1 du Chevalier)' : ' et modificateurs'),
@@ -201,8 +210,8 @@ export function introduction(i) {
     ],
     [
       'Mouillez puis électrisez',
-      'Ajoutez Marée à une attaque pour mouiller l’Automate. Au tour suivant, trouvez une autre attaque et ajoutez Foudre.',
-      'La décharge ajoute 3 dégâts et sèche la cible. La faiblesse de l’Automate à la foudre en ajoute encore 3.',
+      'Ajoutez Marée à une attaque pour mouiller l’Automate. Au tour suivant, utilisez une dalle Foudre ou ajoutez le sort Foudre à une attaque.',
+      'La décharge ajoute 3 dégâts et sèche la cible. La faiblesse de l’Automate ajoute encore 3. Touchez ✦ pour lire la formule. Résoudre l’inscrit dans le grimoire.',
     ],
     [
       'Préparez une riposte',

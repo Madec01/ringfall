@@ -1,3 +1,4 @@
+import { catalyst } from './catalyst.js'
 import { duel } from './duel.js'
 import { familyOf } from './magic.js'
 import * as T from 'three'
@@ -12,7 +13,8 @@ import { arena, seats, invocation } from './arena.js'
 const span = 12.46,
   tilt = 15 / Math.hypot(15, 10),
   step = Math.PI / 4
-const paired = (name) => /^(Janus|Nox|Vulcain|Morne|Nérée|Ymir)/.test(name)
+const paired = (name) =>
+  /^(Orion|Janus|Nox|Vulcain|Morne|Nérée|Ymir)/.test(name)
 const weapons = {
   attack: 'Épée',
   guard: 'Bouclier',
@@ -152,6 +154,7 @@ export function stage(canvas, opts = {}) {
   }
   const pieces = pedestals(world)
   const magic = sorcery(world)
+  const react = catalyst(world)
   const shadow = pieces[0].shadow.clone(),
     sigil = pieces[0].sigil.clone()
   shadow.material = shadow.material.clone()
@@ -198,6 +201,7 @@ export function stage(canvas, opts = {}) {
         const twin = paired(u.name)
         const boss = u.name === 'Gardien' || twin
         const special = {
+          Orion: 4,
           Morne: 0,
           Nérée: 2,
           Ymir: 3,
@@ -276,6 +280,7 @@ export function stage(canvas, opts = {}) {
       target,
       action,
       element,
+      reaction: event.reaction,
       weak: /Faiblesse/.test(event.label),
       blocked,
       shattered:
@@ -350,6 +355,7 @@ export function stage(canvas, opts = {}) {
     ground.tick(t, angle)
     invoke(playing, p, units[playing?.actor]?.slot, lit.color)
     magic.tick(playing, p, t, spots)
+    react(playing, p, spots, previous)
     trail(playing?.action === 'Arc' ? null : playing, p, spots, lit.color)
     effect(playing, p, lit.color)
     burn(

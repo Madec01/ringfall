@@ -994,6 +994,7 @@ function reposition(
   }
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
+import { react } from './reactions.js'
 import { triggers } from './passives.js'
 import { advantage, recall, imitate, corrupt } from './instinct.js'
 import { casting, spells, familyOf } from './magic.js'
@@ -1035,7 +1036,7 @@ export function resolve(s, targetIndex = 1) {
       }
     if (spell) {
       next.origin = hero.slot
-      refill(spell.id === s.spell ? s : { ...s, spell: null }, next)
+      refill({ ...s, spell: spell.id, second: spell.second }, next)
       next.spell = null
     }
     ascend(s, next, notes)
@@ -1078,7 +1079,7 @@ export function resolve(s, targetIndex = 1) {
     let c = perks
       ? perks.modify(original, actor, selected, card, parts)
       : original
-    const family = (!actor && spells[spell?.id]?.tag) || familyOf(baseCard)
+    const family = (!actor && spell?.tag) || familyOf(baseCard)
     const boost =
       s.instinct && actor && c.kind === 'attack' && advantage(user, hero)
     if (boost) {
@@ -1087,6 +1088,17 @@ export function resolve(s, targetIndex = 1) {
     }
     if (s.instinct && user.name === 'Mimique')
       c = imitate(s, next, actor, c, parts)
+    let reaction = null
+    if (s.alchemy) {
+      c = { ...c }
+      reaction = react(
+        c,
+        user,
+        units[actor ? 0 : selected],
+        spells[user.copied]?.tag || family,
+        parts,
+      )
+    }
     let drained = 0
     const guard = c.guard || (c.kind === 'guard' ? c.value : 0)
     const target =
@@ -1105,7 +1117,8 @@ export function resolve(s, targetIndex = 1) {
         parts.push('siège −' + absorb)
       }
       if (s.instinct && !actor) {
-        if (u.name === 'Squelette') u.shattered = family === 'Marteau'
+        if (u.name === 'Squelette')
+          u.shattered = family === 'Marteau' || reaction === 'purify'
         if (u.name === 'Vampire' && family === 'Feu') {
           next.scorched = true
           parts.push('Vol bloqué')
@@ -1226,7 +1239,15 @@ export function resolve(s, targetIndex = 1) {
         }
     }
     if (s.instinct) recall(s, units, parts)
+    if (s.alchemy)
+      for (const u of units)
+        if (!u.hp || u.stunned) {
+          delete u.mark
+          delete u.wet
+          delete u.conductor
+        }
     events.push({
+      ...(reaction ? { reaction, reactionBonus: c.reactionBonus || 0 } : {}),
       actor,
       target,
       card,
@@ -1421,6 +1442,15 @@ export function eventFor(s, turn) {
       return { ...e, engrave: mark }
     case 'tide':
       return { ...e, pair: [mark, s.ids[(s.ids.indexOf(mark) + 4) % 8]] }
+    case 'orion': {
+      const hot = s.units
+        .slice(1)
+        .map((u) => s.ids[u.slot])
+        .filter((id) => cards[id].kind === 'attack')
+      return s.enraged
+        ? { ...e, blast: [(seat + 7) % 8, seat, (seat + 1) % 8] }
+        : { ...e, engrave: hot.length ? hot[x % hot.length] : mark }
+    }
     case 'janus':
       if (!s.enraged) return { ...e, engrave: mark }
     // At casting time, lock the seat, never the moving character.

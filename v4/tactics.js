@@ -1,5 +1,5 @@
 import { manage } from './hand.js'
-import { usable } from './magic.js'
+import { usable, pairAllowed } from './magic.js'
 import { maneuver } from './engine.js'
 export const tools = {
   swap: [
@@ -30,10 +30,22 @@ export function jewel(type) {
 }
 export function draft(run, delta = 0) {
   let s = run.base
-  for (const op of run.history)
+  for (const op of run.history) {
+    if (op.prepared) s = { ...s, spell: op.prepared[0], second: op.prepared[1] }
     s = ['cast', 'discard'].includes(op.type) ? manage(s, op) : maneuver(s, op)
+  }
   for (let i = 0; i < Math.abs(delta); i++)
     s = maneuver(s, { type: 'turn', n: Math.sign(delta) })
+  if (s.second != null && !pairAllowed(s, run.target))
+    s = {
+      ...s,
+      second: null,
+      spell: usable(s, s.spell, run.target)
+        ? s.spell
+        : usable(s, s.second, run.target)
+          ? s.second
+          : null,
+    }
   return s.spell != null && !usable(s, s.spell, run.target)
     ? { ...s, spell: null }
     : s

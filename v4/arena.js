@@ -1,3 +1,4 @@
+import { domains } from './domains.js'
 import * as T from 'three'
 import { paint, disc, trim, line, gradient, flat } from '../wheel.js'
 const step = Math.PI / 4
@@ -131,7 +132,8 @@ export function arena(world) {
     relief(0.81, 0.125, 8),
     posts.map(([x, , z]) => [x, -0.18, z, bronze]),
   )
-  cast(world, relief(0.123, 0.69, 9, 0.145), wick, 0)
+  const shrines = domains(world, posts)
+  const candles = cast(world, relief(0.123, 0.69, 9, 0.145), wick, 0)
   cast(
     world,
     relief(0.77, 0.066, 8),
@@ -218,7 +220,10 @@ export function arena(world) {
       const hue = [0xffbd76, 0xff622b, 0x57ffda, 0xb6efff, 0xe29cff, 0xffbe55][
         s.realm || 0
       ]
+      shrines.show(s.realm || 0, hue, s.units)
+      candles.visible = fire.visible = !s.realm
       dust.material.color.setHex(hue)
+      heat.count = fire.visible ? lights.length : posts.length
       fire.material.color.setHex(hue)
       heat.material.color.setHex(
         [0xffffff, 0xffae6a, 0x71ffcb, 0x99dbff, 0xcc99ff, 0xffdf8f][
@@ -229,7 +234,17 @@ export function arena(world) {
         const actor = s.units.findIndex((u) => u.hp && u.slot === i)
         rims.setColorAt(
           i,
-          new T.Color(actor === 0 ? 0x61e5ff : actor > 0 ? 0xfe8a3a : gold),
+          new T.Color(
+            actor === 0
+              ? 0x61e5ff
+              : actor > 0
+                ? s.units[actor].name.startsWith('Orion')
+                  ? actor === 1
+                    ? 0xe899ff
+                    : 0x86dfff
+                  : 0xfe8a3a
+                : gold,
+          ),
         )
       })
       rims.instanceColor.needsUpdate = true
@@ -240,13 +255,22 @@ export function arena(world) {
       }
     },
     tick(t, angle) {
+      shrines.tick(t, angle)
       ring.rotation.y = angle * 0.38
       lights.forEach(([x, y, z, r], i) => {
+        if (!fire.visible && i % 5) return
         const k =
           r *
           (1 + 0.18 * Math.sin(t * 9 + i * 21) + 0.16 * Math.sin(t * 5 - i * 3))
         set(fire, i, x, y + 0.09, z, 0.77 * r, 1.96 * k)
-        set(heat, i, x, y + 0.1, z, k)
+        set(
+          heat,
+          fire.visible ? i : i / 5,
+          x,
+          y + 0.1,
+          z,
+          fire.visible ? k : k * 1.52,
+        )
       })
       for (let i = 0; i < dust.count; i++) {
         const a = i * 2.39 + t * 0.042

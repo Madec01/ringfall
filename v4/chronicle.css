@@ -1,0 +1,128 @@
+.libTabs button {
+  font-size: clamp(13px, 3.8vw, 17px);
+  padding: 2px;
+}
+.recipes,
+.epilogue {
+  color: #f4e3d3;
+  font: 17px/1.2 ale;
+  text-align: center;
+  padding: 6px 3%;
+}
+.recipes summary {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 64px;
+  background: linear-gradient(95deg, #4c344166, transparent);
+}
+.recipes details {
+  margin: 5px 0;
+  border-bottom: 1px solid #aa855444;
+}
+.recipes details p {
+  text-align: left;
+  padding: 0 10px;
+}
+.recipes details p:last-child {
+  color: #91dcd4;
+}
+.recipes summary .art {
+  position: static;
+  display: block;
+  width: 52px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+.recipes strong {
+  margin-left: auto;
+  color: #8eeed9;
+}
+.recipes b,
+.epilogue b,
+.balance {
+  color: #ffda92;
+}
+.balance {
+  display: block;
+  padding: 10px;
+  font: 600 18px ale;
+}
+.balance input {
+  accent-color: #e4b46a;
+}
+.finalRing {
+  width: 218px;
+  height: 218px;
+  margin: 6px auto 16px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ab8451;
+  border-radius: 50%;
+  background: radial-gradient(
+    #195765,
+    #110f19 36%,
+    #826045 37%,
+    #110f19 39%,
+    #301d29
+  );
+}
+.finalRing > div {
+  position: absolute;
+  width: 52px;
+  height: 56px;
+  left: calc(50% - 26px);
+  top: calc(50% - 28px);
+  transform: rotate(var(--a)) translateY(-84px) rotate(calc(-1 * var(--a)));
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #ac8559;
+}
+.finalRing .marked {
+  border: 2px solid #ffe390;
+}
+.finalRing .sign {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  font-size: 15px;
+  background: #120a14df;
+}
+.finalRing .sign svg {
+  width: 14px;
+  height: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .unfold {
+    animation: unfold 0.8s ease-out;
+  }
+  @keyframes unfold {
+    from {
+      transform: rotate(-60deg) scale(0.5);
+      opacity: 0;
+    }
+  }
+}
+#fight.ritual.resonance {
+  --quest: 23px;
+}
+#resonance {
+  color: #99f2e2;
+  line-height: 21px;
+  font: 700 clamp(14px, 4.2vw, 18px) ale;
+  padding: 0;
+  min-height: 21px;
+  width: 100%;
+  border: 0;
+  background: linear-gradient(90deg, transparent, #133039, transparent);
+}
+#resonance {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

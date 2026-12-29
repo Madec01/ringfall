@@ -22,7 +22,11 @@ try {
   const read = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   const snap = async (n) => {
-    if (process.env.SHOTS) {
+    if (
+      process.env.SHOTS &&
+      (!process.env.FAST ||
+        ['chest', 'orion', 'detour4', 'orion412'].includes(n))
+    ) {
       await p.waitForTimeout(380)
       await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png' })
     }
@@ -59,7 +63,17 @@ try {
         )
         t = (await read()).trip
       }
-      const [site, act] = itinerary(t, risk)
+      if (process.env.ORION && (await p.locator('#detour').count())) {
+        await tap('#detour summary')
+        await snap('detour' + n)
+        await tap(
+          n === 4 ? '[data-visit=pact]' : '[data-visit]:enabled >> nth=0',
+        )
+        t = (await read()).trip
+      }
+      const [site, act] = process.env.ORION
+        ? [n === 4 ? 'orion' : t.map[n][0], itinerary(t, false)[1]]
+        : itinerary(t, risk)
       await tap('[data-site="' + site + '"]')
       await snap('cross' + n)
       await tap('[data-kind="' + act.kind + '"]')

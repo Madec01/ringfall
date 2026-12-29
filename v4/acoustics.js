@@ -40,6 +40,42 @@ const sounds = {
   rim: [14.767, 0.85, 0.58],
   blade: [16.339, 0.83, 0.57],
 }
+// Secondary transients from the same foley bank. Keep the two layers
+// below the primary weapon hit, especially for multi-target spells.
+const accents = {
+  shock: [
+    ['clack', 1.83, 0.112],
+    ['steel', 1.57, 0.156],
+  ],
+  shatter: [
+    ['rim', 1.88, 0.085],
+    ['gravel', 1.67, 0.147],
+  ],
+  explode: [
+    ['weight', 0.64, 0.092],
+    ['rock', 0.71, 0.155],
+  ],
+  toxic: [
+    ['gravel', 0.82, 0.11],
+    ['hiss', 1.48, 0.21],
+  ],
+  reflect: [
+    ['rim', 0.86, 0.091],
+    ['rim', 1.36, 0.18],
+  ],
+  leech: [
+    ['leather', 0.58, 0.11],
+    ['hiss', 0.69, 0.2],
+  ],
+  purify: [
+    ['steel', 1.09, 0.088],
+    ['blade', 1.61, 0.192],
+  ],
+  thermal: [
+    ['hiss', 1.25, 0.085],
+    ['hinge', 1.88, 0.178],
+  ],
+}
 export function strike(hit, s, e, c, duration) {
   const burst = duration < 100
   const play = (name, speed = 1, delay = 0, level = 1) => {
@@ -133,7 +169,10 @@ export function strike(hit, s, e, c, duration) {
     play('rim', 1.19, 0.07)
     play('gravel', 1.51, 0.13)
   } else if (blocked) play('rim', 0.65, 0.044)
-  if (weak || e.label.includes('Décharge')) {
+  if (accents[e.reaction]) {
+    for (const [name, rate, delay] of accents[e.reaction])
+      play(name, rate, delay, 0.69)
+  } else if (weak || e.label.includes('Décharge')) {
     play('steel', 1.34, 0.079, 0.72)
     play('rock', 0.89, 0.049, 0.79)
   }

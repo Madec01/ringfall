@@ -1,3 +1,7 @@
+import { recipeGrid } from './chronicle.js'
+import { recipes } from './reactions.js'
+import { manage } from './hand.js'
+import { pairAllowed } from './magic.js'
 import { traitText } from './instinct.js'
 import { atlasArt, modal, ranks } from './cards.js'
 import { spells, heroes, bestiary, usable, familyOf } from './magic.js'
@@ -26,8 +30,8 @@ export function archive(data, save, leave, sound, inventory, tab = 0) {
   function draw() {
     remove()
     remove = () => {}
-    root.innerHTML = `<header><button id="returnBook" aria-label="Retour">‹</button><b>${['Grimoire', 'Archétypes', 'Codex'][tab]}</b><button id="bookHelp">?</button></header>
- <div class="libTabs">${['12 sorts', heroes[p.hero].name, 'Bestiaire'].map((k, i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${k}</button>`).join('')}</div>
+    root.innerHTML = `<header><button id="returnBook" aria-label="Retour">‹</button><b>${['Grimoire', 'Archétypes', 'Codex', 'Synergies'][tab]}</b><button id="bookHelp">?</button></header>
+ <div class="libTabs">${['12 sorts', heroes[p.hero].name, 'Bestiaire', 'Synergies'].map((k, i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${k}</button>`).join('')}</div>
  <div class="libScroll"></div>`
     const area = root.querySelector('.libScroll')
     $('#returnBook').onclick = () => {
@@ -44,6 +48,15 @@ export function archive(data, save, leave, sound, inventory, tab = 0) {
       slot = null
       draw()
     })
+    if (tab === 3) {
+      area.innerHTML = recipeGrid(p)
+      $('#bookHelp').onclick = () =>
+        modal(
+          'Préparer une réaction',
+          '<p>Dans la campagne, jouez « Pluie d’acier » pour essayer Eau + Foudre. Un symbole ✦ annonce la réaction avant de résoudre.</p><p>Une seule marque reste sur chaque cible. Elle disparaît si une autre la remplace ou si une réaction la consomme. La garde charge séparément son porteur. Les ennemis peuvent aussi déclencher ces réactions.</p>',
+        )
+      return
+    }
     if (tab === 1) {
       area.innerHTML = `<div id="heroPreview"><canvas aria-label="Glisser pour tourner"></canvas></div><div class="classList">${heroes.map((h, i) => `<button data-hero="${i}" aria-pressed="${i === p.hero}"><b>${p.hero === i ? '✓ ' : ''}${h.name}</b>${h.desc}</button>`).join('')}</div>`
       bind('hero', (i) => {
@@ -131,10 +144,22 @@ export function paintHand(s, target, apply, blocked) {
     return
   }
   const { hand, draw, bin, discarded } = s.book
-  const outcomes = resolve({ ...s, spell: null }, target).next.units
+  const selected = (id) => s.spell === id || s.second === id
+  const trial = (id) => (selected(id) ? s : manage(s, { type: 'cast', n: id }))
+  const valid = (id, i) =>
+    usable(s, id, i) && (trial(id).second == null || pairAllowed(trial(id), i))
+  const dual = s.passives?.includes('forbidden')
+  const plain = resolve({ ...s, spell: null, second: null }, target)
+  const outcomes = plain.next.units
   const effect = (id) => {
-    if (!usable(s, id, target)) return 'Incompatible'
-    const after = resolve({ ...s, spell: id }, target).next.units
+    if (!valid(id, target)) return 'Incompatible'
+    const plan = resolve(trial(id), target)
+    const after = plan.next.units
+    if (
+      plan.events[0]?.reaction &&
+      plan.events[0].reaction !== plain.events[0]?.reaction
+    )
+      return '✦ ' + recipes[plan.events[0].reaction].name
     const delta = after.map((u, i) => u.hp - outcomes[i].hp)
     if (
       s.lesson === 3 &&
@@ -166,15 +191,15 @@ export function paintHand(s, target, apply, blocked) {
     hand
       .map(
         (id) =>
-          `<button class="rune rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${s.spell === id}">${spellArt(id)}<b>${s.spell === id ? '✓ ' : ''}${spells[id].name}</b><small>${effect(id)}</small></button>`,
+          `<button class="rune rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${selected(id)}">${spellArt(id)}<b>${s.second === id ? '② ' : selected(id) ? '✓ ' : ''}${spells[id].name}</b><small>${effect(id)}</small></button>`,
       )
       .join('') +
     `<button id="pile" aria-label="Pioche et défausse">▤<small>${draw.length} · ${bin.length}</small></button>`
   function explain(id) {
-    const can = usable(s, id, target)
+    const can = valid(id, target)
     const d = inspect(
       id,
-      `<p>${can ? effect(id) : 'Ce sort est incompatible avec cette dalle ou cette cible.'}</p><div class="spellAct"><button id="discard" ${discarded ? 'disabled' : ''}>${discarded ? 'Déjà défaussé' : 'Défausser'}</button><button id="cast" class="primary" ${can ? '' : 'disabled'}>${s.spell === id ? 'Retirer' : 'Préparer'}</button></div>`,
+      `<p>${can ? (trial(id).second != null ? 'Pacte · −3 PV, dernier élément prioritaire. ' : '') + effect(id) : 'Dalle ou cible incompatible, ou PV insuffisants.'}</p><div class="spellAct"><button id="discard" ${discarded ? 'disabled' : ''}>${discarded ? 'Déjà défaussé' : 'Défausser'}</button><button id="cast" class="primary" ${can ? '' : 'disabled'}>${selected(id) ? 'Retirer' : trial(id).second != null ? '2ᵉ · −3 PV' : 'Préparer'}</button></div>`,
     )
     $('#cast').onclick = () => {
       d.close()
@@ -189,7 +214,7 @@ export function paintHand(s, target, apply, blocked) {
     if (!blocked())
       modal(
         'Pioche · ' + draw.length,
-        `<p>Un sort et une défausse par tour. Touchez une carte pour la lire. Glissez-la sur la roue pour la préparer.</p><p>${discarded ? 'Défausse utilisée.' : 'Défausse disponible.'} La défausse est mélangée quand la pioche est vide.</p><h3>Défausse · ${bin.length}</h3><p>${bin.map((id) => spells[id].name).join(' · ') || 'Vide'}</p>`,
+        `<p>${dual ? 'Pacte interdit · deux sorts pour 3 PV supplémentaires. Le dernier élément détermine la faiblesse.' : 'Un sort par tour.'} Une défausse par tour. Touchez une carte pour la lire. Glissez-la sur la roue pour la préparer.</p><p>${discarded ? 'Défausse utilisée.' : 'Défausse disponible.'} La défausse est mélangée quand la pioche est vide.</p><h3>Défausse · ${bin.length}</h3><p>${bin.map((id) => spells[id].name).join(' · ') || 'Vide'}</p>`,
       )
   }
   for (const el of root.querySelectorAll('[data-spell]')) {
@@ -241,7 +266,7 @@ export function paintHand(s, target, apply, blocked) {
           ? s.units.findIndex((u) => u.slot === +dest.dataset.seat && u.hp)
           : Number(dest?.dataset.unit)
       const victim = i > 0 ? i : target
-      if (usable(s, id, victim)) apply('cast', id, victim)
+      if (valid(id, victim)) apply('cast', id, victim)
       else explain(id)
     }
     el.onclick = (e) => {

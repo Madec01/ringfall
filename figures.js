@@ -47,7 +47,8 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     reaper = role.startsWith('Morne')
   const nox = role.startsWith('Nox'),
     forge = role.startsWith('Vulcain'),
-    janus = role.startsWith('Janus')
+    orion = role.startsWith('Orion'),
+    janus = orion || role.startsWith('Janus')
   const archer = role === 'Archer',
     assassin = role === 'Assassin' || rogue,
     guard = role === 'Gardien'
@@ -74,6 +75,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   if (vampire) signs[i] = 0xff1543
   if (reaper) signs[i] = 0x72ffbc
   if (nox) signs[i] = second ? 0x9cebff : 0xf9a8ff
+  if (orion) signs[i] = second ? 0x7feeff : 0xec8bff
   if (forge) signs[i] = second ? 0xff691c : 0xffd23c
   const iron = 0x374458,
     steel = plate[0],
@@ -2345,7 +2347,33 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   }
   if (nox || janus) {
     const halo = node(chest, [0, 1.876, -0.335], [-0.42, 0, 0.1])
-    if (janus) {
+    if (orion) {
+      // Two tilted orbits and the three stars of Orion’s belt.
+      halo.rotation.z = second ? -0.64 : 0.64
+      for (const d of sides) {
+        const orbit = node(halo, [0, 0, 0], [d * 0.86, 0, d * 0.56])
+        put(
+          orbit,
+          new T.TorusGeometry(0.92, 0.032, 5, 36),
+          [0, 0, 0],
+          d > 0 ? gold : signs[i],
+          undefined,
+          d > 0 ? 0 : 1,
+        )
+        for (const n of sides)
+          jewel(orbit, signs[i], [n * 0.92, 0, 0], 0.086, 0.16, 0.098, 1)
+      }
+      for (const n of [-1, 0, 1])
+        jewel(
+          halo,
+          signs[i],
+          [0.235 * n, 0.81, 0],
+          0.09,
+          n ? 0.14 : 0.29,
+          0.097,
+          1,
+        )
+    } else if (janus) {
       put(halo, new T.TorusGeometry(0.61, 0.049, 6, 36), [0, 0, 0], gold)
       put(
         halo,

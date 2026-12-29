@@ -4,7 +4,15 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 5.2.0 · Les adversaires de la roue**
+**Version 5.4.0 · Les chemins des astres**
+
+Dans **Campagne → La maîtrise → Pluie d’acier**, lancez Marée puis cherchez la Foudre au tour suivant. Touchez ✦ pour lire le résultat avant de confirmer. Le **Grimoire → Synergies** explique les huit formules et compte vos réussites.
+
+Dans **Partir en expédition**, cochez **Traversée**. Dix combats et cinq détours vous attendent. Après quatre victoires, ouvrez l’autel des astres pour défier Orion. Le sacrifice de 4 PV donne accès à un combat facultatif à la place du gardien de mi-parcours. La difficulté adaptative se désactive au départ.
+
+<img src="screenshots/v54/shock393.png" width="216" alt="Décharge prévue"> <img src="screenshots/v54/detour4.png" width="216" alt="Pacte de l’autel"> <img src="screenshots/v54/chest.png" width="216" alt="Bilan de la traversée">
+
+**Les adversaires de la roue**
 
 Depuis le menu, utilisez les flèches autour du nom de la rencontre. Les numéros 5 à 8 ouvrent quatre combats libres, accessibles dès le départ. Sélectionnez le nom d’un ennemi pour le viser et touchez-le de nouveau pour inspecter sa carte. Le bouton **?** détaille les pouvoirs en jeu.
 

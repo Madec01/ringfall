@@ -52,10 +52,19 @@ function replace(book, id) {
 }
 export function manage(s, { type, n }) {
   if (!s.book || s.result || !s.book.hand.includes(n)) return null
+  if (type === 'cast' && s.passives?.includes('forbidden')) {
+    if (s.spell === n) return { ...s, spell: s.second ?? null, second: null }
+    if (s.spell == null) return { ...s, spell: n, second: null }
+    return { ...s, second: s.second === n ? null : n }
+  }
   if (type === 'cast') return { ...s, spell: s.spell === n ? null : n }
   if (type !== 'discard' || s.book.discarded) return null
   const book = replace(s.book, n)
   book.discarded = true
+  if (s.second != null) {
+    if (s.spell === n) return { ...s, book, spell: s.second, second: null }
+    if (s.second === n) return { ...s, book, second: null }
+  }
   return { ...s, book, spell: s.spell === n ? null : s.spell }
 }
 export function refill(s, next) {
@@ -64,6 +73,9 @@ export function refill(s, next) {
     s.spell != null && s.book.hand.includes(s.spell)
       ? replace(s.book, s.spell)
       : { ...s.book }
+  if (s.second != null && next.book.hand.includes(s.second))
+    next.book = replace(next.book, s.second)
+  delete next.second
   next.book.discarded = false
   next.spell = null
 }

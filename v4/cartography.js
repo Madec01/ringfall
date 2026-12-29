@@ -1,3 +1,4 @@
+import { landmarks, encounter } from './detours.js'
 import { sites } from './expedition.js'
 import { passives } from './passives.js'
 import { loot } from './roads.js'
@@ -42,78 +43,68 @@ export function treasure(t) {
  <p>♥ ${t.hp} / ${t.max} PV　 ◆ ${t.embers} braises</p>
  ${t.passives.length ? '<details><summary>Vos reliques · ' + t.passives.length + '</summary>' + relics(t.passives) + '</details>' : ''}</div>`
 }
+const sigil = (a) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="${a.icon}"/></svg>`
+
+export function detourPanel(t) {
+  const a = encounter(t)
+  if (!a) {
+    const done = landmarks(t).find((v) => v.step === t.trail.length)?.done
+    return done ? `<p>✓ ${done.label}</p>` : ''
+  }
+  return `<details id="detour"><summary style="--dx:${(a.zone % 3) * 50}%;--dy:${a.zone > 2 ? 100 : 0}%">${sigil(a)}<span><small>Détour facultatif</small>${a.name}</span></summary>
+ <p>${a.hint} Un choix immédiat avant la halte. Partir sans choisir ferme ce détour.</p>
+ <p>♥ ${t.hp} / ${t.max} PV · ◆ ${t.embers} braises</p>
+ ${a.options.map((o) => `<button data-visit="${o.id}" ${o.disabled ? 'disabled' : ''}><b>${o.label}</b>${o.desc}${o.disabled ? ' · Ressources insuffisantes' : ''}</button>`).join('')}</details>`
+}
+
 export function atlas(t, current) {
   const n = t.trail.length
-  const col = (i) => (50 + 100 * i) / t.map.length
-  const pos = (row, j) => (row.length === 1 ? 50 : j ? 78 : 22)
-  const path = (x, y, u, v, lit) =>
-    '<path d="M' +
-    x +
-    ' ' +
-    y +
-    ' C' +
-    (x + 50 / t.map.length) +
-    ' ' +
-    y +
-    ' ' +
-    (u - 50 / t.map.length) +
-    ' ' +
-    v +
-    ' ' +
-    u +
-    ' ' +
-    v +
-    '" stroke="' +
-    (lit ? '#ffe09b' : '#9a7359') +
-    '" stroke-width="' +
-    (lit ? 2 : 1.2) +
-    '" vector-effect="non-scaling-stroke" fill="none"/>'
+  const stops = landmarks(t)
+  const columns = t.map.flatMap((row, i) => {
+    const a = stops.find((v) => v.step === i)
+    const battles = row.map((k) => ({
+      k,
+      i,
+      selected: i === n ? k === current : t.trail[i]?.site === k,
+    }))
+    return a
+      ? [
+          [
+            {
+              i,
+              a,
+              selected: (i === n || !!a.done) && a.done?.choice !== 'skip',
+            },
+          ],
+          battles,
+        ]
+      : [battles]
+  })
+  const w = 100 / columns.length
+  const y = (col, j) => (col.length === 1 ? 50 : j ? 77 : 23)
   let lines = '',
     nodes = ''
-  t.map.forEach((row, i) =>
-    row.forEach((k, j) => {
-      const selected = i === n ? k === current : t.trail[i]?.site === k
-      const x = col(i),
-        y = pos(row, j)
-      if (i)
-        t.map[i - 1].forEach((prev, r) => {
-          lines += path(
-            col(i - 1),
-            pos(t.map[i - 1], r),
-            x,
-            y,
-            selected && t.trail[i - 1]?.site === prev,
-          )
+  columns.forEach((col, c) =>
+    col.forEach(({ k, i, a, selected }, j) => {
+      const x = w * (c + 0.5),
+        v = y(col, j)
+      const coords = `left:${x}%;top:${v}%`
+      if (c)
+        columns[c - 1].forEach((prev, r) => {
+          const u = y(columns[c - 1], r)
+          const lit = selected && prev.selected
+          lines += `<path d="M${x - w} ${u} C${x - w / 2} ${u} ${x - w / 2} ${v} ${x} ${v}" stroke="${lit ? '#ffe09b' : '#9a7359'}" stroke-width="${lit ? 2 : 1.2}" vector-effect="non-scaling-stroke" fill="none"/>`
         })
-      const a = sites[k]
-      nodes +=
-        '<button data-stop="' +
-        k +
-        '" class="' +
-        (selected ? 'chosen ' : '') +
-        (i < n && selected ? 'done' : '') +
-        '" style="left:' +
-        x +
-        '%;top:' +
-        y +
-        '%;--cx:' +
-        (a.zone % 3) * 50 +
-        '%;--cy:' +
-        (a.zone > 2 ? 100 : 0) +
-        '%" aria-label="' +
-        a.name +
-        '">' +
-        (i < n && selected ? '✓' : a.foes === 3 ? '♛' : a.elite ? '✦' : i + 1) +
-        '</button>'
+      const finished = selected && (a ? !!a.done : i < n)
+      const cls = selected ? (finished ? 'chosen done' : 'chosen') : ''
+      if (a) {
+        nodes += `<button class="detourNode ${cls}" data-detour="${i}" style="${coords}" aria-label="${a.name} · après le combat ${i}">${finished ? '✓' : sigil(a)}</button>`
+        return
+      }
+      const b = sites[k]
+      nodes += `<button data-stop="${k}" class="${cls}" style="${coords};--cx:${(b.zone % 3) * 50}%;--cy:${b.zone > 2 ? 100 : 0}%" aria-label="${b.name}">${finished ? '✓' : b.foes === 3 ? '♛' : b.elite ? '✦' : i + 1}</button>`
     }),
   )
-  return (
-    '<div class="atlasTrack"><div class="atlas' +
-    (t.map.length > 5 ? ' lengthy' : '') +
-    '"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
-    lines +
-    '</svg>' +
-    nodes +
-    '</div></div>'
-  )
+  return `<div class="atlasTrack"><div class="atlas${stops.length ? ' journeyMap' : t.map.length > 5 ? ' lengthy' : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${nodes}</div></div>`
 }

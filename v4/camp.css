@@ -720,3 +720,88 @@
 #road .place b {
   overflow-wrap: normal;
 }
+
+/* Le fil des dix sceaux et ses cinq détours */
+.atlas.journeyMap {
+  width: max(100%, 960px);
+  height: clamp(104px, 14dvh, 140px);
+  background:
+    linear-gradient(90deg, #18131bba, #282022b8, #15121ebb),
+    url(assets/realms.webp) center top / 100% 200%;
+}
+.atlas .detourNode {
+  border-radius: 30% 50%;
+  background: radial-gradient(ellipse at 70% 30%, #295154, #112329);
+  border-color: #719b94;
+  color: #a0ecde;
+}
+.atlas .detourNode:before {
+  display: none;
+}
+.atlas .detourNode svg {
+  width: 65%;
+  height: 65%;
+  margin: auto;
+}
+#road #detour {
+  margin: 6px 0 10px;
+  background: #16111af7;
+  border: 1px solid #816441;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 0;
+}
+#road #detour summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  font: 600 17px cin;
+  text-align: left;
+  color: #ffe9bb;
+  background:
+    linear-gradient(90deg, #07141abf, #160f18cf 60%, #130e1555),
+    url(assets/realms.webp) var(--dx) var(--dy) / 300% auto;
+}
+#detour summary:after {
+  content: '＋';
+  margin-left: auto;
+}
+#detour[open] summary:after {
+  content: '−';
+}
+#detour summary svg {
+  width: 32px;
+  flex: none;
+  color: #a0ecde;
+}
+#detour small {
+  display: block;
+  font: 600 14px ale;
+  letter-spacing: 0.04em;
+  color: #a0ecde;
+}
+#road #detour p {
+  padding: 0 12px;
+}
+#detour button {
+  display: block;
+  text-align: left;
+  width: calc(100% - 14px);
+  margin: 7px;
+  min-height: 46px;
+  padding: 8px 11px;
+  border: 1px solid #75593f;
+  border-radius: 6px;
+  color: #ebddcf;
+  background: linear-gradient(108deg, #31242b, #211722);
+  font: 16px/1.2 ale;
+}
+#detour button b {
+  display: block;
+  color: #ffda90;
+  font-size: 17px;
+}
+#detour button:disabled {
+  opacity: 0.55;
+}

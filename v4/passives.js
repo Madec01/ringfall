@@ -1,7 +1,28 @@
 // Les talismans appartiennent au voyageur, jamais à la carte partagée.
 // Les identifiants sont persistés dans le voyage, les textes peuvent évoluer.
 const talisman = (icon, name, desc) => ({ icon, name, desc })
+import { familyOf } from './magic.js'
 export const passives = {
+  crown: talisman(
+    '♛',
+    'Couronne vermeille',
+    'Récupérez 1 PV chaque fois que votre coup principal inflige des dégâts aux PV.',
+  ),
+  anvil: talisman(
+    '⚒',
+    'Enclume des géants',
+    'Vos dalles Marteau infligent aussi 3 dégâts aux autres ennemis.',
+  ),
+  forbidden: talisman(
+    '✵',
+    'Pacte interdit',
+    'Préparez deux sorts pour 3 PV de plus. Le dernier élément détermine la faiblesse. Les coûts doivent vous laisser au moins 1 PV.',
+  ),
+  ghostRing: talisman(
+    '◌',
+    'Anneau spectral',
+    'Aux tours pairs, votre dalle reste disponible au tour suivant, sauf en cas de gel.',
+  ),
   balm: talisman(
     '✚',
     'Baume d’aube',
@@ -84,7 +105,7 @@ export const passives = {
   ),
   dawn: talisman(
     '☼',
-    'Cadran',
+    'Sablier brisé',
     'Commencez chaque 3ᵉ tour avec 1 PM supplémentaire.',
   ),
   prism: talisman(
@@ -136,6 +157,16 @@ export function triggers(s, next) {
       }
       return play
     }
+    if (
+      active(
+        'anvil',
+        c.kind === 'attack' &&
+          familyOf(card) === 'Marteau' &&
+          !s.boss &&
+          next.units.some((u, i) => i && i !== target && u.hp),
+      )
+    )
+      play.splash = (play.splash || 0) + 3
     let guard = 0
     if (active('furnace', s.marks?.includes(card) === true)) guard += 2
     if (active('music', !!c.steps)) guard += 2
@@ -196,6 +227,10 @@ export function triggers(s, next) {
   }
   function recover(target, loss, heal, parts) {
     if (!loss || !hero.hp) return
+    if (has('crown')) {
+      parts.push(passives.crown.name)
+      heal(1)
+    }
     if (wounded && has('blood')) {
       parts.push(passives.blood.name)
       heal(2)
@@ -206,6 +241,13 @@ export function triggers(s, next) {
     }
   }
   function recharge(upcoming, notes) {
+    if (has('ghostRing') && s.turn % 2 === 0) {
+      const id = s.ids[s.units[0].slot]
+      if (!(s.turn === upcoming.turn && upcoming.ice === id)) {
+        next.spent = next.spent.filter((k) => k !== id)
+        notes.push('Anneau spectral · dalle disponible')
+      }
+    }
     if (echo === null || (s.turn === upcoming.turn && upcoming.ice === echo))
       return
     next.spent = next.spent.filter((id) => id !== echo)
