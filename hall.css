@@ -1139,3 +1139,33 @@ dialog .panorama h2 {
 .reveals:has(+ .loot) {
   margin: 4dvh auto 2dvh;
 }
+.home .musicToggle {
+  position: absolute;
+  top: calc(max(15px, env(safe-area-inset-top)) + 54px);
+  right: 4vw;
+  background: #0a081ae6;
+  padding: 9px 13px;
+  border: 1px solid #bc9456;
+  border-radius: 22px;
+  color: #ffdf9a;
+  font: 16px ale;
+  z-index: 1;
+}
+.musicToggle[aria-pressed='true'] {
+  color: #a1ecff;
+  border-color: #76d3f0;
+}
+.musicToggle:before {
+  content: '';
+  display: inline-block;
+  margin-right: 7px;
+  border-left: 9px solid currentColor;
+  border-block: 6px solid transparent;
+  vertical-align: -1px;
+}
+.musicToggle[aria-pressed='true']:before {
+  width: 4px;
+  height: 12px;
+  border: none;
+  border-inline: 3px solid currentColor;
+}

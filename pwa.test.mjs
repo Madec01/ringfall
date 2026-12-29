@@ -112,6 +112,9 @@ try {
   assert.match(await page.title(), /^b-/)
   await click('updateGame')
   await version()
+  await page.waitForSelector('#resume:visible')
+  assert(await page.isHidden('main'))
+  await click('resume')
   await page.waitForSelector('#settings:visible')
   assert.equal(await state(), saved)
   console.log('manual + combat OK')
@@ -120,6 +123,7 @@ try {
   await page.context().setOffline(true)
   await page.reload()
   await version()
+  await click('resume')
   await click('settings')
   await click('updateGame')
   await page.waitForFunction(() =>

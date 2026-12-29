@@ -12,7 +12,7 @@ import { move, card, cards, aim, intent, resolve, help } from './rules.js'
 const $ = (s) => document.querySelector(s),
   btn = (s, f) => ($(s).onclick = f)
 const opts = {
-  music: 32,
+  music: 55,
   sound: 55,
   air: 26,
   buzz: true,
@@ -489,6 +489,10 @@ function options(fromHome) {
       '<section id="appOptions"></section>',
   )
   applicationSettings(modal)
+  $('#music')
+    .closest('label')
+    .insertAdjacentHTML('afterend', '<button class="musicToggle"></button>')
+  sound.controls()
   if (!fromHome) {
     if (!run) wire()
     btn('#exit', () => {
@@ -731,8 +735,5 @@ btn('#menu', () => {
   if (!busy) ui.home()
 })
 btn('#forecast', () => modal(boards[s.board].name, terrainGuide(s.board, s)))
-if (s && !s.result) resume()
-else if (s?.result && reward && !old.ack) {
-  resume()
-} else ui.home()
+ui.home()
 startUpdates()

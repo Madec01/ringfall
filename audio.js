@@ -1,3 +1,4 @@
+import { write } from './save.js'
 // A single music recording, plus synthesized environment and interaction buses.
 export function audio(opt) {
   let ctx,
@@ -7,14 +8,70 @@ export function audio(opt) {
     wind,
     windLevel,
     zone = 0
-  const track = new Audio('assets/music.mp3')
-  track.loop = true
+  let music,
+    source,
+    loading = false,
+    failed = false
+  const playing = () => source && ctx.state === 'running' && opt.music > 0
+  function controls() {
+    for (const button of document.querySelectorAll('.musicToggle')) {
+      const active = !!playing()
+      button.setAttribute('aria-pressed', String(active))
+      button.textContent = failed
+        ? 'Réessayer la musique'
+        : active
+          ? 'Musique'
+          : loading
+            ? 'Chargement…'
+            : 'Musique'
+      button.setAttribute(
+        'aria-label',
+        active ? 'Couper la musique' : 'Lire la musique',
+      )
+      button.onclick = () => {
+        if (playing()) {
+          opt.lastMusic = opt.music
+          opt.music = 0
+        } else if (!opt.music) opt.music = opt.lastMusic || 55
+        write('options', opt)
+        const slider = document.querySelector('#music')
+        if (slider) slider.value = opt.music
+        init()
+        levels()
+      }
+    }
+  }
+  async function soundtrack() {
+    if (!ctx || loading || source || !opt.music || document.hidden) return
+    loading = true
+    failed = false
+    controls()
+    try {
+      const response = await fetch('assets/music.mp3')
+      if (!response.ok) throw Error('HTTP ' + response.status)
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+      const player = ctx.createBufferSource()
+      player.buffer = buffer
+      player.loop = true
+      player.connect(music)
+      player.start()
+      source = player
+    } catch (error) {
+      failed = true
+      console.warn('Lecture musicale impossible', error)
+    } finally {
+      loading = false
+      controls()
+    }
+  }
   function levels() {
-    track.volume = opt.music / 100
     if (ctx) {
+      music.gain.setTargetAtTime(opt.music / 100, ctx.currentTime, 0.025)
+      soundtrack()
       fx.gain.setTargetAtTime(opt.sound / 100, ctx.currentTime, 0.018)
       air.gain.setTargetAtTime(opt.air / 100, ctx.currentTime, 0.018)
     }
+    controls()
   }
   function realm(index = 0) {
     if (index === zone) return
@@ -72,10 +129,15 @@ export function audio(opt) {
   }
   function init() {
     if (ctx) {
-      if (ctx.state === 'suspended' && !document.hidden) ctx.resume()
+      wake()
       return
     }
     ctx = new AudioContext()
+    music = ctx.createGain()
+    music.gain.value = opt.music / 100
+    music.connect(ctx.destination)
+    ctx.onstatechange = controls
+    wake()
     fx = ctx.createGain()
     air = ctx.createGain()
     fx.connect(ctx.destination)
@@ -85,18 +147,29 @@ export function audio(opt) {
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
     atmosphere()
     levels()
-    track.play().catch(() => {})
   }
-  document.addEventListener('pointerdown', init, { once: true })
+  function wake() {
+    if (document.hidden) return
+    if (ctx.state !== 'running') ctx.resume().catch(controls)
+    if (!failed) soundtrack()
+  }
+  // Touch activation can arrive on release. Keep listening after interruptions.
+  for (const name of ['pointerup', 'click', 'keydown']) {
+    document.addEventListener(
+      name,
+      (event) => {
+        if (!event.target.closest?.('.musicToggle')) init()
+      },
+      true,
+    )
+  }
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return
-    if (document.hidden) {
-      track.pause()
-      ctx.suspend()
-    } else {
-      track.play().catch(() => {})
-      ctx.resume()
-    }
+    if (document.hidden) ctx.suspend().catch(controls)
+    else wake()
+  })
+  window.addEventListener('online', () => {
+    if (failed) soundtrack()
   })
   function tone(f, end, d, delay = 0, v = 0.16, type = 'sine') {
     const g = ctx.createGain(),
@@ -205,5 +278,5 @@ export function audio(opt) {
         tone(4200, 82, 0.74, 0, 0.24, 'noise')
     }
   }
-  return { levels, play, realm }
+  return { levels, play, realm, controls }
 }

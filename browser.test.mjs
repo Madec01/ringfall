@@ -159,13 +159,15 @@ try {
       const before = await state()
       await page.context().setOffline(true)
       await page.reload()
-      await page.waitForSelector('#continue')
+      await page.waitForSelector('#resume')
+      await tap('#resume')
+      await page.waitForSelector('#rest')
       assert.deepEqual((await state()).p, before.p)
       await page.context().setOffline(false)
       console.log('Reprise hors ligne OK')
     }
     if (stage < 3) {
-      await click('#continue')
+      if (stage) await click('#continue')
       await click('#rest')
       await click('#enter')
     }
