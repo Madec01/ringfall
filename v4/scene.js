@@ -4,15 +4,11 @@ import { figure, disposeFigure, updateFigure } from '../figures.js'
 import { cards } from './engine.js'
 import { plates } from './plates.js'
 
-const span = 9.72,
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { arena, seats, invocation } from './arena.js'
+const span = 12.46,
   tilt = 15 / Math.hypot(15, 10),
   step = Math.PI / 4
-const seats = {
-  4: [0, 6.68],
-  7: [-3.77, -4.13],
-  1: [3.77, -4.13],
-  0: [0, -5.22],
-}
 const weapons = {
   attack: 'Épée',
   guard: 'Bouclier',
@@ -83,8 +79,8 @@ export function stage(canvas, opts = {}) {
     camera = new T.OrthographicCamera(
       -span * 0.5,
       span * 0.5,
-      span * 0.64,
-      -span * 0.64,
+      span * 0.5,
+      -span * 0.5,
       0.1,
       80,
     )
@@ -114,6 +110,40 @@ export function stage(canvas, opts = {}) {
     lit,
     new T.HemisphereLight(0xfff2ea, 0x927cba, 1.52),
   )
+  const ground = arena(world)
+  const invoke = invocation(world)
+  let ghosts = []
+  const echo = new T.MeshBasicMaterial({
+    color: 0x9fe5ff,
+    transparent: true,
+    opacity: 0.39,
+    depthWrite: true,
+    side: T.FrontSide,
+  })
+  function forecast(on) {
+    for (const { model } of ghosts) {
+      world.remove(model)
+      model.traverse((o) => o.skeleton?.dispose())
+    }
+    ghosts = []
+    if (on)
+      pieces.forEach(({ m, slot }, i) => {
+        if (!m || !units[i]?.hp) return
+        const model = clone(m)
+        model.traverse((o) => {
+          if (o.isMesh) o.material = echo
+        })
+        const [x, z] = seats[slot]
+        model.position.set(x, -0.032, z)
+        model.visible = true
+        world.add(model)
+        ghosts.push({ i, model, slot })
+      })
+    canvas.style.filter = on
+      ? 'saturate(.67) hue-rotate(15deg) drop-shadow(0 0 7px #82f8ff66)'
+      : ''
+    dirty = true
+  }
   const pieces = pedestals(world)
   const spots = pieces.map(() => [0, 0])
   const effect = impact(world, spots),
@@ -138,8 +168,52 @@ export function stage(canvas, opts = {}) {
           world.remove(piece.m)
           disposeFigure(piece.m)
         }
-        const boss = u.name === 'Gardien'
-        piece.m = figure(i, look, boss ? 4 : 0, boss)
+        const janus = u.name.startsWith('Janus')
+        const boss = u.name === 'Gardien' || janus
+        const realm = janus
+          ? i === 1
+            ? 5
+            : 3
+          : boss
+            ? 1
+            : u.name === 'Archer'
+              ? 4
+              : u.name === 'Assassin'
+                ? 2
+                : 0
+        piece.m = figure(
+          janus ? 1 : i,
+          i ? look : { plinth: 2, cape: 2, ...look },
+          realm,
+          boss,
+        )
+        if (u.name === 'Archer') {
+          // A gilded recurve bow follows the weapon hand's skeletal pivot.
+          const hand = piece.m.children[0].skeleton.bones[3]
+          const curve = new T.CatmullRomCurve3(
+            [
+              [-0.34, -1.05, 0.42],
+              [-0.56, -0.92, 0.52],
+              [-0.27, -0.32, 0.52],
+              [-0.63, 0.24, 0.53],
+              [-0.47, 0.56, 0.45],
+            ].map((v) => new T.Vector3(...v)),
+          )
+          const bow = new T.Mesh(
+            new T.TubeGeometry(curve, 22, 0.046, 6),
+            new T.MeshStandardMaterial({ color: 0xffbd6a, metalness: 0.42 }),
+          )
+          const cord = new T.Mesh(
+            new T.TubeGeometry(
+              new T.LineCurve3(curve.getPoint(0), curve.getPoint(1)),
+              1,
+              0.012,
+              4,
+            ),
+            new T.MeshBasicMaterial({ color: 0xeee7ff }),
+          )
+          hand.add(bow, cord)
+        }
         world.add(piece.m)
         piece.key = key
         piece.slot = null
@@ -149,9 +223,12 @@ export function stage(canvas, opts = {}) {
         piece.slot = u.slot
         piece.since = ms
       }
-      spots[i] = u.name === 'Gardien' ? [-3.21, -4.4] : seats[u.slot]
+      spots[i] = seats[u.slot]
       piece.card = cards[s.ids[u.slot]]
     })
+    for (const { model, i, slot } of ghosts)
+      model.visible = !s.units[i]?.hp || s.units[i].slot !== slot
+    ground.show(s)
     wheel.show(s, delta, opts.reduced)
     dirty = true
   }
@@ -163,7 +240,13 @@ export function stage(canvas, opts = {}) {
       target,
       action:
         kind === 'skip' ? 'Vide' : card?.shatter ? 'Marteau' : weapons[kind],
-      element: card?.id === 0 ? 'Feu' : '',
+      element: /feu|braise|flamme|fournaise/i.test(card?.name)
+        ? 'Feu'
+        : card?.shatter
+          ? 'Terre'
+          : /glac|givre/i.test(card?.name)
+            ? 'Glace'
+            : '',
       start: performance.now(),
       duration: Math.max(duration, 1),
       units: after || previous,
@@ -203,7 +286,18 @@ export function stage(canvas, opts = {}) {
     const pulse = impulse(0.08, 0.27, 0.87, age)
     amber.intensity = 2.14 + 0.09 * Math.sin(t * 5) + 0.06 * Math.cos(t * 13)
     rim.intensity = 1.48 + 0.23 * Math.cos(t * 1.72)
-    wheel.tick(ms, opts.reduced, pulse)
+    const lift =
+      playing && playing.action !== 'Vide' ? impulse(0.01, 0.21, 0.65, p) : 0
+    const angle = wheel.tick(
+      ms,
+      opts.reduced,
+      pulse,
+      units[playing?.actor]?.slot,
+      lift,
+      lit.color,
+    )
+    ground.tick(t, angle)
+    invoke(playing, p, units[playing?.actor]?.slot, lit.color)
     trail(playing, p, spots, lit.color)
     effect(playing, p, lit.color)
     burn(
@@ -221,13 +315,29 @@ export function stage(canvas, opts = {}) {
       const death = playing?.units[i].hp === 0 ? smooth(0.5, 0.99, p) : 0
       const time = age - 0.1 * i
       const arrival = 1 - smooth(0, 0.5, time)
-      const scale = (i ? 0.86 : 0.91) * (1 - death) * smooth(-0.02, 0.16, time)
-      const travel = opts.reduced ? 1 : smooth(0, 480, ms - since)
+      const scale =
+        (slot === 0
+          ? i && units[i].name === 'Squelette'
+            ? 0.98
+            : 0.84
+          : slot === 2 || slot === 6
+            ? 0.94
+            : slot === 1 || slot === 7
+              ? 1.025
+              : 1.11) *
+        (1 - death) *
+        smooth(-0.02, 0.16, time)
+      const travel = opts.reduced ? 1 : smooth(0, 355, ms - since)
       const hop = slot === from ? 0 : Math.sin(travel * Math.PI)
       const [a, b] = spots[i],
         [u, v] = seats[from]
-      const x = u + (a - u) * travel,
-        z = v + (b - v) * travel - 0.38 * hop
+      const jumpSeats = Math.abs(((slot - from + 12) & 7) - 4) > 1
+      const x =
+          u +
+          (a - u) * travel +
+          (jumpSeats ? 0 : 0.064 * a * hop) -
+          (slot === 2 || slot === 6 ? 0.23 * Math.sign(a) * travel : 0),
+        z = v + (b - v) * travel + (jumpSeats ? 0 : 0.064 * b * hop)
       m.visible = shadow.visible = scale > 0.001
       sigil.visible = time > 0 && time < 0.8
       if (sigil.visible) {
@@ -250,21 +360,35 @@ export function stage(canvas, opts = {}) {
       const heal = weapon === 'Soin' ? impulse(0.06, 0.4, 0.92, p) : 0
       const [tx, tz] = spots[playing?.target] || spots[i]
       const jump = attack ? impulse(0.15, 0.31, 0.52, p) * 0.58 : 0
-      const leap = strike * 0.175 - wind * 0.026
+      const leap =
+        strike *
+          Math.max(0.18, 1 - 2.17 / Math.max(0.1, Math.hypot(tx - x, tz - z))) -
+        wind * 0.026
       const bx = x + (tx - x) * leap + 0.02 * damage * x
       const bz =
         z + (tz - z) * leap + (i ? -1 : 1) * (0.18 * damage + 0.38 * arrival)
-      const rise = arrival * 1.05 + heal * 0.25 + jump + 0.57 * hop
-      shadow.position.set(bx, -0.21, bz)
+      const rise =
+        arrival * 1.05 +
+        heal * 0.25 +
+        jump +
+        (jumpSeats ? 2.45 : 0.66) * hop +
+        strike * 0.61
+      shadow.position.set(bx, -0.03 + strike * 0.42, bz)
       shadow.scale.setScalar(scale)
       shadow.material.opacity = 0.8 - 0.3 * rise
-      m.position.set(bx, -0.18 + rise, bz)
+      m.position.set(bx, -0.032 + rise, bz)
       m.scale.set(scale, scale * (1 + 0.012 * Math.sin(2.64 * t + i)), scale)
       const side = i === 1 ? -1 : 1
-      const base = i ? -x * 0.113 : -0.31
+      const sideSeat = slot === 2 || slot === 6
+      const base = sideSeat
+        ? i === 1 || units[i].name.startsWith('Janus')
+          ? 0.97
+          : -0.97
+        : -x * 0.167 + (i ? 0 : -0.21)
       m.rotation.set(
         (i ? 1 : -1) * (0.18 * strike - 0.1 * wind - 0.26 * damage),
         base +
+          strike * (Math.atan2(tx - x, tz - z) - base) +
           side * (0.8 * arrival + 0.54 * strike - 0.47 * wind + 0.2 * death) +
           0.22 * hop,
         side * (death * 1.3 + damage * 0.18),
@@ -289,13 +413,34 @@ export function stage(canvas, opts = {}) {
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)
+  function project([x, z], h) {
+    const b = canvas.getBoundingClientRect(),
+      parent = canvas.parentElement.getBoundingClientRect()
+    return {
+      x: b.left - parent.left + b.width * (0.5 + x / span),
+      y:
+        b.top -
+        parent.top +
+        b.height * (0.5 + (z * tilt - (h * 10) / Math.hypot(15, 10)) / span),
+    }
+  }
   return {
+    seat(slot) {
+      return project(seats[slot], -0.05)
+    },
+    tile(slot) {
+      return project(
+        [Math.sin(slot * step) * 3.14, -Math.cos(slot * step) * 3.14],
+        0.21,
+      )
+    },
+    forecast,
     show,
     act,
     hit(x, y) {
       const b = canvas.getBoundingClientRect()
       const dx = ((x - b.left) / b.width - 0.5) * span
-      const dz = (((y - b.top) / b.height - 0.5) * span * 1.28) / tilt
+      const dz = (((y - b.top) / b.height - 0.5) * span + 0.12) / tilt
       const r = Math.hypot(dx, dz)
       return r < 1.53 || r > 4.77
         ? -1

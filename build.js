@@ -28,22 +28,22 @@ await build({
   },
   legalComments: 'inline',
 })
-for (const mode of ['v4','v4classic']) {
-mkdirSync('dist/'+mode, { recursive: true })
-cpSync(mode+'/index.html', 'dist/'+mode+'/index.html')
-writeFileSync(
-  'dist/'+mode+'/style.css',
-  [mode+'/style.css', mode+'/builder.css']
-    .map((f) => readFileSync(f, 'utf8'))
-    .join('\n'),
-)
-await build({
-  entryPoints: [mode+'/main.js'],
-  outfile: 'dist/'+mode+'/game.js',
-  minify: true,
-  bundle: true,
-  legalComments: 'inline',
-})
+for (const mode of ['v4', 'v4classic']) {
+  mkdirSync('dist/' + mode, { recursive: true })
+  cpSync(mode + '/index.html', 'dist/' + mode + '/index.html')
+  writeFileSync(
+    'dist/' + mode + '/style.css',
+    [mode + '/style.css', mode + '/builder.css']
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n'),
+  )
+  await build({
+    entryPoints: [mode + '/main.js'],
+    outfile: 'dist/' + mode + '/game.js',
+    minify: true,
+    bundle: true,
+    legalComments: 'inline',
+  })
 }
 const files = readdirSync('dist', { recursive: true }).filter(
   (x) => !['assets', 'v4', 'v4classic', 'sw.js'].includes(x),

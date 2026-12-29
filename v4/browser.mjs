@@ -1,3 +1,4 @@
+import { draft } from './tactics.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { resolve, rotate, cards } from './engine.js'
@@ -28,7 +29,7 @@ try {
     }
   }
   const data = () =>
-    p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.prototype.1')))
+    p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   const read = async () => (await data()).run
   const cdp = await p.context().newCDPSession(p)
   const touch = (type, x, y) =>
@@ -105,10 +106,10 @@ try {
       ),
     )
     const b = await p.locator('canvas').boundingBox()
-    const x = b.x + b.width * 0.84,
+    const x = b.x + b.width * 0.77,
       y = b.y + b.height * 0.5
     await touch('Start', x, y)
-    await touch('Move', x - b.width * 0.1, y + b.height * 0.15)
+    await touch('Move', x - b.width * 0.07, y + b.height * 0.15)
     await p.waitForSelector('.ghost')
     assert.deepEqual(await read(), init)
     if (width === 393) await snap('ghost')
@@ -124,35 +125,60 @@ try {
   assert.equal((await read()).offset, 2)
   await tap('#undo')
   await tap('#undo')
+  const h = await center('[data-seat="4"]'),
+    dest = await center('[data-seat="3"]')
+  await touch('Start', ...h)
+  await touch('Move', ...dest)
+  await touch('End')
+  assert.equal(draft(await read()).units[0].slot, 3)
+  await snap('walk')
   await tap('#left')
+  assert.equal(draft(await read()).points, 0)
+  await tap('#undo')
+  await tap('#undo')
+  await tap('[data-relic=jump]')
+  await tap('[data-seat="7"]')
+  assert.equal(draft(await read()).units[0].slot, 7)
+  await tap('#undo')
+  await tap('[data-relic=swap]')
+  await tap('[data-tile="7"]')
+  assert.equal(draft(await read()).ids[7], init.base.ids[0])
+  await tap('#undo')
+  assert.deepEqual(await read(), init)
+  await tap('#right')
   const pending = await read()
   await p.context().setOffline(true)
   await p.reload()
   await tap('#resume')
   assert.deepEqual(await read(), pending)
-  await play(-1)
-  assert.match(await p.innerText('#player'), /inactive/)
+  await play(1)
   await snap('repos')
-  await play(2)
-  const before = await read()
-  const shift = before.base.upcoming.steps
   await tap('#forecast')
   await snap('forecast')
-  await tap('#close')
-  await play(2)
-  const after = await read()
-  await p.reload()
-  await tap('#resume')
-  assert.deepEqual(await read(), after)
+  await tap('#go')
+  for (let turn = 2; turn <= 12; turn++) {
+    const state = await read()
+    const d = choose(state, 1)
+    const actual = await play(d)
+    if (turn === 3) {
+      const after = await read()
+      await p.reload()
+      await tap('#resume')
+      assert.deepEqual(await read(), after)
+    }
+    if (actual.result) break
+  }
   await p.context().setOffline(false)
-  const fourth = await play(shift < 0 ? -shift - 2 : 3 - shift)
-  const end = shift < 0 ? fourth : await play(1)
-  assert.equal(end.result, 'Victoire')
+  assert.equal((await read()).base.result, 'Victoire')
   await snap('win')
   await tap('#restart')
   assert.deepEqual((await read()).base, init.base)
   await tap('#back')
   await tap('#later')
+  await tap('#options')
+  await tap('[data-tool=wake]')
+  await snap('gear')
+  await tap('#ready')
   await tap('#start')
   await tap('#confirm')
   for (const [width, height] of [
@@ -161,11 +187,38 @@ try {
     [412, 915],
   ]) {
     await p.setViewportSize({ width, height })
-    await wait(360)
+    await wait(380)
     await snap('pair' + width)
   }
   await play(-1, 2)
-  assert.equal((await play(0, 2)).result, 'Défaite')
+  await tap('[data-relic=wake]')
+  await tap('[data-tile="4"]')
+  assert.ok(draft(await read()).used.includes('wake'))
+  await tap('#undo')
+  await tap('#forecast')
+  await snap('paths')
+  await tap('#forecast')
+  while (!(await read()).base.result) await play(choose(await read(), -1))
+  assert.equal((await read()).base.result, 'Défaite')
+  function choose(r, sign) {
+    const choices = []
+    for (let d = -2; d <= 2; d++) {
+      const { next } = resolve(rotate(r.base, d), r.target)
+      choices.push({
+        d,
+        score:
+          sign *
+          (next.units[0].hp -
+            next.units.slice(1).reduce((a, b) => a + b.hp, 0) +
+            (next.result === 'Victoire'
+              ? 200
+              : next.result === 'Défaite'
+                ? -200
+                : 0)),
+      })
+    }
+    return choices.sort((a, b) => b.score - a.score)[0].d
+  }
   await tap('#another')
   await tap('#edit')
   await snap('builder')
@@ -185,12 +238,12 @@ try {
   await snap('trial')
   await tap('#bTest')
   await tap('#bModels')
-  assert.equal(await p.locator('[data-model]').count(), 8)
+  assert.equal(await p.locator('[data-model]').count(), 14)
   await snap('models')
   await tap('#bClose')
   await tap('#bBrowse')
   await p.selectOption('#family', 'move')
-  assert.equal(await p.locator('[data-choice]').count(), 3)
+  assert.equal(await p.locator('[data-choice]').count(), 5)
   await snap('filter')
   await tap('[data-choice="8"]')
   await tap('#bInspect')

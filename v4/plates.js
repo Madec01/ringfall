@@ -66,16 +66,38 @@ function borders(c) {
 }
 // Eight upright action plaques are typeset together on a single texture.
 // Their numbers and their illustrations travel around the bronze sockets.
-function badges(ids, spent) {
+function badges(ids, spent, rune) {
   return paint(1024, 512, (c) => {
     c.translate(-512, -512)
     ids.forEach((id, i) => {
-      const card = spent.includes(id) ? { kind: 'skip' } : cards[id]
+      const card = cards[id],
+        asleep = spent.includes(id),
+        engraved = id === rune
       const [key, ink, shade] = inks[card.kind] || inks.skip
       const [, path, cut] = glyphs[key]
       c.save()
       c.translate(256 * (i % 4) + 128, 256 * Math.floor(i / 4) + 128)
       c.beginPath()
+      if (asleep) {
+        c.beginPath()
+        c.moveTo(-82, -43)
+        c.lineTo(-51, -79)
+        c.lineTo(-69, -94)
+        c.lineTo(-10, -124)
+        c.moveTo(5, 42)
+        c.lineTo(39, 77)
+        c.lineTo(82, 81)
+        c.lineTo(50, 127)
+        c.moveTo(39, 77)
+        c.lineTo(-28, 106)
+        c.strokeStyle = '#100c1e'
+        c.lineWidth = 10
+        c.stroke()
+        c.lineWidth = 3
+        c.strokeStyle = '#bdacf4'
+        c.stroke()
+        c.beginPath()
+      }
       c.moveTo(-92, -48)
       for (const [x, y] of [
         [92, -48],
@@ -89,7 +111,7 @@ function badges(ids, spent) {
         c.lineTo(x, y)
       c.closePath()
       c.fillStyle = gradient(c.createLinearGradient(0, -47, 0, 45), [
-        shade,
+        asleep ? '#372d4b' : engraved ? '#b33508' : shade,
         '#100d16',
         '#0d0a11',
       ])
@@ -107,9 +129,24 @@ function badges(ids, spent) {
         '#91603d',
         '#fdd490',
       ])
-      c.lineWidth = 5
+      if (asleep) c.strokeStyle = '#877f9e'
+      if (engraved) c.strokeStyle = '#ffde57'
+      c.lineWidth = engraved ? 8 : 5
       c.stroke()
       c.save()
+      if (asleep) {
+        c.fillStyle = '#efe5ff'
+        c.fill(
+          new Path2D(
+            'M-29 -37H29V-29H24 Q24 -8 6 0 Q24 8 24 29H29V37H-29V29H-24 Q-24 8 -6 0 Q-24 -8 -24 -29H-29Z M-17 -29H17Q17 -10 0 -4Q-17 -10 -17 -29 M-17 29Q-17 10 0 4 Q17 10 17 29Z',
+          ),
+          'evenodd',
+        )
+        c.fill(new Path2D('M-13 29L0 15L13 29Z M-12 -21L0 -7L12 -21Z'))
+        c.restore()
+        c.restore()
+        return
+      }
       c.translate(-60, 0)
       if (card.steps < 0) c.scale(-1, 1)
       c.scale(1.11, 1.11)
@@ -126,8 +163,8 @@ function badges(ids, spent) {
       c.font = 'bold 91px sans-serif'
       c.textAlign = 'center'
       c.fillText(
-        spent.includes(id)
-          ? '×'
+        engraved
+          ? card.value + 3
           : card.value || Math.abs(card.steps || 0) || '–',
         39,
         31,
@@ -265,20 +302,53 @@ export function plates(invalidate) {
     rotor,
     inner - 0.12,
     outer + 0.06,
-    0.035,
+    0.245,
     paint(1024, outer + 0.06, borders),
     { transparent: true, depthWrite: false },
   )
+  // Raised chamfered sockets cast as one batch. The edge under each
+  // illustration moves independently during activation.
+  const path = new T.Shape()
+  path.absarc(
+    0,
+    0,
+    outer - 0.055,
+    Math.PI / 2 - 0.371,
+    Math.PI / 2 + 0.371,
+    false,
+  )
+  path.absarc(
+    0,
+    0,
+    inner + 0.035,
+    Math.PI / 2 + 0.371,
+    Math.PI / 2 - 0.371,
+    true,
+  )
+  path.closePath()
+  const mounts = new T.InstancedMesh(
+    new T.ExtrudeGeometry(path, {
+      depth: 0.155,
+      curveSegments: 18,
+      bevelSegments: 2,
+      bevelThickness: 0.045,
+      bevelSize: 0.038,
+    }).rotateX(-Math.PI / 2),
+    brass,
+    8,
+  )
+  rotor.add(mounts)
+  const socket = new T.Object3D()
   const art = cardArt(invalidate)
   const artGeo = new T.BufferGeometry(),
     labelGeo = new T.BufferGeometry()
   const shape = new T.RingGeometry(
-    inner,
-    outer,
+    inner + 0.081,
+    outer - 0.111,
     24,
     1,
-    Math.PI / 2 - step / 2,
-    step,
+    Math.PI / 2 - 0.355,
+    0.71,
   )
   const vertices = shape.attributes.position
   const fixed = [],
@@ -291,8 +361,8 @@ export function plates(invalidate) {
       const x = vertices.getX(j),
         z = -vertices.getY(j)
       const [a, b] = rotate(x, z, i * step)
-      fixed.push(a, 0.014, b)
-      const lum = j < 25 ? 0.36 : 0.92
+      fixed.push(a, 0.211, b)
+      const lum = j < 25 ? 0.52 : 1.15
       tints.push(lum, lum, lum)
     }
     for (const idx of shape.index.array) faces.push(idx + i * vertices.count)
@@ -325,7 +395,7 @@ export function plates(invalidate) {
   labels.renderOrder = 3
   const attention = paint(1024, 4.85, marker)
   const pointers = [0x88faff, 0xff995d, 0xff995d, 0xffeb82].map((color) => {
-    const m = flat(group, inner - 0.12, 4.85, 0.059, attention, {
+    const m = flat(group, inner - 0.12, 4.85, 0.254, attention, {
       transparent: true,
       depthWrite: false,
       color,
@@ -340,13 +410,20 @@ export function plates(invalidate) {
       x * Math.sin(theta) + z * Math.cos(theta),
     ]
   }
-  let lastAngle
-  function orient(angle) {
-    if (lastAngle === angle) return
+  let lastAngle,
+    lastLift = 0
+  function orient(angle, actor, lift) {
+    if (lastAngle === angle && !lift && !lastLift) return
+    lastLift = lift
     lastAngle = angle
     rotor.rotation.y = -angle
     for (let i = 0; i < 8; i++) {
       const theta = i * step + angle
+      const up = actor === ((i + target) & 7) ? lift * 0.37 : 0
+      socket.rotation.y = -i * step
+      socket.position.y = up
+      socket.updateMatrix()
+      mounts.setMatrixAt(i, socket.matrix)
       const ux = ((i % 4) + 0.5) / 4,
         uy = 1 - (Math.floor(i / 4) + 0.5) / 4
       const s = Math.sin(theta),
@@ -354,26 +431,54 @@ export function plates(invalidate) {
       for (let j = 0; j < vertices.count; j++) {
         const x = vertices.getX(j),
           z = 3.22 - vertices.getY(j)
+        artGeo.attributes.position.setY(i * vertices.count + j, 0.211 + up)
         uv.setXY(
           i * vertices.count + j,
           ux + (c * x - s * z) / 15,
           uy - (s * x + c * z) / 15,
         )
       }
-      const x = s * 2.634,
-        z = -c * 2.634
-      numbers.setXYZ(4 * i, x - 0.84, 0.068, z + 1.01)
-      numbers.setXYZ(4 * i + 1, x + 0.84, 0.068, z + 1.01)
-      numbers.setXYZ(4 * i + 2, x + 0.84, 0.068, z - 1.01)
-      numbers.setXYZ(4 * i + 3, x - 0.84, 0.068, z - 1.01)
+      const x = s * 2.776,
+        z = -c * 2.776
+      numbers.setXYZ(4 * i, x - 0.992, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 1, x + 0.992, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 2, x + 0.992, 0.278 + up, z - 1.2)
+      numbers.setXYZ(4 * i + 3, x - 0.992, 0.278 + up, z - 1.2)
     }
-    uv.needsUpdate = numbers.needsUpdate = true
+    mounts.instanceMatrix.needsUpdate =
+      artGeo.attributes.position.needsUpdate =
+      uv.needsUpdate =
+      numbers.needsUpdate =
+        true
   }
   let inactive = null,
     original = [],
     target = 0,
     from = 0,
     start = 0
+  let previous = [],
+    awaken = -1e4,
+    reactivated = -1
+  const glow = flat(
+    rotor,
+    inner,
+    outer,
+    0.68,
+    paint(512, outer, (c) => {
+      sector(c, inner + 0.09, outer - 0.06, 0.352)
+      c.fillStyle = gradient(c.createRadialGradient(0, 0, inner, 0, 0, outer), [
+        '#ffffffaa',
+        '#ffffff25',
+        '#ffffffa1',
+      ])
+      c.fill()
+      c.strokeStyle = '#fff'
+      c.lineWidth = 0.11
+      c.stroke()
+    }),
+    { blending: T.AdditiveBlending, transparent: true, depthWrite: false },
+  )
+  glow.visible = false
   function focus(slot) {
     const ring = pointers[3]
     ring.visible = slot >= 0
@@ -395,11 +500,19 @@ export function plates(invalidate) {
       from = lastAngle ?? 0
       start = reduced ? -1000 : now
     }
-    const signature = (s.spent || []).join(',')
+    if (!reduced && inactive !== null) {
+      const restored = previous.find((id) => !s.spent?.includes(id))
+      if (restored != null) {
+        reactivated = original.indexOf(restored)
+        awaken = now
+      }
+    }
+    previous = s.spent || []
+    const signature = previous.join(',') + '/' + s.rune
     if (signature !== inactive) {
       inactive = signature
       labels.material.map?.dispose()
-      labels.material.map = badges(original, s.spent || [])
+      labels.material.map = badges(original, previous, s.rune)
       labels.material.needsUpdate = true
       const color = artGeo.attributes.color
       original.forEach((id, i) => {
@@ -422,19 +535,29 @@ export function plates(invalidate) {
     start = performance.now()
     from = (target - 2) * step
   }
-  function tick(ms, reduced, entry) {
+  function tick(ms, reduced, entry, actor, lift, color) {
     const t = reduced ? 0 : ms * 0.001
     const age = reduced ? 1 : Math.max(0, Math.min(1, (ms - start) / 345))
     const offset = (1 - age) ** 2 * (1 - 1.67 * age)
     const angle = target * step + (from - target * step) * offset
-    orient(angle)
+    orient(angle, actor, lift)
+    const wake =
+      reduced || reactivated < 0 ? 0 : Math.max(0, 1 - (ms - awaken) / 520)
+    glow.visible = !!(lift || wake)
+    if (glow.visible) {
+      glow.rotation.z = -step * (lift ? actor - target : reactivated)
+      glow.material.opacity = lift || wake
+      if (lift) glow.material.color.copy(color)
+      else glow.material.color.setHex(0x43fada)
+    }
     spin(t, angle)
     pointers.forEach(
       (p, i) =>
         (p.material.opacity =
           0.85 + 0.1 * Math.sin(t * 4 + i) + 0.1 * (1 - age)),
     )
-    core.position.y = 0.045 + entry * 0.3
+    core.position.y = 0.08 + entry * 0.3 + 0.024 * Math.sin(t * 2)
+    return angle
   }
   return { group, show, tick, assemble, focus }
 }
