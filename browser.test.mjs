@@ -68,7 +68,9 @@ try {
   await tap('#enter')
   await tap('#skip')
   for (let [width, height] of [
+    [320, 568],
     [360, 800],
+    [393, 852],
     [412, 915],
   ]) {
     await page.setViewportSize({ width, height })
@@ -138,9 +140,9 @@ try {
       for (let i = 0; i < 3; i++)
         if (s.units[i].hp)
           assert.ok(
-            (await page.locator('#u' + i + ' em').textContent()).startsWith(
-              intent(best.s, i).label,
-            ),
+            (
+              await page.locator('#u' + i + ' em').getAttribute('aria-label')
+            ).startsWith(intent(best.s, i).label),
           )
       await page.evaluate(() => {
         let b = document.querySelector('#go')

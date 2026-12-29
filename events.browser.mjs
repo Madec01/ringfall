@@ -36,9 +36,14 @@ try {
       assert.deepEqual((await read()).upcoming, e)
       await snap('fracture')
       await tap('#forecast')
-      assert.ok((await p.locator('dialog').textContent()).includes('Tour 4'))
+      assert.ok((await p.locator('#forecast').textContent()).includes('Tour 4'))
+      assert.deepEqual(await read(), s)
       await snap('prediction')
+      await tap('#rulesNow')
+      assert.ok((await p.locator('dialog').textContent()).includes('Tour 4'))
       await tap('#close')
+      await tap('#backNow')
+      assert.deepEqual(await read(), s)
       await p.evaluate(async () => {
         await navigator.serviceWorker.ready
       })

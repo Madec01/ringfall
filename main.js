@@ -1,3 +1,13 @@
+import { turntable } from './workshop.js'
+import { openCombos, comboName } from './combos.js'
+import {
+  display,
+  glyph,
+  triad,
+  lineHero,
+  describeTip,
+  compare,
+} from './alignment.js'
 import { order, rule, phaseRules, exchange, byIdentity } from './opponents.js'
 import { announcement, price, visibleRings, explain } from './events.js'
 import { faces, bindDrop } from './hand.js'
@@ -18,6 +28,7 @@ const opts = {
   sound: 55,
   air: 26,
   buzz: true,
+  assist: true,
   low: false,
   reduced: matchMedia('(prefers-reduced-motion)').matches,
   fast: false,
@@ -37,7 +48,11 @@ let {
     reward = null,
   } = old,
   selected = 0,
-  busy = false
+  busy = false,
+  mode = '',
+  pending = null,
+  focusTimer,
+  diffTimer
 // Upgrade a 1.0 game in place, keeping all offsets and undo snapshots.
 for (const q of [s, ...history]) {
   if (q && !q.deck) {
@@ -62,18 +77,20 @@ $('#next').innerHTML = $('#prev').innerHTML = icon(
   'M20 5v6h-6M20 11a8 8 0 1 0-2 7',
 )
 $('#undo').innerHTML = icon('M9 5l-6 6 6 6M4 11h10q7 0 7 8') + ' Annuler'
-const heart = icon('M12 21 3 12C-3 3 8 0 12 7c4-7 15-4 9 5Z')
+
 function renderHand() {
   const ids = s.deck?.slice(0, 4) || [0, 1, 2, 3]
   $('#hand').innerHTML = ids
     .map((i) => {
       let c = cards[i]
-      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA, ${c.desc}" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span><strong>${c.name}</strong><small>${faces[i]}</small><em>${c.kind === 'ring' ? 'Anneau' : 'Ennemi'}</em></span></button>`
+      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA, ${c.desc}" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span><strong>${c.name}</strong><small>${faces[i]}</small><em title="${c.kind === 'ring' ? 'Anneau' : 'Ennemi'}">${icon(c.kind === 'ring' ? 'M20 5v6h-6M20 11a8 8 0 1 0-2 7' : 'M12 1v6m0 10v6M1 12h6m10 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2')}</em></span></button>`
     })
     .join('')
   document.querySelectorAll('.card').forEach((el, k) => {
     const id = ids[k]
-    el.onclick = () => chooseCard(id)
+    el.onclick = () => {
+      if (!busy && !mode) chooseCard(id)
+    }
     if (!busy && !s.result) dropCard(el, id)
   })
 }
@@ -91,7 +108,7 @@ function dropCard(el, id) {
             e.clientX <= box.right &&
             e.clientY >= box.top &&
             e.clientY <= box.bottom) ||
-            Math.hypot(x - (i === 1 ? -3.92 : 3.92), y + 3.9) < 1.53)
+            Math.hypot(x - (i === 1 ? -4.14 : 4.14), y + 3.65) < 1.53)
         )
           return i
       }
@@ -101,6 +118,8 @@ function dropCard(el, id) {
   bindDrop(el, {
     locate,
     preview(k) {
+      clearTimeout(diffTimer)
+      clearTimeout(focusTimer)
       if (origin !== s || busy) return
       if (!$('#heldCard')) {
         document.body.insertAdjacentHTML(
@@ -132,8 +151,9 @@ function dropCard(el, id) {
         (q && !changesOutcome(s, q) ? 'Aucun changement prévu' : msg)
       for (const i of [1, 2])
         $('#u' + i).classList.toggle('dropTarget', !!q && enemy && i === k)
-      paint((q || s).units, q || s)
-      if (!enemy) view.show(s, q ? k : selected, p.look)
+      paint((q || s).units, q || s, q ? s : null)
+      view.show(q || s, q && !enemy ? k : selected, p.look)
+      view.focus?.(q && !enemy ? k : -1)
       if (q && !enemy) $('#board').dataset.ring = k
       else delete $('#board').dataset.ring
     },
@@ -146,11 +166,9 @@ function dropCard(el, id) {
       if (busy || origin !== s) return
       const q = card(s, id, k)
       if (q) {
-        if (!enemy) selected = k
-        apply(q, 'card')
+        planCard(id, k)
       } else {
-        paint()
-        view.show(s, selected, p.look)
+        draw()
       }
     },
   })
@@ -172,42 +190,125 @@ const bar = (u, after = u) =>
       ')') +
   (u.shield ? '  ◈ ' + u.shield : '') +
   '</span>'
-function paint(units = s.units, state = s) {
-  const n = busy ? state : resolve(state).next
-  const after = busy ? units : units.map((u, i) => byIdentity(n, u, i))
+function paint(units = s.units, state = s, previous = null) {
+  const projection = mode === 'future'
+  const n = busy || projection ? state : resolve(state).next
+  const after =
+    busy || projection ? units : units.map((u, i) => byIdentity(n, u, i))
+  const sequence = order(state)
+  const prevNext = previous && resolve(previous).next
   units.forEach((u, i) => {
-    let el = $('#u' + i),
-      e = intent(state, i)
+    const el = $('#u' + i),
+      e = intent(state, i),
+      tip = i
+        ? null
+        : lineHero(state, e, selected, opts.assist && !busy && !mode)
+    if (!i) view.hint(tip?.count ? tip.r : -1, tip?.slot)
+    const special = comboName(e)
     el.hidden = !u.hp
     el.classList.toggle('mark', state.target === i)
+    const old = previous && intent(previous, i)
+    const value = e.label.replace(e.action, '').trim()
+    const actual = e.label.startsWith(e.action)
+    const change =
+      old && old.label !== e.label && old.label.startsWith(old.action)
+    const first = change
+      ? '<span class="was">' +
+        glyph(old.action) +
+        old.label.replace(old.action, '') +
+        ' → </span>'
+      : ''
+    const outcome = actual
+      ? glyph(e.action) +
+        ' ' +
+        value +
+        (e.action === 'Bouclier' && e.target !== i
+          ? ' → ' + (sequence.indexOf(e.target) + 1)
+          : '')
+      : e.label
+    const label = i ? u.name : describeTip(tip) || special || ''
+    const stateText =
+      u.status || (!projection && after[i].status ? '→ ' + after[i].status : '')
+    const delta = previous
+      ? byIdentity(prevNext, previous.units[i], i).hp - after[i].hp
+      : 0
+    const advantage = delta * (i ? 1 : -1)
+    const note = advantage
+      ? '<span class="gain" data-positive="' +
+        (advantage > 0) +
+        '">' +
+        (advantage > 0 ? '✓' : '!') +
+        ' ' +
+        (delta > 0 ? '−' : '+') +
+        Math.abs(delta) +
+        ' PV</span>'
+      : ''
     el.innerHTML =
       '<i>' +
       e.order +
-      '</i><strong>' +
-      u.name +
-      '</strong>' +
+      '</i>' +
+      (label ? '<strong>' + label + '</strong>' : '') +
       (i ? bar(u, after[i]) : '') +
-      '<em>' +
+      (i && !change
+        ? '<span class="subGlyphs">' +
+          glyph(e.element) +
+          glyph(e.property) +
+          '</span>'
+        : '') +
+      '<em aria-label="' +
       e.label +
-      (e.property === 'Zone' && e.action !== 'Vide' && e.label !== 'Éliminé'
-        ? ' · Zone'
-        : e.action === 'Bouclier' && e.target !== i
-          ? ' → ' + (order(state).indexOf(e.target) + 1)
-          : '') +
+      '">' +
+      first +
+      outcome +
       '</em>' +
-      (u.status || after[i].status
-        ? '<small>' + (u.status || '→ ' + after[i].status) + '</small>'
-        : '')
-    el.title = rule(state, i) + ' ' + e.detail
-    el.dataset.speed = e.order < order(state).indexOf(0) + 1 ? 'fast' : 'normal'
+      (!i ? '<span id="health">' + bar(u, after[i]) + '</span>' : '') +
+      (note || (stateText ? '<small>' + stateText + '</small>' : ''))
+    el.title = display(
+      [
+        u.name,
+        e.action,
+        e.element,
+        e.property,
+        e.label,
+        rule(state, i),
+        e.detail,
+      ].join(' · '),
+    )
+    el.setAttribute('aria-label', el.title)
+    el.classList.toggle('notable', !!special || !!tip)
+    if (!i && !busy && state === s) {
+      const last = el.dataset.special
+      el.dataset.special = special
+      if (
+        last !== undefined &&
+        special &&
+        special !== last &&
+        !s.result &&
+        !opts.reduced &&
+        !$('#lesson').offsetHeight
+      )
+        moment(special, 'align', opts.fast ? 450 : 950)
+    }
+    el.dataset.speed = e.order < sequence.indexOf(0) + 1 ? 'fast' : 'normal'
   })
-  $('#health').innerHTML = heart + bar(units[0], after[0])
-  if (!busy) $('#health').title = 'Fin du tour · ' + after[0].hp + ' PV'
   if (!busy)
     $('#go').title =
       s.used == null ? 'Défausse · ' + cards[s.deck[0]].name : 'Résoudre'
 }
-function draw() {
+function resetMode() {
+  clearTimeout(focusTimer)
+  clearTimeout(diffTimer)
+  mode = ''
+  pending = null
+  delete $('main').dataset.mode
+  delete $('#board').dataset.ring
+  for (const i of [1, 2]) $('#u' + i).classList.remove('dropTarget')
+  $('#context').hidden = true
+  delete $('main').dataset.aim
+  view?.focus?.(-1)
+}
+function draw(previous = null) {
+  resetMode()
   sound.score(s, busy)
   view.show(s, selected, p.look)
   const banner = $('#forecast')
@@ -218,25 +319,43 @@ function draw() {
         .replace('Engrenage grippé', 'Blocage')
         .replace('Fin du tour', 'Ce tour')
     : ''
-  const context = exchange(s)
-    ? 'Jumeaux ↔ · ' + forecast(s)
-    : s.active
-      ? s.active.title + ' · ' + s.active.label
-      : forecast(s)
-  banner.innerHTML = '<span>' + context + '</span><b>' + compact + '</b>'
+  const current = s.active?.label || forecast(s)
+  const arrow = icon(
+    'M2 12Q12 -2 22 12Q12 26 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  )
+  banner.innerHTML =
+    arrow +
+    '<b>' +
+    display((exchange(s) ? '↔ ' : '') + (compact || current)) +
+    '</b>'
+  banner.setAttribute(
+    'aria-label',
+    'Aperçu du prochain tour · ' + display(compact || current),
+  )
+  $('#detail').disabled = busy
   banner.dataset.due = s.upcoming?.turn === s.turn
   banner.title = 'Prévision du plateau'
   banner.disabled = busy
   $('#forecast').hidden = false
-  $('#menu small').textContent = s.boss
-    ? '‹ Menu · Phase ' + (s.phase || 1)
-    : '‹ Menu principal'
+  $('#menu span').textContent = boards[s.board].name
+  $('#menu small').textContent = s.active
+    ? display(s.active.title)
+    : s.boss
+      ? 'Phase ' + (s.phase === 2 ? 'II' : 'I')
+      : ''
   $('#menu').title = 'Menu principal'
   $('#menu').disabled = busy
-  paint()
+  $('main').classList.toggle('resolving', busy)
+  paint(s.units, s, previous)
+  if (previous)
+    diffTimer = setTimeout(() => {
+      if (!busy && !mode) paint()
+    }, 1450)
   $('#turn').innerHTML =
     s.turn +
-    (s.curse ? '<span id="curse">Malédiction −' + s.curse + '</span>' : '')
+    (s.curse
+      ? '<span id="curse" title="Malédiction">☽ −' + s.curse + '</span>'
+      : '')
   $('#ap').innerHTML =
     (s.role === 2 && s.turn % 3 === 0 ? [1, 2, 3, 4] : [1, 2, 3])
       .map((n) => '<i class="' + (s.ap < n ? 'empty' : '') + '"></i>')
@@ -250,8 +369,11 @@ function draw() {
     : 'Gel'
   $('#settings').disabled = $('#info').disabled = $('#ring').disabled = busy
   $('#undo').disabled = busy || !history.length
-  $('#prev').disabled = $('#next').disabled =
-    busy || s.ap < price(s, selected) || !legalRotation(s, selected)
+  $('#prev').disabled = $('#next').disabled = busy
+  $('#controls').classList.toggle(
+    'unavailable',
+    s.ap < price(s, selected) || !legalRotation(s, selected),
+  )
   $('#go').textContent = busy ? 'Accélérer' : 'Résoudre'
   if (s.result) end()
 }
@@ -264,22 +386,41 @@ function apply(next, fx = 'move') {
   s = next
   sound.play(fx)
   save()
-  draw()
+  draw(history.at(-1))
   if (!$('#lesson').hidden)
     lesson(fx === 'card' ? 3 : Math.max(1, +$('main').dataset.lesson))
 }
+function focusRing() {
+  clearTimeout(focusTimer)
+  $('main').dataset.mode = 'rotate'
+  view.focus?.(selected)
+  focusTimer = setTimeout(() => {
+    if (!mode) {
+      delete $('main').dataset.mode
+      view.focus?.(-1)
+    }
+  }, 1300)
+}
 function turn(d) {
-  if (!legalRotation(s, selected)) return modal('Gel', forecast(s))
-  apply(move(s, selected, d))
+  if (busy || mode || s.result) return
+  if (!legalRotation(s, selected)) return moment('Couronne gelée', 'lock', 850)
+  const next = move(s, selected, d)
+  if (!next) {
+    moment('Il faut ' + price(s, selected) + ' PA', 'denied', 780)
+    return
+  }
+  apply(next)
+  focusRing()
 }
 btn('#prev', () => turn(-1))
 btn('#next', () => turn(1))
 btn('#ring', () => {
   selected = (selected + 1) % 3
   draw()
+  focusRing()
 })
 btn('#undo', () => {
-  if (history.length && !busy) {
+  if (history.length && !busy && !mode && !$('#heldCard')) {
     s = history.pop()
     save()
     draw()
@@ -287,7 +428,7 @@ btn('#undo', () => {
   }
 })
 function modal(title, body) {
-  $('article').innerHTML = '<h2>' + title + '</h2>' + body
+  $('article').innerHTML = '<h2>' + title + '</h2>' + display(body)
   dialog.showModal()
   dialog.scrollTop = 0
 }
@@ -296,13 +437,15 @@ dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close()
 }
 function inspect(i) {
-  if (busy) return
+  if (busy || mode) return
   let u = s.units[i],
     e = intent(s, i),
     final = byIdentity(resolve(s).next, u, i)
   modal(
     u.name,
-    '<b>' +
+    triad(e) +
+      '<b>' +
+      (comboName(e) ? comboName(e) + ' · ' : '') +
       e.action +
       ' · ' +
       e.element +
@@ -324,17 +467,46 @@ function inspect(i) {
       (u.status ? 'Actuel · ' + u.status : '') +
       '<p>' +
       rule(s, i) +
-      '</p>' +
+      '</p><button id="seeFigure">Examiner la figurine</button>' +
       (i === 1 && s.boss
         ? '<p>' + talents[s.board][0] + ' · ' + talents[s.board][2] + '</p>'
         : ''),
   )
+  btn('#seeFigure', () => portrait(i))
+}
+function portrait(i) {
+  const u = s.units[i]
+  modal(
+    u.name,
+    '<canvas id="portrait34" aria-label="Faites glisser pour tourner la figurine"></canvas><div class="poseTools"><button id="poseLeft" aria-label="Tourner à gauche">↶</button><button id="poseZoom">Zoom</button><button id="poseRight" aria-label="Tourner à droite">↷</button><button id="poseBack">Calcul</button></div>',
+  )
+  const model = turntable($('#portrait34'))
+  model.show(p.look, u.identity || i, s.board, s.boss)
+  const dispose = () => model.dispose()
+  dialog.addEventListener('close', dispose, { once: true })
+  btn(
+    '#poseZoom',
+    () => ($('#poseZoom').textContent = model.zoom() ? 'Reculer' : 'Zoom'),
+  )
+  btn('#poseLeft', () => model.turn(-Math.PI / 3))
+  btn('#poseRight', () => model.turn(Math.PI / 3))
+  btn('#poseBack', () => {
+    dialog.removeEventListener('close', dispose)
+    dispose()
+    inspect(i)
+  })
 }
 function target(i) {
+  if (mode === 'future') return
+  if (mode === 'card') {
+    if (pending.enemy && i) planCard(pending.id, i)
+    return
+  }
   if (i && !$('#lesson').hidden && +$('main').dataset.lesson < 3) {
     lesson(2)
     if (s.target === i) return
   }
+  if (busy) return
   if (!i || s.target === i) return inspect(i)
   if (!busy && s.units[i].hp) {
     history = history.map((q) => aim(q, i))
@@ -363,6 +535,15 @@ for (let i = 0; i < 3; i++) {
     if (!held) target(i)
   }
 }
+function compareRing(r, slot) {
+  if (busy || s.result || mode) return
+  selected = r
+  draw()
+  compare(s, r, modal, apply, () => openCombos(p, s, modal), slot)
+}
+document
+  .querySelectorAll('#alignment button')
+  .forEach((el, i) => (el.onclick = () => compareRing(i)))
 let gesture
 const cv = $('canvas')
 function point(e) {
@@ -372,20 +553,27 @@ function point(e) {
   return { x, y, r: Math.hypot(x, y / 0.832) }
 }
 cv.onpointerdown = (e) => {
-  if (busy || gesture) return
+  if (busy || gesture || s.result || mode === 'future' || $('#heldCard')) return
   const { x, y, r } = point(e),
     unit = [
       [0, 4.87],
-      [-3.92, -3.95],
-      [3.92, -3.95],
+      [-4.14, -3.65],
+      [4.14, -3.65],
     ].findIndex(([a, b]) => Math.hypot(x - a, y - b) < 1.02)
   if (unit < 0 && (r < 0.93 || r > 4.72)) return
   cv.setPointerCapture(e.pointerId)
   const ring = r > 3.25 ? 0 : r > 2.1 ? 1 : 2
+  if (mode === 'card') {
+    if (pending.enemy && unit > 0 && s.units[unit].hp)
+      planCard(pending.id, unit)
+    if (!pending.enemy && unit < 0) planCard(pending.id, ring)
+    return
+  }
   if (unit < 0 && selected !== ring) {
     selected = ring
     draw()
   }
+  if (unit < 0) focusRing()
   gesture = {
     x,
     y,
@@ -396,17 +584,7 @@ cv.onpointerdown = (e) => {
       gesture.held = true
       if (unit >= 0) return inspect(unit)
       let k = (Math.round((Math.atan2(x, -y / 0.832) * 4) / Math.PI) + 8) % 8
-      modal(
-        names[ring],
-        ' <b>' +
-          visibleRings(s)[ring][k] +
-          '</b><p>' +
-          visibleRings(s)
-            .map((row) => row[k])
-            .join(' · ') +
-          '</p>' +
-          help,
-      )
+      compareRing(ring, k)
     },
   }
 }
@@ -499,11 +677,29 @@ function chooseCard(i) {
                   : '',
               )
               .join('') +
-            '</div><button class="primary" id="use">Jouer la carte</button>'
+            '</div><div class="approval"><button id="onBoard">Sur le plateau</button><button class="primary" id="use">Jouer · ' +
+            c.cost +
+            ' PA</button></div>'
           : '<p>' + reason + '</p>') +
         '</div>',
     )
+    const art = $('.playCard .art')
+    art.insertAdjacentHTML(
+      'beforeend',
+      '<button class="enlarge" aria-label="Agrandir l’illustration" aria-expanded="false">⤢</button>',
+    )
+    art.onclick = () => {
+      const big = art.classList.toggle('expanded')
+      art.querySelector('button').setAttribute('aria-expanded', big)
+      art.querySelector('button').textContent = big ? '−' : '⤢'
+    }
     targets.forEach((j) => btn('#pick' + j, () => choose(j)))
+    if (q) {
+      btn('#onBoard', () => {
+        dialog.close()
+        planCard(i, k)
+      })
+    }
     if (q)
       btn('#use', () => {
         dialog.close()
@@ -511,14 +707,17 @@ function chooseCard(i) {
         apply(q, 'card')
       })
   }
-  choose(enemy ? s.target : selected)
+  const first = enemy ? s.target : selected
+  choose(
+    card(s, i, first) ? first : ([0, 1, 2].find((k) => card(s, i, k)) ?? first),
+  )
 }
 function lesson(n) {
   const box = $('#lesson')
   const stages = [
     [
       'Les trois anneaux',
-      'Alignez arme, élément et propriété sous votre héros. Tournez une couronne avec les flèches.',
+      'Les trois glyphes au-dessus des cartes forment votre action. Tournez un anneau avec les flèches.',
     ],
     [
       'Une roue partagée',
@@ -526,7 +725,7 @@ function lesson(n) {
     ],
     [
       'Une carte par tour',
-      'Glissez une carte sur un ennemi ou un anneau selon sa cible. Relâchez ailleurs pour annuler.',
+      'Glissez une carte sur un ennemi ou un anneau selon sa cible. Vérifiez la cible puis confirmez.',
     ],
     [
       'Avant de frapper',
@@ -534,7 +733,7 @@ function lesson(n) {
     ],
     [
       'À vous de jouer',
-      'Les anneaux restent en place. Essayez Eau puis Foudre, ou Glace puis Marteau. Touchez ? pour les règles.',
+      'Touchez un de vos trois glyphes pour comparer les rotations. Retrouvez le simulateur dans le guide.',
     ],
   ]
   box.hidden = n >= stages.length
@@ -551,7 +750,7 @@ function lesson(n) {
 btn('#info', () =>
   modal(
     'Les anneaux',
-    '<button id="logView">Journal</button><button id="deckNow">Pioche</button><h3>' +
+    '<button id="openCombo">Combinaisons</button><button id="logView">Journal</button><button id="deckNow">Pioche</button><h3>' +
       boards[s.board || 0].name +
       '</h3>' +
       boards[s.board || 0].desc +
@@ -563,6 +762,7 @@ btn('#info', () =>
   ),
 )
 $('article').addEventListener('click', (e) => {
+  if (e.target.id === 'openCombo') openCombos(p, s, modal)
   if (e.target.id === 'logView') showLog()
   if (e.target.id === 'deckNow')
     modal(
@@ -627,6 +827,7 @@ function start(journey, variant = 0, chapter = null) {
   reward = null
   log = []
   selected = 0
+  delete $('#u0').dataset.special
   history = []
   s = run?.camp
     ? null
@@ -658,6 +859,7 @@ function wire() {
 btn('#settings', () => options(false))
 function options(fromHome) {
   if (busy) return
+  if (mode) draw()
   modal(
     'Réglages',
     Object.entries({
@@ -668,6 +870,7 @@ function options(fromHome) {
       low: 'Mode allégé · 30 i/s',
       reduced: 'Mouvements réduits',
       buzz: 'Vibrations',
+      assist: 'Conseils de combinaison',
     })
       .map(
         ([k, name]) =>
@@ -705,6 +908,7 @@ function options(fromHome) {
       opts[el.id] = el.type === 'range' ? +el.value : el.checked
       write('options', opts)
       document.body.classList.toggle('calm', opts.reduced)
+      if (el.id === 'assist' && !fromHome) draw()
       sound.levels()
     }
 }
@@ -754,12 +958,32 @@ const hues = {
   Bouclier: '#fff0af',
 }
 // The trail joins the actual source and destination, including secondary hits.
+function traceGlyphs(e, d, c) {
+  const a = (s.units[e.actor].slot * Math.PI) / 4
+  const disc = document.createElement('span')
+  disc.className = 'channel'
+  const ratio =
+    cv.getBoundingClientRect().height /
+    $('#board').getBoundingClientRect().height /
+    1.4
+  disc.style.setProperty('--tone', c)
+  for (const [j, r] of [1.53, 2.7, 3.87].entries()) {
+    const flash = document.createElement('i')
+    flash.style.left = 50 + r * 10 * Math.sin(a) + '%'
+    flash.style.top = 50 - r * 8.32 * ratio * Math.cos(a) + '%'
+    flash.style.animationDuration = d * 0.4 + 'ms'
+    flash.style.animationDelay = d * 0.085 * j + 'ms'
+    disc.append(flash)
+  }
+  $('#board').append(disc)
+  setTimeout(() => disc.remove(), d)
+}
 function trail(e, c, d) {
   if (opts.reduced || e.actor < 0 || e.action === 'Vide') return
   const coords = [
     [50, 97],
-    [11, 11],
-    [89, 11],
+    [9, 14],
+    [91, 14],
   ]
   let [x, y] = coords[e.actor],
     [a, b] = coords[e.target]
@@ -809,8 +1033,8 @@ function trail(e, c, d) {
 function burst(i, diff, c, d, element) {
   let [x, y] = [
       [50, 96],
-      [11, 11],
-      [89, 11],
+      [9, 14],
+      [91, 14],
     ][i],
     pos = 'left:' + x + '%;top:' + y + '%;--time:' + d + 'ms;--c:' + c + ';'
   let html =
@@ -862,6 +1086,7 @@ function moment(label, kind, ms) {
 }
 let skip = false
 btn('#go', async () => {
+  if (mode || $('#heldCard')) return
   if (busy) {
     skip = true
     return
@@ -876,6 +1101,11 @@ btn('#go', async () => {
     units = s.units
   cycle(s, next)
   const seen = new Set(s.seen || [])
+  const heroEvent = events.find((e) => e.actor === 0)
+  const special = heroEvent && comboName(heroEvent)
+  next.combos = [
+    ...new Set([...(s.combos || []), ...(special ? [special] : [])]),
+  ]
   let hp = s.units[0].hp
   next.unhurt = s.unhurt !== false
   for (let e of events) {
@@ -927,11 +1157,16 @@ btn('#go', async () => {
   for (let e of events) {
     let d = skip ? 70 : opts.fast || opts.reduced ? 285 : 730,
       c = hues[e.action] || hues[e.element]
+    const actor = $('#u' + e.actor)
+    if (actor) actor.classList.add('acting')
+    if (!opts.reduced && e.actor >= 0 && e.action !== 'Vide')
+      traceGlyphs(e, d, c)
     view.play(e, d, c)
     trail(e, c, d)
     await new Promise((r) => setTimeout(r, d * 0.42))
     sound.play(hues[e.action] ? e.action : e.element, e)
-    if (e.reaction && !skip) moment(e.reaction, 'reaction', d)
+    if (!skip && !e.actor && special) moment(special, 'align', d)
+    else if (e.reaction && !skip) moment(e.reaction, 'reaction', d)
     e.units.forEach((u, i) => {
       let diff = u.hp - units[i].hp,
         guard = u.shield - units[i].shield
@@ -939,7 +1174,17 @@ btn('#go', async () => {
     })
     units = e.units
     paint(units)
+    const blocked = e.detail.match(/(\d+) absorbés/)
+    if (blocked) {
+      const target = $('#u' + e.target)
+      target.querySelector('small')?.remove()
+      target.insertAdjacentHTML(
+        'beforeend',
+        '<small>Parade · ' + blocked[1] + '</small>',
+      )
+    }
     await new Promise((r) => setTimeout(r, d * 0.58))
+    actor?.classList.remove('acting')
     $('#effect').innerHTML = ''
   }
   $('#effect').innerHTML = ''
@@ -976,7 +1221,10 @@ const ui = hall({
   log: showLog,
 })
 btn('#menu', () => {
-  if (!busy) ui.home()
+  if (!busy) {
+    resetMode()
+    ui.home()
+  }
 })
 function previewBoard(n) {
   return `<div class="nextBoard"><b>${announcement(s)}</b><p>${explain(s.upcoming)}</p>
@@ -1030,9 +1278,125 @@ function previewBoard(n) {
  }
  </div>`
 }
-btn('#forecast', () => {
+function openForecast() {
+  const source = pending?.q ?? s,
+    n = resolve(source).next
+  modal(
+    boards[s.board].name,
+    previewBoard(n) + terrainGuide(s.board, source, n),
+  )
+}
+function planCard(id, k) {
+  const q = card(s, id, k),
+    c = cards[id],
+    enemy = c.kind === 'enemy'
+  if (!q) {
+    moment('Cible indisponible', 'denied', 650)
+    return
+  }
+  resetMode()
+  mode = 'card'
+  pending = { id, k, enemy, q }
+  $('main').dataset.aim = enemy ? 'enemy' : 'ring'
+  $('main').dataset.mode = 'card'
+  const active = enemy ? selected : k
+  view.show(q, active, p.look)
+  if (!enemy) {
+    $('#board').dataset.ring = k
+    view.focus?.(k)
+  }
+  paint(q.units, q, s)
+  for (const i of [1, 2])
+    $('#u' + i).classList.toggle('dropTarget', enemy && k === i)
+  const banner = $('#context')
+  banner.hidden = false
+  const targets = enemy ? [1, 2].filter((j) => s.units[j].hp) : [0, 1, 2]
+  banner.innerHTML =
+    '<b>' +
+    c.name +
+    ' · ' +
+    c.cost +
+    ' PA · reste ' +
+    q.ap +
+    ' PA</b><div>' +
+    targets
+      .map(
+        (j) =>
+          '<button data-aim="' +
+          j +
+          '" ' +
+          (card(s, id, j) ? '' : 'disabled') +
+          ' aria-pressed="' +
+          (j === k) +
+          '">' +
+          (enemy ? s.units[j].name : names[j]) +
+          '</button>',
+      )
+      .join('') +
+    '</div><span>' +
+    display(
+      !changesOutcome(s, q)
+        ? 'Aucun changement prévu'
+        : announcement(q) !== announcement(s)
+          ? announcement(q)
+          : c.desc,
+    ) +
+    '</span><div><button id="cancelPlan">Annuler</button><button class="primary" id="confirmPlan">Jouer · ' +
+    c.cost +
+    ' PA</button></div>'
+  for (const el of banner.querySelectorAll('[data-aim]'))
+    el.onclick = () => planCard(id, +el.dataset.aim)
+  btn('#cancelPlan', () => draw())
+  btn('#confirmPlan', () => {
+    if (!enemy) selected = k
+    apply(q, 'card')
+  })
+}
+function preview() {
+  if (mode) {
+    draw()
+    return
+  }
   const n = resolve(s).next
-  modal(boards[s.board].name, previewBoard(n) + terrainGuide(s.board, s, n))
+  if (n.result) return openForecast()
+  resetMode()
+  mode = 'future'
+  $('main').dataset.mode = mode
+  view.show(n, selected, p.look)
+  view.preview?.(s, n)
+  paint(n.units, n)
+  $('#forecast b').textContent = 'Aperçu · Tour ' + n.turn + ' · Revenir'
+  const box = $('#context')
+  box.hidden = false
+  const event = n.lastEvent?.turn === s.turn ? n.lastEvent : null
+  const headline = event
+    ? event.title +
+      ' · ' +
+      (event.kind === 'mutation'
+        ? 'Propriété ' + (event.slot + 5) + ' → ' + n.rings[2][event.slot + 4]
+        : event.label)
+    : announcement(s) || forecast(n)
+  const projected =
+    (event
+      ? ''
+      : s.upcoming?.cancelled
+        ? 'Événement annulé. '
+        : 'Aucun événement à cette résolution. ') + forecast(n)
+  box.innerHTML =
+    '<b>' +
+    display(headline) +
+    '</b><span>' +
+    display(projected) +
+    '</span><div><button id="rulesNow">Détail</button><button class="primary" id="backNow">Revenir au tour ' +
+    s.turn +
+    '</button></div>'
+  btn('#rulesNow', openForecast)
+  btn('#backNow', () => draw())
+}
+btn('#forecast', preview)
+btn('#detail', openForecast)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && mode && !dialog.open) draw()
 })
 ui.home()
 startUpdates()

@@ -1,0 +1,187 @@
+dialog:has(#combos) {
+  padding: clamp(11px, 3.8vw, 20px);
+  background:
+    radial-gradient(ellipse at 30% 0%, #3b2838, transparent 55%), #120f1b;
+}
+dialog:has(#combos) h2 {
+  font-size: clamp(17px, 5.1vw, 22px);
+  line-height: 32px;
+  margin: 2px 0 14px;
+}
+#combos {
+  clear: both;
+  font: 16px/1.18 ale;
+  text-align: left;
+}
+#combos p {
+  font-size: 15px;
+  color: #dacdbd;
+  margin: 12px 0 3px;
+}
+#combos button {
+  font: inherit;
+  margin: 0;
+  padding: 4px 2px;
+  min-height: 37px;
+  line-height: 1.04;
+}
+#combos img {
+  width: 26px;
+  height: 26px;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 3px #000);
+}
+#combos .cb-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin: 5px 0 10px;
+}
+#combos .cb-tabs button {
+  font-size: clamp(14px, 4.2vw, 16px);
+  background: #130f1d88;
+  color: #eadabe;
+  border-color: #96765380;
+}
+#combos button[aria-pressed='true'] {
+  color: #ffebbe;
+  border-color: #d6a86a;
+  background: linear-gradient(#553b35, #32222a);
+  box-shadow: inset 0 -2px #ce9c62;
+}
+#combos .cb-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 14px 0 8px;
+}
+#combos label {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+  place-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 0 0;
+  background: radial-gradient(ellipse at center, #59433588, #0c0914 73%);
+  color: #e8c995;
+  border: 1px solid #97775595;
+  border-radius: 6px;
+  overflow: hidden;
+  font: clamp(10px, 3vw, 12px) cin;
+}
+#combos label:nth-child(2) {
+  background: radial-gradient(ellipse at center, #2f596588, #0c0914 73%);
+}
+#combos label:nth-child(3) {
+  background: radial-gradient(ellipse at center, #51316594, #0c0914 73%);
+}
+#combos label img {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  filter: drop-shadow(0 0 10px #ffcf832e);
+}
+#combos select {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #9a7a4c73;
+  font: 16px ale;
+  color: #ffe7b8;
+  background: #2c2230;
+  text-align: center;
+  padding: 6px 0;
+  cursor: pointer;
+}
+#combos .cb-result {
+  padding: 10px 12px;
+  text-align: center;
+  border-block: 1px solid #97775590;
+  background: linear-gradient(90deg, transparent, #243034ab, transparent);
+  font-size: 15px;
+}
+#combos .cb-result b {
+  font: 16px cin;
+  display: block;
+}
+#combos .cb-result strong {
+  color: #98f0e2;
+  display: block;
+  font: bold 21px ale;
+  margin-bottom: 3px;
+}
+#combos .cb-heading {
+  color: #d8b27b;
+  margin-top: 12px;
+  font: 12px cin;
+  text-align: center;
+}
+#combos .cb-info,
+#combos .cb-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 1px solid #d5ab7445;
+  background: transparent;
+  text-align: left;
+  color: #f5e3c9;
+  line-height: 1.2;
+}
+#combos .cb-info span,
+#combos .cb-row span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+#combos .cb-row i {
+  margin-left: auto;
+  font: 24px cin;
+  color: #efc888;
+}
+#combos .cb-row:active {
+  background: #73553955;
+}
+@media (max-height: 650px), (max-width: 350px) {
+  #combos .cb-choice {
+    margin: 8px 0 6px;
+  }
+  #combos .cb-heading {
+    margin-top: 7px;
+  }
+  #combos .cb-tabs {
+    margin: 4px 0 6px;
+  }
+  #combos label img {
+    width: 30px;
+    height: 30px;
+  }
+  #combos select {
+    font-size: 15px;
+  }
+  #combos .cb-row {
+    font-size: 14px;
+  }
+  #combos .cb-row img {
+    width: 21px;
+    height: 21px;
+  }
+  #combos p {
+    font-size: 14px;
+    margin-top: 7px;
+  }
+  #combos .cb-result {
+    padding: 6px;
+  }
+}
+#combos .cb-result small {
+  display: block;
+  font: 14px ale;
+  color: #e3c697;
+  margin-top: 3px;
+}

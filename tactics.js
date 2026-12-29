@@ -80,7 +80,7 @@ export function tactic(c) {
     return ['Écho', 'Une action répétée avec Écho gagne 8 de puissance.']
   if (engraves('Double'))
     return [
-      'Double',
+      'Force',
       'Gagnez la moitié de la puissance de base, arrondie en dessous.',
     ]
   if (engraves('Feu')) return ['Brûlure', 'Une attaque de Feu ajoute 2 dégâts.']

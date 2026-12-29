@@ -1,3 +1,4 @@
+import { openCombos } from './combos.js'
 import { turntable } from './workshop.js'
 import { prizes } from './wardrobe.js'
 import { tactic } from './tactics.js'
@@ -68,7 +69,7 @@ export function codex({ p, save, screen, home, modal, close, sound }) {
     const redraw = () => collection(run, back)
     screen(
       'Codex',
-      `<div class="split"><span>${p.owned.length} / ${cards.length} cartes · ${p.amber} ambres</span><button id="deckView">Deck ${run ? 'actuel' : p.slot + 1} · 12 / 12</button></div>
+      `<div class="split"><span>${p.owned.length} / ${cards.length} cartes</span><button id="libraryCombo">Combinaisons</button><button id="deckView">Deck ${run ? 'actuel' : p.slot + 1} · 12 / 12</button></div>
   ${run ? '' : `<div class="tabs">${p.decks.map((_, i) => `<button data-slot="${i}" class="${i === p.slot ? 'chosen' : ''}">Deck ${i + 1}</button>`).join('')}</div>`}
   <div class="filters">${pairs.map((a, i) => `<select aria-label="${a[0]}">${a.map((v, j) => `<option value="${j ? v : ''}" ${filters[i] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`).join('')}</div>
   <div class="collection">${
@@ -83,6 +84,7 @@ export function codex({ p, save, screen, home, modal, close, sound }) {
   <div class="tabs"><button id="before" ${!offset ? 'disabled' : ''}>‹</button>${offset / 16 + 1} / ${Math.max(1, Math.ceil(list.length / 16))}<button id="after" ${offset + 16 >= list.length ? 'disabled' : ''}>›</button></div>`,
       back,
     )
+    $('#libraryCombo').onclick = () => openCombos(p, null, modal)
     $('#deckView').onclick = () => {
       filters = ['', '', '', 'Dans le deck']
       redraw()

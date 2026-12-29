@@ -16,15 +16,18 @@ export function forge(run, p, screen, back, commit, cost, r = 0, slot = 4) {
     `<p>Choisissez une modification pour toute l’expédition. ${cost ? cost + ' or.' : 'Gratuit.'} Un ennemi peut profiter de chaque amélioration après rotation.</p>
  <p><b>Prochain combat</b> · ${announcement(sample)}</p>
  <div class="tabs">${ringNames.map((n, i) => `<button data-row="${i}" class="${i === r ? 'chosen' : ''}">${n}</button>`).join('')}</div>
- <div class="roles">${row.map((v, j) => `<button data-sector="${j}" class="${slot === j ? 'chosen' : ''}">${j + 1} · ${v}${sample.marks?.[r][j] ? ' ✦' : ''}<small>${sample.units.find((u) => u.slot === j)?.name || 'Libre'}</small></button>`).join('')}</div>
- <h3>Case ${slot + 1} · ${current}</h3>
+ <div class="roles">${row.map((v, j) => `<button data-sector="${j}" class="${slot === j ? 'chosen' : ''}">${j + 1} · ${v.replace('Double', 'Force')}${sample.marks?.[r][j] ? ' ✦' : ''}<small>${sample.units.find((u) => u.slot === j)?.name || 'Libre'}</small></button>`).join('')}</div>
+ <h3>Case ${slot + 1} · ${current.replace('Double', 'Force')}</h3>
  <div class="roles">
  <button id="mark" ${sample.marks?.[r][slot] ? 'disabled' : ''}>Gravure ✦<small>+3 de puissance pour son occupant, hors Vide. Suit la rotation du secteur.</small></button>
- <button id="exchange" ${current === row[other] ? 'disabled' : ''}>Échanger avec ${other + 1}<small>${current} ↔ ${row[other]}</small></button>
+ <button id="exchange" ${current === row[other] ? 'disabled' : ''}>Échanger avec ${other + 1}<small>${current.replace('Double', 'Force')} ↔ ${row[other].replace('Double', 'Force')}</small></button>
  <button id="shift" ${run.passives.delay ? 'disabled' : ''}>Engrenage lent<small>Premier événement retardé d’un tour à chaque combat. Ne se cumule pas.</small></button></div>
  <h3>Remplacer le glyphe</h3><div class="roles">${choices
    .filter((v) => v !== current)
-   .map((v) => `<button data-rune="${v}">${current} → ${v}</button>`)
+   .map(
+     (v) =>
+       `<button data-rune="${v}">${current.replace('Double', 'Force')} → ${v.replace('Double', 'Force')}</button>`,
+   )
    .join('')}</div>`,
     back,
   )
@@ -48,6 +51,13 @@ export function forge(run, p, screen, back, commit, cost, r = 0, slot = 4) {
     commit(null, 'Engrenage lent')
   })
   listen('[data-rune]', (d) =>
-    commit([r, slot, d.rune], ringNames[r] + ' ' + (slot + 1) + ' · ' + d.rune),
+    commit(
+      [r, slot, d.rune],
+      ringNames[r] +
+        ' ' +
+        (slot + 1) +
+        ' · ' +
+        d.rune.replace('Double', 'Force'),
+    ),
   )
 }

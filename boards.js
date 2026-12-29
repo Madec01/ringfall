@@ -74,7 +74,9 @@ export function forecast(s) {
     case 3:
       return 'Gel · couronne ' + axes[frozen(s)] + ' verrouillée'
     case 4:
-      return 'Conjonction +7 · ' + stars(s).join(' + ')
+      return (
+        'Conjonction +7 · ' + stars(s).join(' + ').replace('Double', 'Force')
+      )
     case 5:
       return s.phase === 2
         ? 'Action → Propriété → Élément → Action'
@@ -135,7 +137,7 @@ export const talents = [
   [
     'Syzygie',
     3,
-    '+3 en attaque avec Double ou Zone.',
+    '+3 en attaque avec Force ou Zone.',
     (s, e) => ['Double', 'Zone'].includes(e.property),
   ],
   [

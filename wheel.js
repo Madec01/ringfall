@@ -85,6 +85,20 @@ const glyphs = {
   ],
 }
 
+// Shared by the ring atlas, combat readout and simulator. SVG keeps the
+// engraving crisp at every device pixel ratio without another texture request.
+const urls = new Map()
+export function glyphURL(name) {
+  if (name === 'Force') name = 'Double'
+  if (urls.has(name)) return urls.get(name)
+  if (!Object.hasOwn(glyphs, name)) return ''
+  const [ink, path, cut] = glyphs[name]
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68"><path fill="${ink}" fill-rule="evenodd" stroke="${ink}" stroke-width="1.25" d="${path}"/>${cut ? `<path fill="none" stroke="#794923" stroke-width="2.4" d="${cut}"/>` : ''}</svg>`
+  const url = 'data:image/svg+xml,' + encodeURIComponent(svg)
+  urls.set(name, url)
+  return url
+}
+
 function paint(n, radius, draw) {
   const page = document.createElement('canvas')
   page.width = page.height = n
@@ -231,7 +245,7 @@ function iconAtlas() {
       c.translate(-256 + (i % 4) * 128, -256 + Math.floor(i / 4) * 104)
       c.translate(32, 20)
       c.shadowColor = color
-      c.shadowBlur = 8
+      c.shadowBlur = 3
       c.fillStyle = color
       const path = new Path2D(d)
       c.fill(path, 'evenodd')
@@ -419,7 +433,7 @@ function mechanism(group, brass) {
     })
     gears.instanceMatrix.needsUpdate = true
     gem.rotation.y = 0.27 * t
-    glow.material.opacity = 0.45 + 0.13 * Math.cos(3 * t)
+    glow.material.opacity = 0.28 + 0.085 * Math.cos(3 * t)
   }
 }
 function alignment() {
@@ -428,11 +442,11 @@ function alignment() {
     for (let [a, b] of bounds) {
       sector(c, a + 0.075, b - 0.075, step / 2 - 0.024)
       c.shadowColor = '#ffaf21'
-      c.shadowBlur = 9
+      c.shadowBlur = 4
       c.strokeStyle = '#ffca63'
       c.lineWidth = 0.051
       c.stroke()
-      c.fillStyle = '#ffb22424'
+      c.fillStyle = '#ffb22412'
       c.fill()
       c.shadowBlur = 0
     }
@@ -534,7 +548,7 @@ function icons(group) {
   obj.renderOrder = 3
   const names = Object.keys(glyphs)
   return (rings) => {
-    rings.forEach(({ labels, delta }, i) => {
+    rings.forEach(({ labels, delta, rim }, i) => {
       const r = (bounds[i][0] + bounds[i][1]) / 2
       const w = [0.575, 0.548, 0.459][i]
       labels.forEach((name, j) => {
@@ -546,7 +560,7 @@ function icons(group) {
           const idx = (i * 8 + j) * 4 + k
           const a = k % 2 ? 1 : -1,
             b = k >= 2 ? 1 : -1
-          positions.setXYZ(idx, x + w * a, 0, z + w * b * 1.065)
+          positions.setXYZ(idx, x + w * a, rim.position.y, z + w * b * 1.065)
           uvs.setXY(
             idx,
             ((id % 4) * 128 + 64 + a * 43) / 512,
@@ -636,9 +650,9 @@ export function wheel() {
   const group = new T.Group()
   const brass = new T.MeshStandardMaterial({
     color: 0xe6a45e,
-    metalness: 0.4,
-    roughness: 0.42,
-    emissive: 0x241409,
+    metalness: 0.27,
+    roughness: 0.72,
+    emissive: 0x120a06,
   })
   body(group, brass)
   const spin = mechanism(group, brass)
@@ -647,7 +661,30 @@ export function wheel() {
   const draw = icons(group)
   const rings = bounds.map(([a, b], i) => {
     const rim = flat(group, a, b, 0, face(a, b, i))
-    return { rim, labels: [], delta: 0, offset: 0, start: null }
+    // Turned brass sidewalls close the gaps as the plates separate.
+    // Hide them once seated to avoid any extra draw calls at rest.
+    const profile = [
+      [b - 0.016, 0],
+      [b, -0.035],
+      [b, -0.095],
+      [b - 0.041, -0.145],
+      [b - 0.041, -0.88],
+      [a + 0.041, -0.88],
+      [a + 0.041, -0.145],
+      [a, -0.095],
+      [a, -0.035],
+      [a + 0.016, 0],
+    ]
+    const edge = new T.Mesh(
+      new T.LatheGeometry(
+        profile.reverse().map(([r, y]) => new T.Vector2(r, y)),
+        96,
+      ).rotateX(π / 2),
+      brass,
+    )
+    rim.add(edge)
+    edge.visible = false
+    return { rim, edge, labels: [], delta: 0, offset: 0, start: null }
   })
   const rays = alignment()
   const lines = [4, 7, 1].map((slot) => {
@@ -683,12 +720,111 @@ export function wheel() {
       depthWrite: false,
     }),
   )
+  // A hollow compass rose highlights a possible reaction, following the
+  // sector while the crown is in motion and leaving the glyph uncovered.
+  const sight = flat(
+    group,
+    0,
+    0.8,
+    0.064,
+    paint(128, 0.8, (c) => {
+      c.shadowBlur = 6
+      c.shadowColor = '#36eccb'
+      for (let i = 0; i < 4; i++) {
+        line(c, 0.51, 0.055, '#b3fff6', 0.21, π / 2 - 0.21)
+        c.fillStyle = '#ffe796'
+        c.beginPath()
+        c.moveTo(0.49, 0)
+        c.lineTo(0.69, 0.09)
+        c.lineTo(0.63, 0)
+        c.lineTo(0.69, -0.09)
+        c.fill()
+        c.rotate(π / 2)
+      }
+    }),
+    { transparent: true, depthWrite: false },
+  )
+  sight.renderOrder = 4
+  sight.visible = false
+  let opportunity = -1,
+    position = 0
+  function hint(ring, slot = 0) {
+    opportunity =
+      Number.isInteger(slot) && slot >= 0 && slot < 8 && rings[ring] ? ring : -1
+    position = slot
+  }
+  const wave = flat(
+    group,
+    0.01,
+    1,
+    0.08,
+    paint(256, 1, (c) => {
+      line(c, 0.912, 0.012, '#ffecb3')
+      line(c, 0.878, 0.026, '#ffbd624a')
+      for (let i = 0; i < 32; i++) {
+        line(c, 0.947, 0.016, '#fecd90', 0, 0.106)
+        c.rotate(τ / 32)
+      }
+    }),
+    { transparent: true, depthWrite: false, blending: T.AdditiveBlending },
+  )
+  wave.visible = false
+  // Veils also dim the shared glyph atlas and terrain accents.
+  const veils = bounds.map(([a, b]) => {
+    const v = flat(group, a, b, 0.073, null, {
+      transparent: true,
+      depthWrite: false,
+      color: 0x070817,
+      opacity: 0.59,
+    })
+    v.renderOrder = 5
+    v.visible = false
+    return v
+  })
+  let focused = -1,
+    forecast,
+    selection = -1
+  function focus(index) {
+    focused = Number.isInteger(index) && bounds[index] ? index : -1
+    cursor.forEach(
+      (v, i) => (v.visible = i === (focused === -1 ? selection : focused)),
+    )
+    veils.forEach((v, i) => (v.visible = focused !== -1 && focused !== i))
+  }
+  function settle() {
+    assembling = null
+    waveAt = lockedAt = -1
+    rings.forEach((r) => {
+      r.edge.visible = false
+      r.delta = r.offset = r.rim.rotation.z = r.rim.position.y = 0
+    })
+    dirty = true
+  }
+  function preview(now, next) {
+    settle()
+    focus(-1)
+    hint(-1)
+    forecast ??= projection(group)
+    // Keep engravings visible, but do not draw the following tide or
+    // normal manual linkage on top of the movement just previewed.
+    if (
+      next.board === 2 ||
+      (next.board === 5 &&
+        next.lastEvent?.turn === now.turn &&
+        next.lastEvent.kind === 'fracture')
+    )
+      overlay.show(next, selection, true)
+    forecast.render(now, next)
+  }
+  let waveAt = -1,
+    waveDuration = 0.55
   let last = 0,
     motion = 0,
     dirty = true,
     lockedAt = -1
   let assembling = null
   function assemble(fast) {
+    waveAt = -1
     assembling = { speed: fast ? 2 : 1, begin: null }
     rings.forEach((r, i) => {
       r.offset = r.delta = [-3, 4, -5][i] * step
@@ -697,13 +833,10 @@ export function wheel() {
     dirty = true
   }
   function update(labels, selected, alive = [true, true, true], state) {
-    if (assembling) {
-      assembling = null
-      rings.forEach((r) => {
-        r.delta = r.offset = r.rim.rotation.z = 0
-      })
-      dirty = true
-    }
+    selection = selected
+    const leaving = forecast?.layer.visible
+    if (leaving) forecast.layer.visible = false
+    if (assembling || leaving) settle()
     const board = state?.board || 0
     trimBoard(board)
     overlay.show(state, [0, 1, 2].includes(selected) ? selected : 0)
@@ -715,6 +848,7 @@ export function wheel() {
       r.rim.material.color.setHex(
         [0xffffff, 0xffb299, 0x8cfff1, 0xc0dcff, 0xdac2ff, 0xffdb9f][board],
       )
+      r.rim.material.color.multiplyScalar(0.84)
       const shift = [0, 1, -1, 2, -2, 3, -3, 4].find((n) =>
         row.every((v, k) => v === r.labels[(k - n + 8) % 8]),
       )
@@ -733,14 +867,17 @@ export function wheel() {
         r.labels = [...row]
         dirty = true
       }
-      cursor[i].visible = i === selected
+      cursor[i].visible = i === (focused === -1 ? selected : focused)
     })
+    if (leaving) settle()
     lines.forEach((l, i) => (l.visible = alive[i]))
   }
   function tick(t, reduced = false) {
     if (assembling && assembling.begin === null) {
       assembling.begin = t
       lockedAt = t + 1.04 / assembling.speed
+      waveAt = t + 0.74 / assembling.speed
+      waveDuration = 0.62 / assembling.speed
     }
     let energy = 0
     rings.forEach((r, i) => {
@@ -757,7 +894,15 @@ export function wheel() {
                 ),
               )
             : Math.min(1, Math.max(0, (t - r.start) / (r.duration || 0.315)))
-        const delta = r.offset * (1 - f) ** 2 * (1 - 2 * f)
+        // Each separate brass plate descends onto its bearing, rebounds once,
+        // then locks. Keep the labels at the same elevation as their plate.
+        r.rim.position.y = assembling
+          ? (0.68 + i * 0.22) * (1 - f) ** 2 +
+            0.08 * Math.sin(π * Math.max(0, (f - 0.72) / 0.28))
+          : 0
+        r.edge.visible = r.rim.position.y > 0.002
+        const delta =
+          r.offset * (1 - f) ** 2 * (1 - (assembling ? 1.47 : 2) * f)
         motion += (delta - r.delta) * [1, -0.75, 0.58][i]
         r.delta = delta
         r.rim.rotation.z = -delta
@@ -768,6 +913,27 @@ export function wheel() {
     if (assembling && rings.every((r) => !r.delta)) assembling = null
     if (dirty) draw(rings)
     dirty = false
+    const waveAge = (t - waveAt) / waveDuration
+    wave.visible = !reduced && waveAt >= 0 && waveAge > 0 && waveAge < 1
+    if (wave.visible) {
+      wave.scale.setScalar(0.68 + 4.4 * (1 - (1 - waveAge) ** 2))
+      wave.material.opacity = 0.86 * Math.sin(π * Math.sqrt(waveAge))
+    }
+    sight.visible =
+      opportunity !== -1 &&
+      !assembling &&
+      !forecast?.layer.visible &&
+      (focused === -1 || focused === opportunity)
+    if (sight.visible) {
+      const [a, b] = bounds[opportunity]
+      const angle = step * position + rings[opportunity].delta
+      const beat = reduced ? 0.7 : 0.5 + 0.5 * Math.cos(t * 5)
+      sight.position.x = (a + b) * 0.5 * Math.sin(angle)
+      sight.position.z = -(a + b) * 0.5 * Math.cos(angle)
+      sight.rotation.z = reduced ? 0 : t * 0.42
+      sight.material.opacity = 0.58 + 0.42 * beat
+      sight.scale.setScalar((opportunity === 2 ? 0.86 : 0.95) + 0.11 * beat)
+    }
     spin(reduced ? 0 : t, motion)
     overlay.tick(reduced ? 0 : t, energy)
     const release = t - lockedAt
@@ -775,8 +941,8 @@ export function wheel() {
       const f = release / 0.46
       lines.forEach((l) =>
         l.material.color.setRGB(
-          1 + 0.9 * Math.sin(π * f),
-          1 + 0.9 * Math.sin(π * f),
+          1 + 0.56 * Math.sin(π * f),
+          1 + 0.56 * Math.sin(π * f),
           1 + 0.5 * Math.sin(π * f),
         ),
       )
@@ -787,15 +953,16 @@ export function wheel() {
       (l) =>
         (l.material.opacity =
           (1 - 0.84 * energy) *
-          (reduced ? 0.8 : 0.76 + 0.13 * Math.sin(2 * t))),
+          (reduced ? 0.56 : 0.56 + 0.076 * Math.sin(2 * t))),
     )
-    cursor.forEach(
-      (l) =>
-        (l.material.opacity = reduced ? 0.7 : 0.73 + 0.19 * Math.sin(3 * t)),
-    )
+    cursor.forEach((l, i) => {
+      if (forecast?.layer.visible) l.material.opacity = 0
+      else if (focused !== -1) l.material.opacity = focused === i ? 0.91 : 0
+      else l.material.opacity = reduced ? 0.54 : 0.54 + 0.11 * Math.sin(3 * t)
+    })
     last = t
   }
-  return { group, update, tick, assemble }
+  return { group, update, tick, assemble, hint, focus, preview }
 }
 
 // Painted in world space so terrain stays still while the sectors travel.
@@ -833,10 +1000,11 @@ function terrain(group) {
     c.restore()
   }
   return {
-    show(s, selected) {
+    show(s, selected, omitMovement = false) {
       obj.visible = !!(s?.board || s?.marks || s?.active)
       if (!obj.visible) return
       const key = [
+        omitMovement,
         s.board,
         s.turn,
         s.phase,
@@ -867,7 +1035,7 @@ function terrain(group) {
           c.stroke()
           c.restore()
         }
-      } else if (s.board === 2) {
+      } else if (s.board === 2 && !omitMovement) {
         const { ring, dir } = tide(s)
         c.shadowColor = '#00e3ff'
         c.shadowBlur = 8
@@ -921,7 +1089,7 @@ function terrain(group) {
             c.restore()
           })
         })
-      } else if (s.board === 5) {
+      } else if (s.board === 5 && !omitMovement) {
         mark(selected, 1, '#ffe597')
         mark((selected + (s.phase === 2 ? 2 : 1)) % 3, -1, '#ff8749')
       }
@@ -941,7 +1109,182 @@ function terrain(group) {
     },
     tick(t, energy) {
       obj.material.opacity =
-        (0.87 + 0.12 * Math.sin(3 * t)) * (1 - 0.67 * energy)
+        (0.8 + 0.08 * Math.sin(3 * t)) * (1 - 0.67 * energy)
     },
   }
+}
+
+// Annotations live on a separate transparent plane. They describe the
+// transition that produced the supplied state, never recompute that state.
+function projection(group) {
+  const size = 6.4
+  const map = paint(1024, size, () => {})
+  const c = map.image.getContext('2d')
+  const layer = flat(group, 0, size, 0.107, map, {
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  })
+  layer.visible = false
+  layer.renderOrder = 7
+  const aqua = '#78f4e3',
+    gold = '#ffe594',
+    violet = '#edc7ff',
+    ink = '#0b1021'
+  function badge(x, z, str, color, r = 0.316) {
+    c.save()
+    c.translate(x, z)
+    c.scale(1, 1.18)
+    disc(c, 0, 0, r, ink)
+    line(c, r, 0.047, color)
+    c.fillStyle = color
+    c.font = 'bold ' + r * (str.length > 2 ? 0.88 : 1.15) + 'px sans-serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText(str, 0, 0.022)
+    c.restore()
+  }
+  function pointer(x, z, angle, color) {
+    c.save()
+    c.translate(x, z)
+    c.rotate(angle)
+    c.scale(1.38, 1.38)
+    c.beginPath()
+    c.moveTo(0.23, 0)
+    c.lineTo(-0.17, 0.18)
+    c.lineTo(-0.09, 0)
+    c.lineTo(-0.17, -0.18)
+    c.closePath()
+    c.lineWidth = 0.085
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = color
+    c.fill()
+    c.restore()
+  }
+  function motion(ring, steps, color) {
+    // One notch per tooth, anchored at the hero's seat. Keep the path on
+    // the outer lip so it never masks the arriving glyphs.
+    const r = bounds[ring][1] - 0.042
+    c.save()
+    c.rotate(π)
+    c.scale(Math.sign(steps), 1)
+    const end = Math.abs(steps) * step
+    line(c, r, 0.255, ink, -π / 2, -π / 2 + end)
+    line(c, r, 0.109, color, -π / 2, -π / 2 + end)
+    disc(c, 0, -r, 0.19, ink)
+    disc(c, 0, -r, 0.123, color)
+    for (let i = 0; i < Math.abs(steps); i++) {
+      c.rotate(step)
+      pointer(0, -r, 0, color)
+    }
+    c.restore()
+  }
+  function highlight(i, slot, color) {
+    const [a, b] = bounds[i]
+    c.save()
+    c.rotate(slot * step)
+    sector(c, a + 0.065, b - 0.065, step / 2 - 0.022)
+    c.fillStyle = color + '2b'
+    c.fill()
+    c.lineWidth = 0.163
+    c.strokeStyle = ink
+    c.stroke()
+    c.lineWidth = 0.098
+    c.strokeStyle = color
+    c.stroke()
+    c.restore()
+  }
+  function band(i, color, str) {
+    const [a, b] = bounds[i]
+    line(c, b - 0.055, 0.09, color)
+    line(c, a + 0.055, 0.044, color)
+    if (str) {
+      const offset = (a + b) * 0.5
+      badge(
+        offset * Math.sin(step * 1.5),
+        -offset * Math.cos(step * 1.5),
+        str,
+        color,
+      )
+    }
+  }
+  function render(now, next) {
+    c.save()
+    c.clearRect(-size, -size, 2 * size, 2 * size)
+    c.lineJoin = 'round'
+    line(c, 4.68, 0.055, aqua)
+    const e = next.lastEvent?.turn === now.turn ? next.lastEvent : null
+    if (!next.result) {
+      // A tide and a linked fracture use the phase at resolution, before
+      // any boss phase transition. The displayed board already uses next.
+      if (now.effects?.rewind) {
+        motion(now.cardTarget, -1, violet)
+        if (now.board === 5)
+          motion((now.cardTarget + (now.phase === 2 ? 2 : 1)) % 3, 1, violet)
+      }
+      if (now.board === 2) {
+        const { ring, dir } = tide(now)
+        motion(ring, dir, aqua)
+      }
+      if (e && !(e.kind === 'invert' && e.ring === frozen(now))) {
+        switch (e.kind) {
+          case 'fracture':
+            motion(e.ring, e.steps, gold)
+            if (now.board === 5)
+              motion((e.ring + (now.phase === 2 ? 2 : 1)) % 3, -e.steps, aqua)
+            break
+          case 'invert':
+            highlight(e.ring, e.slot, gold)
+            highlight(e.ring, e.slot + 4, gold)
+            break
+          case 'mutation':
+            highlight(2, e.slot + 4, aqua)
+            break
+          case 'eclipse':
+            next.rings[0].forEach((v, j) => {
+              if (v === e.action) highlight(0, j, '#ff836d')
+            })
+            break
+          case 'align':
+            next.rings[1].forEach((v, j) => {
+              if (v === e.element) highlight(1, j, aqua)
+            })
+            break
+          case 'overload':
+            band(e.ring, '#ff8b67', '2')
+            band(e.free, aqua, '0')
+            break
+          case 'resonate':
+            bounds.forEach(([, b]) => line(c, b - 0.045, 0.09, aqua))
+            break
+          // The terrain texture already stamps eight locks on the
+          // resolved frozen crown, replacing the normal frost cycle.
+          case 'lock':
+            band(frozen(next), '#ccf6ff')
+            break
+        }
+      }
+      if (now.units[1].identity !== next.units[1].identity) {
+        c.beginPath()
+        c.moveTo(-2.87, -4.05)
+        c.quadraticCurveTo(0, -6.8, 2.87, -4.05)
+        c.lineWidth = 0.167
+        c.strokeStyle = ink
+        c.stroke()
+        c.lineWidth = 0.075
+        c.strokeStyle = aqua
+        c.stroke()
+        pointer(-2.87, -4.05, π * 0.75, aqua)
+        pointer(2.87, -4.05, π * 0.25, aqua)
+      }
+      if (next.phase === 2 && next.units[1].hp)
+        badge(-3.1, -4.48, 'II', gold, 0.31)
+    }
+    badge(0, 0.076, 'T' + next.turn, aqua, 0.631)
+    c.restore()
+    map.needsUpdate = true
+    layer.visible = true
+  }
+  return { render, layer }
 }

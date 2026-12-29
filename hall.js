@@ -1,3 +1,4 @@
+import { openCombos } from './combos.js'
 import { forge } from './smith.js'
 import { chapters, banner, terrainGuide } from './campaign.js'
 import { install, atMenu } from './application.js'
@@ -194,7 +195,7 @@ export function hall({
         `<p>${n >= max ? '◆' : '◇'} ${label} · ${Math.min(n, max)} / ${max}</p>`,
     )
     .join('')}
-  <h3>Découvertes</h3>${p.discoveries.join(' · ') || 'Essayez une réaction élémentaire.'}
+  <h3>Découvertes</h3>${[...p.discoveries, ...(p.combos || [])].join(' · ').replaceAll('double', 'force') || 'Essayez une réaction élémentaire.'}
   <h3>Derniers combats</h3>${p.history.map((v) => `<p>${boards[v.board].name} · ${v.result} · T${v.turn} · +${v.xp} XP</p>`).join('') || 'Aucun combat terminé.'}
   <p><button id="journal">Journal du combat</button></p>
   <h3>Transfert de profil</h3><p>Le fichier conserve votre collection et vos récompenses. La partie en cours reste sur cet appareil.</p>
@@ -245,12 +246,13 @@ export function hall({
   function guide() {
     screen(
       'Guide',
-      '<button class="primary" id="teach">Tutoriel interactif</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
+      '<button class="primary" id="teach">Tutoriel interactif</button><button id="guideCombos">Codex des combinaisons</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
         help +
         `<h3>La main</h3><p>Le deck contient 12 cartes. Jouez une carte par tour. Elle rejoint la défausse, ou le fond de la pioche si elle est persistante. Sans carte jouée, la première carte quitte la main. La défausse revient en fin de pioche quand il reste moins de quatre cartes.</p>
   <h3>Progression</h3><p>Un chapitre déjà gagné rapporte 10 XP et 5 par élimination, plus les découvertes. Les autres combats valent 20 XP. Ajoutez 15 par élimination, 50 pour une victoire, 10 par nouvelle réaction et 25 pour une victoire sans blessure. Le boss accorde 60 XP supplémentaires. Chaque niveau rapporte un Ringpack.</p>
   <h3>Royaumes</h3>${boards.map((b, i) => `<details><summary>${b.name} · ${unlocks[i] <= p.wins ? 'Ouvert' : unlocks[i] + ' victoires'}</summary><p>${b.desc} Gardien · ${bosses[i]}. ${talents[i][2]}</p></details>`).join('')}`,
     )
+    listen('#guideCombos', () => openCombos(p, null, modal))
     listen('#teach', () => {
       const { s, run } = session()
       if (s && !s.result) {
@@ -322,7 +324,7 @@ export function hall({
       ['Cotte de mailles', '−1 aux attaques adverses', 'armor', 1],
       ['Sceau du sang', 'Volez 2 PV par attaque réussie', 'leech', 2],
       ['Ancre temporelle', '−2 à la malédiction', 'curseResist', 2],
-      ['Lentille', '+6 avec Double en attaque', 'crit', 6],
+      ['Lentille', '+6 avec Force en attaque', 'crit', 6],
       ['Braise', '+6 aux attaques de feu', 'fire', 6],
     ]
     const rand = rng(run.seed + step * 738)

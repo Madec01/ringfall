@@ -1,3 +1,4 @@
+import { comboNames } from './combos.js'
 import { cast } from './opponents.js'
 import { arm } from './events.js'
 import { bonus } from './wardrobe.js'
@@ -54,6 +55,7 @@ export function profile() {
     slot: 0,
     role: 0,
     discoveries: [],
+    combos: [],
     victories: [],
     history: [],
     completed: 0,
@@ -217,6 +219,7 @@ export function battle(p, run, variant = 0, chapter = null, seed = undefined) {
   cast(s)
   s.discard = []
   s.seen = []
+  s.combos = []
   s.unhurt = true
   return s
 }
@@ -241,6 +244,11 @@ export function finish(p, s, run) {
   const win = s.result === 'Victoire'
   const discoveries = (s.seen || []).filter((x) => !p.discoveries.includes(x))
   p.discoveries.push(...discoveries)
+  p.combos ??= []
+  const learned = comboNames.filter(
+    (name) => s.combos?.includes(name) && !p.combos.includes(name),
+  )
+  p.combos.push(...learned)
   const kills = s.units.slice(1).filter((x) => !x.hp).length
   const final = !!(win && run && s.boss)
   const challenge = final && run.day && p.daily !== run.day

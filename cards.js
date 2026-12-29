@@ -392,7 +392,7 @@ c(
   2,
   1,
   'Deux feux pour un secret.',
-  'Vise la cible et grave Feu et Double devant vous.',
+  'Vise la cible et grave Feu et Force devant vous.',
   'aim hero:1:Feu hero:2:Double',
 )
 c(
@@ -497,7 +497,7 @@ c(
   3,
   3,
   'La lame connaît son nom.',
-  'Vise la cible, grave Épée, Feu et Double devant vous et efface votre répétition.',
+  'Vise la cible, grave Épée, Feu et Force devant vous et efface votre répétition.',
   'aim hero:0:Épée hero:1:Feu hero:2:Double reset',
 )
 c(
@@ -852,7 +852,7 @@ c(
   2,
   1,
   'La nuit frappe deux fois.',
-  'Grave Ombre et Double devant vous et vise la cible.',
+  'Grave Ombre et Force devant vous et vise la cible.',
   'hero:1:Ombre hero:2:Double aim',
 )
 c(
@@ -949,7 +949,7 @@ c(
   3,
   4,
   'La voûte tremble et se déchire.',
-  'Vise et mouille la cible, grave Arc, Foudre et Double devant vous.',
+  'Vise et mouille la cible, grave Arc, Foudre et Force devant vous.',
   'aim wet hero:0:Arc hero:1:Foudre hero:2:Double',
 )
 c(

@@ -48,6 +48,11 @@ try {
     await snap(name)
     await touch('End')
     await p.waitForTimeout(120)
+    assert.equal((await state()).used, null)
+    if (k !== '#ap') {
+      await snap('plan-' + name)
+      await p.tap('#confirmPlan')
+    }
     console.log(
       name,
       (await state()).used,

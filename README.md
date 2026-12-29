@@ -4,9 +4,9 @@ Jeu tactique en français de MaDeC Games. Les deux camps partagent les mêmes tr
 
 [**Jouer sur GitHub Pages**](https://madec01.github.io/ringfall/) · [Téléchargements](https://github.com/Madec01/ringfall/releases/latest) · [Crédits](CREDITS.md) · [Feuille de route](ROADMAP.md)
 
-<img src="screenshots/home.png" alt="Accueil de Ringfall" width="225"> <img src="screenshots/crypte.png" alt="Marteau de zone" width="225"> <img src="screenshots/horlogerie.png" alt="Le Pendule dans l’Horlogerie interdite" width="225">
+<img src="screenshots/home.png" alt="Accueil de Ringfall" width="225"> <img src="screenshots/v34/crypte393.png" alt="Combat dans la Crypte" width="225"> <img src="screenshots/v34/prediction.png" alt="Aperçu de la Fracture" width="225">
 
-[Règles et mesures de la 3.3.0](BILAN.md)
+[Refonte 3.4.0 et comparaisons avant/après](REFONTE.md) · [Règles et mesures de la 3.3.0](BILAN.md)
 
 ## Les cinq sceaux
 
@@ -20,7 +20,9 @@ Dans **Plateaux**, consultez les indices visuels et les règles des six royaumes
 
 Le premier combat propose cinq étapes. **Guide → Tutoriel interactif** relance la leçon. Le bouton **?** permet aussi de la revoir en cours de jeu.
 
-Lisez le coût, le résumé et la cible directement dans la main. Faites glisser une carte **Ennemi** sur sa figurine ou son encadré. Pour une carte **Anneau**, visez une couronne. Le contour turquoise indique la cible valide. Les intentions et les barres de vie prévisualisent le résultat. Relâchez sur la cible pour engager la carte ou ailleurs pour la ranger. **Annuler** rend les PA. Une pression courte conserve la fiche complète et la sélection par boutons.
+Faites glisser une couronne ou touchez-la puis utilisez les flèches. Maintenez un secteur et relâchez pour comparer les rotations. Les trois glyphes au-dessus de la main indiquent votre combinaison. **Force** ajoute la moitié de la puissance de base, arrondie à l’inférieur. Le Codex permet de tester les combinaisons.
+
+Touchez une carte pour examiner son illustration, son coût, sa cible et son effet. Vous pouvez aussi la faire glisser sur une figurine ou une couronne. Après le dépôt, ajustez la cible et confirmez avec **Jouer**. **Annuler** permet de revenir en arrière. Touchez le bandeau de l’événement pour voir le prochain tour puis **Revenir** pour poursuivre. Les trois points affichent le détail des règles.
 
 <img src="screenshots/tutoriel.png" alt="Leçon dans la Crypte" width="225"> <img src="screenshots/depot.png" alt="Aperçu de la rotation" width="225">
 

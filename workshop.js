@@ -133,7 +133,9 @@ export function turntable(canvas) {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
     renderer.setSize(w, h, false)
-    const y = Math.max(1.78, (1.56 * h) / w) / (zoom ? 1.58 : 1),
+    const y =
+        Math.max(1.78, ((canvas.id === 'portrait34' ? 1.87 : 1.56) * h) / w) /
+        (zoom ? 1.58 : 1),
       x = (y * w) / h
     Object.assign(cam, { left: -x, right: x, top: y, bottom: -y })
     const focus = zoom ? 1.77 : 0.91
@@ -175,12 +177,12 @@ export function turntable(canvas) {
     start = null
   }
   return {
-    show(look) {
+    show(look, identity = 0, realm = 0, boss = false) {
       if (model) {
         scene.remove(model)
         disposeFigure(model)
       }
-      model = figure(0, look)
+      model = figure(identity, look, realm, boss)
       scene.add(model)
       dirty = true
     },

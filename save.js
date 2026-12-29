@@ -1,3 +1,4 @@
+import { comboNames } from './combos.js'
 export function read(k, initial) {
   try {
     return JSON.parse(localStorage.getItem('ringfall1.' + k)) ?? initial
@@ -71,6 +72,10 @@ export function restore(file) {
     Object.entries(p.look).every(
       ([k, n]) => /^[a-zA-Z]+$/.test(k) && num(n, 6),
     ) &&
+    (p.combos === undefined ||
+      (Array.isArray(p.combos) &&
+        p.combos.every((name) => comboNames.includes(name)) &&
+        new Set(p.combos).size === p.combos.length)) &&
     p.discoveries.every((v) =>
       ['fracture', 'décharge', 'terre', 'écho', 'double', 'brûlure'].includes(
         v,
