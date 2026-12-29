@@ -1,3 +1,4 @@
+import { beat, posture, theatre } from './drama.js'
 import { elements } from './elements.js'
 import { radialHit } from './astrolabe.js'
 import { catalyst } from './catalyst.js'
@@ -128,6 +129,9 @@ export function stage(canvas, opts = {}) {
   const ground = arena(world)
   const invoke = invocation(world)
   const castEffect = elements(world)
+  const drama = theatre(world)
+  let splitStart = -1e4,
+    splitDuration = 650
   let ghosts = []
   const echo = new T.MeshBasicMaterial({
     color: 0x9fe5ff,
@@ -176,6 +180,7 @@ export function stage(canvas, opts = {}) {
   let split = false,
     hasRune = false
   function show(s, delta = 0) {
+    if (!s.inner) splitStart = -1e4
     split = !!s.inner?.length
     hasRune = !!s.core
     opening = false
@@ -225,6 +230,7 @@ export function stage(canvas, opts = {}) {
           Ymir: 3,
           Spectre: 2,
           Mage: 4,
+          Horloger: 5,
           Golem: 1,
           Automate: 5,
           Vampire: 0,
@@ -264,7 +270,7 @@ export function stage(canvas, opts = {}) {
         piece.slot = u.slot
         piece.since = ms
       }
-      spots[i] = seats[u.slot]
+      piece.seatPoint = spots[i] = seats[u.slot]
       piece.card = cards[s.ids[u.slot]]
     })
     for (const { model, i, slot } of ghosts)
@@ -283,10 +289,13 @@ export function stage(canvas, opts = {}) {
         ? spell?.tag || event.family || familyOf(card)
         : event.family || spell?.tag || familyOf(card)
     const attack = (kind === 'attack' || event.power != null) && !event.blast
+    const physical = ['Arc', 'Marteau', 'Percée'].includes(family)
+      ? family
+      : familyOf(card)
     const action = attack
-      ? family === 'Arc'
+      ? physical === 'Arc'
         ? 'Arc'
-        : family === 'Marteau'
+        : physical === 'Marteau'
           ? 'Marteau'
           : 'Épée'
       : weapons[kind]
@@ -309,6 +318,12 @@ export function stage(canvas, opts = {}) {
       spell,
       target,
       action,
+      lethal:
+        attack &&
+        actor !== target &&
+        previous[target]?.hp > 0 &&
+        after?.[target]?.hp === 0,
+      thrust: physical === 'Percée',
       element,
       reaction: event.reaction,
       repeated: /Deuxième frappe/.test(event.label),
@@ -361,10 +376,11 @@ export function stage(canvas, opts = {}) {
     last = ms
     dirty = false
     const t = opts.reduced ? 0 : ms * 0.001
-    const p =
+    const raw =
       !playing || opts.reduced || finaleClip
         ? 1
         : Math.max(0, Math.min(1, (ms - playing.start) / playing.duration))
+    const p = beat(raw, playing?.lethal)
     const finish =
       finaleClip && !opts.reduced
         ? {
@@ -372,10 +388,11 @@ export function stage(canvas, opts = {}) {
             u: smooth(0, finaleClip.duration, ms - finaleClip.start),
           }
         : null
-    choreography(playing, p, spots, finish)
+
     const age = opts.reduced ? 2 : (ms - entry) * 0.001
     const openingAge = opts.fast ? age * 1.78 : age
     const entrance = opening ? impulse(0.08, 0.47, 1.31, openingAge) : 0
+    choreography(playing, p, spots, finish, entrance)
     const tone = /Bront|Ymir|Nérée/.test(bossTitle)
       ? 0x63eaff
       : /Orion|Nox|Vesper/.test(bossTitle)
@@ -439,7 +456,9 @@ export function stage(canvas, opts = {}) {
         (baseScale * (1 - reveal) + 1.55 * reveal) *
         (1 - smooth(0.34, 1, death)) *
         smooth(-0.02, 0.16, time)
-      const travel = opts.reduced ? 1 : smooth(0, 355, ms - since)
+      const travel = opts.reduced
+        ? 1
+        : smooth(0, opts.fast ? 190 : 355, ms - since)
       const hop = slot === from ? 0 : Math.sin(travel * Math.PI)
       const [a, b] = spots[i],
         [u, v] = seats[from]
@@ -479,7 +498,15 @@ export function stage(canvas, opts = {}) {
       const wind = attack
         ? impulse(0, weapon === 'Marteau' ? 0.266 : 0.2, 0.37, p)
         : 0
-      const strike = attack ? impulse(0.18, 0.42, 0.9, p) : 0
+      const strike = attack
+        ? weapon === 'Arc'
+          ? impulse(0.08, 0.2, 0.58, p)
+          : weapon === 'Marteau'
+            ? impulse(0.25, 0.42, 0.86, p)
+            : playing.thrust
+              ? impulse(0.25, 0.42, 0.72, p)
+              : impulse(0.18, 0.42, 0.9, p)
+        : 0
       const damage =
         playing?.units[i].hp < previous[i].hp ? impulse(0.41, 0.54, 0.91, p) : 0
       const block =
@@ -512,7 +539,7 @@ export function stage(canvas, opts = {}) {
               wind * 0.026
       const [ax, az] = spots[playing?.actor] || spots[i]
       const push =
-        (damage * (playing?.weak ? 0.63 : 0.36)) /
+        (damage * (playing?.lethal ? 0.82 : playing?.weak ? 0.63 : 0.36)) /
         Math.max(0.5, Math.hypot(x - ax, z - az))
       const incoming = playing?.target === i && playing?.actor !== i
       const evade = incoming && playing.evade ? impulse(0.16, 0.42, 0.8, p) : 0
@@ -521,7 +548,7 @@ export function stage(canvas, opts = {}) {
       const angle = Math.atan2(tx - ax, tz - az)
       const sidestep =
         (rogue && attack ? 1.06 * Math.sin(travelTime * Math.PI) : 0) +
-        evade * 0.88 -
+        evade * 1.09 -
         parry * 0.29
       const bx =
         x + (tx - x) * leap + push * (x - ax) + Math.cos(angle) * sidestep
@@ -599,6 +626,18 @@ export function stage(canvas, opts = {}) {
         reveal > 0,
       )
 
+      posture(
+        m,
+        weapon,
+        wind,
+        strike,
+        parry,
+        evade,
+        hop,
+        death,
+        p,
+        playing?.thrust,
+      )
       if (entrance) {
         lit.color.setHex(tone)
         lit.intensity = 31 * entrance
@@ -620,6 +659,17 @@ export function stage(canvas, opts = {}) {
       }
     }
     castEffect(playing, phase, spots, previous, units[playing?.actor]?.slot)
+    drama(
+      pieces,
+      units,
+      previous,
+      playing,
+      t,
+      p,
+      opts.reduced ? 1 : (ms - splitStart) / splitDuration,
+      tone,
+      entrance,
+    )
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)
@@ -647,6 +697,13 @@ export function stage(canvas, opts = {}) {
     forecast,
     show,
     act,
+    split(next, duration = 650) {
+      if (opts.reduced) return
+      splitStart = performance.now()
+      splitDuration = duration
+      wheel.split(next, duration)
+      dirty = true
+    },
     finale(result, duration) {
       if (opts.reduced || result === 'Égalité') return
       finaleClip = {

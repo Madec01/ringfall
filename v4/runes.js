@@ -266,7 +266,7 @@ export function runeDesc(id, l = 1) {
       ' PV' +
       (l % 2 === 0 ? ' et gagne 1 garde sur attaque.' : '.'),
     'Bouclier · renvoie jusqu’à ' + l + ' dégâts de plus au premier blocage.',
-    'Contre une cible blessée, +' + l + ' dégâts.',
+    'Contre une cible à 75 % de PV ou moins, +' + l + ' dégâts.',
     'Au contact, +' + l + ' dégâts.',
     'Dalles gravées ou surchargées +' + l + ' en attaque, soin ou garde.',
     'Commencez chaque 3ᵉ tour avec 1 PM de plus (maximum 3). Votre dalle active donne alors ' +
@@ -296,7 +296,7 @@ export function runeDesc(id, l = 1) {
     'Sur une attaque enchantée par un sort, +' +
       n +
       ' dégâts et +' +
-      l +
+      (1 + Math.floor(l / 2)) +
       ' garde.',
     'Aux tours pairs, les gardes rendent ' +
       l +
@@ -425,7 +425,7 @@ export function runeAction(s, next, actor, target, c, family, parts) {
       if (g) add('thorns')
       break
     case 17:
-      if (a && victim.hp < victim.max) add('value')
+      if (a && victim.hp * 4 <= victim.max * 3) add('value')
       break
     case 18:
       if (a && d === 1) add('value')
@@ -473,7 +473,7 @@ export function runeAction(s, next, actor, target, c, family, parts) {
     case 34:
       if (a && (actor ? user.copied != null : s.spell != null)) {
         add('value', n)
-        guard()
+        guard((1 + Math.floor(s.core.level / 2)) * (l / s.core.level))
       }
       break
     case 35:

@@ -1,15 +1,12 @@
 import { familyOf, spells } from './magic.js'
 
+export const secondAct = (s) =>
+  !!(s && !s.result && (s.inner || s.enraged || s.lastStand))
 // A low-health Assassin should not start every duel in the final crescendo.
 export function tension(s, resolving = false) {
   if (!s || s.result) return 0
   const hero = s.units[0]
-  if (
-    s.lastStand ||
-    s.enraged ||
-    hero.hp <= hero.max * 0.32 ||
-    s.limit - s.turn <= 1
-  )
+  if (secondAct(s) || hero.hp <= hero.max * 0.32 || s.limit - s.turn <= 1)
     return 4
   const foes = s.units.slice(1).filter((u) => u.hp)
   const pressure =

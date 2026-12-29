@@ -1,3 +1,4 @@
+import { tacticsGuide, forecastTrait } from './strategy.js'
 import { cards } from './engine.js'
 import { casting, spells, usable } from './magic.js'
 
@@ -41,7 +42,7 @@ export const hunts = [
   },
   {
     name: 'Le reflet',
-    desc: 'La Mimique copie votre sort au tour suivant. Le Parasite éteint une attaque libre les tours pairs.',
+    desc: 'La Mimique copie votre sort au tour suivant. Le Parasite menace la meilleure attaque libre près de vous les tours pairs.',
     mode: 1,
     realm: 4,
     life: 28,
@@ -59,6 +60,17 @@ export const hunts = [
     foes: [
       ['Colosse', 7, 25],
       ['Archer', 1, 18],
+    ],
+  },
+  {
+    name: 'Le cadran volé',
+    desc: 'Le Mage réduit la rune au silence les tours impairs. L’Horloger tourne la roue les tours pairs. Une dalle inactive les en empêche.',
+    mode: 1,
+    realm: 5,
+    life: 27,
+    foes: [
+      ['Mage', 7, 19],
+      ['Horloger', 1, 22],
     ],
   },
 ]
@@ -87,7 +99,7 @@ export function awaken(s, index) {
   if (hunt) {
     s.duel = index
     s.realm = hunt.realm
-    s.limit = [5, 6, 5, 7][index - 4]
+    s.limit = [5, 6, 6, 7, 6][index - 4]
     s.units[0].hp = s.units[0].max = hunt.life
     hunt.foes.forEach(([name, slot, hp], i) =>
       Object.assign(s.units[i + 1], { name, slot, hp, max: hp }),
@@ -97,10 +109,9 @@ export function awaken(s, index) {
   for (const u of s.units) if (u.name === 'Colosse') u.armor = 8
   return s
 }
-export function traitText(name) {
-  return traits[name]
-    ? '<p class="trait"><b>' + name + '</b> · ' + traits[name] + '</p>'
-    : ''
+export function traitText(name, tactics = false) {
+  const trait = (tactics === true && tacticsGuide[name]) || traits[name]
+  return trait ? '<p class="trait"><b>' + name + '</b> · ' + trait + '</p>' : ''
 }
 const gap = (a, b) => Math.min((a.slot - b.slot) & 7, (b.slot - a.slot) & 7)
 export function advantage(u, hero) {
@@ -114,6 +125,10 @@ export function intention(s, i, next, event) {
   if (!v.hp) return ''
   if (!u.hp) return 'Rappel · ' + v.hp + ' PV'
   if (!u.rose && v.rose) return 'Se relève · ' + v.hp + ' PV'
+  if (s.tactics === true) {
+    const summary = forecastTrait(s, i, next, event)
+    if (summary) return summary
+  }
   if (u.name === 'Squelette') return u.rose ? '' : 'Retour · 5 PV'
   if (u.name === 'Vampire')
     return event?.drained

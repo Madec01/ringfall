@@ -113,6 +113,7 @@ export function camp(data, go, leave, save, sound) {
       prefs.ascent,
     )
     t.build = {
+      tactics: true,
       hero: p.hero,
       deck: p.deck.slice(),
       runeLevels: p.runeLevels?.slice(),
@@ -393,6 +394,7 @@ export function camp(data, go, leave, save, sound) {
       }
       if (next.build) enchant(next.fight.base, { profile: next.build })
       if (next.build?.runeLevels) {
+        if (next.build.tactics) next.fight.base.tactics = true
         equipment(next.fight.base, next.build)
         if (['janus', 'vesper', 'bront'].includes(site))
           next.fight.base.splitMode = 'phase'

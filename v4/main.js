@@ -1,3 +1,4 @@
+import { changes, hitNumbers } from './feedback.js'
 import { boardTitle, boardControls, coreInfo } from './coreUI.js'
 import { sandbox, laboratory, equipment } from './lab.js'
 import { runeForge } from './runeForge.js'
@@ -184,7 +185,7 @@ function menu() {
       : 'Combat libre · Plateau aléatoire'
   $('#start').classList.remove('primary')
   $('#choose').innerHTML =
-    `<small>Rencontre 0${data.encounter + 1} / 08</small>${e.name}`
+    `<small>Rencontre 0${data.encounter + 1} / ${String(fights.length).padStart(2, '0')}</small>${e.name}`
   $('#story').textContent = e.desc
   $('#options').textContent =
     data.sets[data.index].name +
@@ -507,6 +508,7 @@ function begin(replay = false, trial = null) {
         data.shift === -1 ? seed % 8 : data.shift,
       ))
   if (!trial && !replay && !challenge) {
+    base.tactics = true
     base.alchemy = true
     base.odyssey = true
     enchant(awaken(base, data.encounter), data)
@@ -605,7 +607,7 @@ function guide() {
       base.instinct
         ? base.units
             .slice(1)
-            .map((u) => traitText(u.name))
+            .map((u) => traitText(u.name, base.tactics))
             .join('')
         : ''
     }
@@ -740,7 +742,7 @@ function info(s, next, i, current = null, acted = false, event = null) {
   const life = current || u
   const shield = life.shield
   const delta = v.hp - u.hp
-  const mod = s.inner?.[u.slot]
+  const mod = event?.paused ? null : s.inner?.[u.slot]
   const guard = v.shield !== u.shield && !current ? ' → ' + v.shield : ''
   const forecast = !current && delta ? ' → ' + v.hp : ''
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
@@ -797,16 +799,39 @@ function showStats(s, next, snapshot, events = []) {
               'afterend',
               '<p>✦ ' + followUp(s.units[0], s.units[i]) + '</p>',
             )
+          if (i && s.tactics && next.units[i].hp && !next.result) {
+            const v = next.units[i]
+            const intent = intention(
+              s,
+              i,
+              next,
+              events.find((e) => e.actor === i && !e.blast),
+            )
+            $('#overlay .relic h2').insertAdjacentHTML(
+              'afterend',
+              '<section class="nextEnemy"><b>' +
+                s.units[i].name +
+                ' · ' +
+                (intent || 'Fin du tour') +
+                '</b><br>Tour ' +
+                next.turn +
+                ' · siège ' +
+                (v.slot + 1) +
+                ' · ' +
+                cardLabel(next, next.ids[v.slot]) +
+                '</section>',
+            )
+          }
           if (i && s.instinct)
             $('#overlay .relic h2').insertAdjacentHTML(
               'afterend',
-              traitText(s.units[i].name),
+              traitText(s.units[i].name, s.tactics),
             )
         }
       }),
   )
 }
-function instructions(s, next, notes) {
+function instructions(s, next, notes, steps) {
   const r = currentRun()
   const scheduled = s.upcoming
   const suffix = notes.filter((n) => !n.startsWith('Corruption · ')).join(' · ')
@@ -872,6 +897,13 @@ function instructions(s, next, notes) {
       line = 'Report · ' + eventLabel(next.upcoming)
     else if (notes.includes('Rotation annulée')) line = 'Rotation annulée'
   }
+  if (s.tactics && notes.some((n) => n.startsWith('Horloger ·'))) {
+    const total = steps ? 'Roue finale ' + arrow(steps) : 'Roue immobile'
+    line =
+      s.turn === scheduled.turn && scheduled.steps
+        ? total + ' · ' + (rules[s.rule]?.[0] || 'Marée')
+        : total + ' · ' + line
+  }
   if (s.jam) line = 'Cran 2 PM · ' + line
   if (s.coreMode) line = rules[s.coreMode][0] + ' · ' + line
   if (!s.inner && next.inner) line = 'Phase II · Scission après résolution'
@@ -914,7 +946,7 @@ function instructions(s, next, notes) {
 }
 function paint(delta = 0) {
   const r = currentRun(),
-    { s, next, notes, events } = plan()
+    { s, next, notes, events, steps } = plan()
   const tip = lessonHint(s, r, next)
   const power = events[0]?.power
   view.show({ ...s, aim: r.target, power, look: data.opts.look }, delta)
@@ -967,7 +999,7 @@ function paint(delta = 0) {
         sites[s.trip].goal
       : ''
   $('#fight').classList.toggle('three', r.gear.length === 3)
-  instructions(s, next, notes)
+  instructions(s, next, notes, steps)
   showStats(s, next, null, events)
   const rem = s.points
   position(s, next)
@@ -1480,6 +1512,7 @@ async function play() {
   save()
   sound.play('go')
   sound.score(s, true)
+  let previousUnits = s.units
   try {
     for (const e of events) {
       const c = e.blast
@@ -1531,8 +1564,18 @@ async function play() {
             e.label.split(' · ').slice(-2).join(' · ')
           : e.label
       sound.impact(s, e, c, duration)
+      if (!opts.reduced && !quick)
+        hitNumbers(
+          $('#stage'),
+          view,
+          changes(s, previousUnits, e),
+          duration * 0.82,
+        )
+      previousUnits = e.units
+      $('#strike').classList.add('hitText')
       showStats(s, next, e.units)
       await pause(quick ? 20 : duration * 0.58)
+      $('#strike').classList.remove('hitText')
       $('#strike').textContent = ''
     }
     if (
@@ -1566,7 +1609,15 @@ async function play() {
                           : 'Roue immobile'
       $('#strike').textContent = name
       sound.accent(
-        phase ? 'phase' : e.ice != null ? 'lock' : e.pair ? 'swap' : 'overload',
+        !s.inner && next.inner
+          ? 'split'
+          : phase
+            ? 'phase'
+            : e.ice != null
+              ? 'lock'
+              : e.pair
+                ? 'swap'
+                : 'overload',
       )
       if (!opts.reduced)
         $('#stage').animate(
@@ -1577,6 +1628,10 @@ async function play() {
           ],
           { duration: quick ? 100 : 470 },
         )
+      if (!s.inner && next.inner && !quick && !opts.reduced)
+        view.split(next, opts.fast ? 270 : 650)
+      if ((!s.inner && next.inner) || (!s.enraged && next.enraged))
+        sound.score(next, true)
       await pause(quick ? 20 : opts.fast ? 270 : 650)
       $('#strike').textContent = ''
     } else if (steps) sound.accent('fracture')

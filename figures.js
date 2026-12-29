@@ -40,7 +40,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   const vesper = role.startsWith('Vesper'),
     bront = role.startsWith('Bront')
   const ghost = vesper || role === 'Spectre',
-    construct = role === 'Automate',
+    construct = role === 'Automate' || role === 'Horloger',
     golem = bront || role === 'Golem' || colossus,
     vampire = role === 'Vampire',
     mage = role === 'Mage'
@@ -70,6 +70,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   ][look.armor] || [0x8397b3, 0xb3cad7]
   const signs = [dye[2], world[3], world[4]]
   if (calling) signs[0] = [0, 0x68ffcf, 0xabff43, 0xff8829, 0xec6fe6][calling]
+  if (role === 'Horloger') signs[i] = 0xffc64b
   if (necro) signs[i] = 0x70ff88
   if (colossus) signs[i] = 0xff8c24
   if (archer) signs[i] = 0xcef775
@@ -2247,6 +2248,25 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         ell(head, 0x224558, [d * 0.223, 0.106, 0.485], 0.128, 0.128, 0.066)
         jewel(head, signs[i], [d * 0.223, 0.106, 0.55], 0.067, 0.074, 0.039, 1)
       }
+    }
+  }
+  if (role === 'Horloger') {
+    // Une auréole à douze rayons, fixée au dos du mécanisme.
+    const clock = node(chest, [0, 1.97, -0.365], [-0.65, 0, 0])
+    put(clock, new T.TorusGeometry(0.91, 0.068, 6, 36), [0, 0, 0], brass)
+    put(clock, new T.TorusGeometry(0.795, 0.032, 5, 36), [0, 0, 0], gold)
+    for (let n = 0; n < 12; n++) {
+      const tick = node(clock, [0, 0, 0], [0, 0, (n * Math.PI) / 6])
+      bar(tick, brass, [0, 0.64, 0], [0, 1.08, 0], 0.065, 0.104, 6)
+      jewel(
+        tick,
+        n % 3 ? gold : 0x79ffff,
+        [0, 1.08, 0.04],
+        0.081,
+        n % 3 ? 0.13 : 0.214,
+        0.065,
+        1,
+      )
     }
   }
   if (construct || golem) {

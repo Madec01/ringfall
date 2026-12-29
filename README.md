@@ -4,6 +4,22 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
+**Version 6.3.0 · Le cadran volé**
+
+Depuis le premier combat du menu, une pression sur la flèche gauche mène au neuvième duel. Vous avez six tours pour vaincre le Mage et l’Horloger. Aux tours impairs, le Mage peut faire taire votre rune au tour suivant. Aux tours pairs, l’Horloger cherche la rotation qui lui offre la meilleure attaque. Faites tomber Éclipse ou une dalle inactive devant celui qui s’apprête à agir. La ligne sous ses PV se met à jour immédiatement.
+
+Sélectionnez un adversaire puis touchez son nom pour lire son comportement, son prochain siège et sa future carte. Le nouveau comportement concerne les nouveaux duels libres, les nouvelles expéditions et les essais du Laboratoire. La campagne et le défi quotidien gardent leurs scénarios. Une partie commencée avant la mise à jour conserve les anciens comportements.
+
+- **Laboratoire → Phase II → Tester le combat → Résoudre** ouvre le deuxième anneau de Janus. La musique passe à *La scission*. L’option **Scission** permet toujours de commencer directement avec deux anneaux.
+- **Laboratoire → Adversaires et tactiques** permet d’essayer 64 duos en choisissant une rencontre à deux ennemis ordinaires, et de comparer leurs décisions avec le comportement classique.
+- Chaque arme a sa gestuelle. La caméra accompagne les coups décisifs. Les effets qui persistent sur les figurines signalent les états encore actifs. Les mouvements réduits et l’accélération sont disponibles dans les réglages.
+
+<img src="screenshots/v63/cadran.png" width="216" alt="Mage et Horloger"> <img src="screenshots/v63/phase.png" width="216" alt="Janus après la scission"> <img src="screenshots/v63/intent.png" width="216" alt="Traque de l’Assassin">
+
+[Audit de 60 dalles, 60 sorts et 36 runes](BALANCE63.md). Les mesures par carte portent sur un seul tour. Pour les duels complets, `node v4/duels63.mjs` fait jouer dix graines par rencontre au Chevalier avec sa roue de départ, ses sorts et Braise. Il choisit le meilleur résultat immédiat parmi les actions qu’il évalue. Il gagne 85 des 90 duels. En particulier, le nouveau duo reste accessible à une stratégie d’optimisation directe. Les simulations ne mesurent pas la difficulté ressentie par un joueur.
+
+Pour vérifier les animations et la musique, lancer `node v4/phase63.mjs` sur la version servie au port 3000. Pour rejouer le duel et comparer les prévisions aux sauvegardes, lancer `ONE=1 REDUCED=1 node v4/hunts.mjs`. La variable `URL` permet de viser la version publiée.
+
 **Version 6.1.0 · Le cœur de la roue**
 
 - **Laboratoire → Foudre → Tester le combat → Résoudre** pour provoquer immédiatement une décharge sur une cible mouillée. Le sélecteur de combos prépare aussi les sept autres réactions. Un élément forcé remplace celui de vos attaques jusqu’à son retrait dans le Laboratoire.

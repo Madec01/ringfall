@@ -133,6 +133,52 @@ export function duel(world, camera) {
     0,
     true,
   ).rotation.x = Math.PI
+  // Spectral bow, two tapered limbs and a string pulled back to the nock.
+  const recurve = rig()
+  const strings = []
+  for (const side of [-1, 1]) {
+    const limb = new T.CatmullRomCurve3([
+      new T.Vector3(0, 0, 0),
+      new T.Vector3(side * 0.48, 0.18, 0),
+      new T.Vector3(side * 1.04, -0.09, 0),
+      new T.Vector3(side * 1.32, -0.4, 0),
+      new T.Vector3(side * 1.52, -0.32, 0),
+    ])
+    shape(recurve, new T.TubeGeometry(limb, 18, 0.067, 5, false), gold, 0, 0, 0)
+    shape(
+      recurve,
+      new T.OctahedronGeometry(0.15),
+      0x92f4ff,
+      side * 1.52,
+      -0.32,
+      0,
+      true,
+    )
+    strings.push(
+      shape(
+        recurve,
+        new T.CylinderGeometry(0.026, 0.026, 1, 5),
+        0xf4ffff,
+        side * 0.76,
+        0,
+        0,
+        true,
+      ),
+    )
+  }
+  const pierce = rig()
+  for (let j = 0; j < 3; j++) {
+    const spark = shape(
+      pierce,
+      new T.OctahedronGeometry(1),
+      j === 0 ? 0xfff2d1 : gold,
+      j === 0 ? 0 : j === 1 ? 0.24 : -0.24,
+      0,
+      0,
+      true,
+    )
+    spark.scale.set(j === 0 ? 0.14 : 0.042, j === 0 ? 1.86 : 1.13, 0.052)
+  }
   const hammer = rig()
   shape(hammer, new T.CylinderGeometry(0.085, 0.07, 2.23, 7), gold, 0, -1, 0)
   shape(hammer, new T.BoxGeometry(1.7, 0.76, 0.68), 0xb5561e, 0, 0, 0)
@@ -308,10 +354,10 @@ export function duel(world, camera) {
     }
     camera.position.set(dx, 15, 10 + dz)
   }
-  return (event, p, spots, finish) => {
+  return (event, p, spots, finish, entrance = 0) => {
     root.visible = !!finish || (!!event && p < 1)
     if (!root.visible) {
-      frame(1, 0, 0)
+      frame(1 + 0.136 * entrance, 0, 0.51 * entrance)
       return
     }
     for (const o of root.children) o.visible = false
@@ -347,13 +393,36 @@ export function duel(world, camera) {
       (heavy || event.weak ? 0.062 : fire ? 0.042 : 0.017)
     const shock =
       impulse(0.406, 0.455, 0.66, p) * (heavy ? 0.133 : event.weak ? 0.076 : 0)
-    frame(
-      1 + rise,
-      tx * rise + shock * Math.sin(p * 69),
-      tz * rise * 2.45 + shock * Math.cos(p * 82),
-    )
-    if (bow && p > 0.085 && p < 0.53) {
-      const u = smooth(0.085, 0.426, p),
+    if (event.lethal) {
+      // Keep the contact point in frame, even for the left and right seats.
+      const close = impulse(0.04, 0.44, 1, p)
+      const zoom = 1 + 0.286 * close
+      const pan = 0.41 * close
+      frame(
+        zoom,
+        (tx - (0.56 * dx) / dist) * pan + 0.053 * shock,
+        (tz - 1.18 - (0.56 * dz) / dist) * pan,
+      )
+    } else
+      frame(
+        1 + rise,
+        tx * rise + shock * Math.sin(p * 69),
+        tz * rise * 2.45 + shock * Math.cos(p * 82),
+      )
+    if (bow) {
+      const draw = impulse(0, 0.134, 0.209, p)
+      fade(recurve, impulse(0, 0.118, 0.355, p))
+      recurve.position.set(x + (1.23 * dx) / dist, 1.32, z + (1.23 * dz) / dist)
+      recurve.quaternion.setFromUnitVectors(up, dir.set(dx, 0, dz).normalize())
+      for (let j = 0; j < 2; j++) {
+        const thread = strings[j]
+        thread.position.y = -0.32 - draw * 0.49
+        thread.rotation.z = (j === 0 ? 1 : -1) * Math.atan2(1.52, draw * 0.98)
+        thread.scale.y = Math.hypot(1.52, draw * 0.98)
+      }
+    }
+    if (bow && p > 0.13 && p < 0.53) {
+      const u = smooth(0.13, 0.426, p),
         s = 1.6 * Math.sin(Math.PI * u),
         sway = 0.82 * Math.sin(Math.PI * u)
       fade(arrow, impulse(0.085, 0.21, 0.53, p))
@@ -382,7 +451,15 @@ export function duel(world, camera) {
       )
       hammer.rotation.set(-0.83, 0.5, 1.25 - v * 2.5)
     }
-    if (cut) {
+    if (cut && event.thrust) {
+      fade(pierce, impulse(0.245, 0.42, 0.714, p))
+      const q = 2.39 - 3.15 * smooth(0.28, 0.55, p)
+      pierce.position.set(tx - (q * dx) / dist, 1.17, tz - (q * dz) / dist)
+      pierce.quaternion.setFromUnitVectors(
+        up,
+        dir.set(dx, 0.13, dz).normalize(),
+      )
+    } else if (cut) {
       // La traînée des armes reprend le métal du héros.
       const tone = sigils[event.job] || 0xff7c1f
       for (const blade of sweep.children)

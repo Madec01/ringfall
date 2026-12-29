@@ -3,7 +3,13 @@ import { modal } from './cards.js'
 import { glyphs, rules, realms, innerModes, eventLabel } from './boards.js'
 import { runeSVG, runeDesc, runes } from './runes.js'
 export function boardTitle(s) {
-  return (s.lab ? 'Essai · ' : '') + (s.title || realms[s.realm] || 'Crypte')
+  return (
+    (s.lab ? 'Essai · ' : '') +
+    (s.title ||
+      ['', '', 'Temple', 'Sanctuaire', '', 'Horlogerie'][s.realm] ||
+      realms[s.realm] ||
+      'Crypte')
+  )
 }
 export function coreInfo(s, slot = null) {
   const c = s.core

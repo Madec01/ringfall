@@ -104,3 +104,19 @@ test('Les huit orientations, niveaux, roues et héros se combinent avec les rune
     assert.ok(resolve(s).next.units.every((u) => Number.isFinite(u.hp)))
   }
 })
+test('Une éclipse vise une action utilisable et évite les dalles déjà vides', () => {
+  const q = sandbox(fresh())
+  q.cfg.rule = 'eclipse'
+  for (let seed = 1; seed < 64; seed++) {
+    q.cfg.seed = seed
+    const s = experiment(q)
+    assert.notEqual(s.upcoming.tile, 2)
+  }
+})
+test('La démonstration de phase II ouvre le cœur à la première résolution', () => {
+  const q = sandbox(fresh())
+  demo(q, 'phase')
+  const s = experiment(q)
+  assert.ok(!s.inner)
+  assert.equal(resolve(s).next.inner.length, 8)
+})

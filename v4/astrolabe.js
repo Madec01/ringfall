@@ -198,17 +198,21 @@ export function astrolabe(parent, core) {
     layout = [],
     split = false,
     birth = 0,
+    openingMs = 720,
     start = 0,
     from = 0
   const hide = core.children.filter(
     (m) => m.geometry?.type === 'BufferGeometry' || m.material?.transparent,
   )
   return {
-    show(s, reduced) {
+    show(s, reduced, duration = 720) {
       const now = performance.now(),
         ids = s.inner || []
       const active = !!ids.length
-      if (active && !split) birth = reduced ? -1e4 : now
+      if (active && !split) {
+        birth = reduced ? -1e4 : now
+        openingMs = duration
+      }
       if (active && layout.join() !== ids.join()) {
         const shift = layout.length ? ids.indexOf(layout[0]) : 0
         from = reduced ? 0 : (shift > 4 ? shift - 8 : shift) * step
@@ -233,7 +237,9 @@ export function astrolabe(parent, core) {
     },
     tick(ms, low, energy) {
       const t = low ? 0 : ms * 0.001
-      const open = split ? Math.min(1, Math.max(0, (ms - birth) / 720)) : 1
+      const open = split
+        ? Math.min(1, Math.max(0, (ms - birth) / openingMs))
+        : 1
       const ramp = 1 - (1 - open) ** 3
       core.scale.setScalar(split ? 1.64 - 0.79 * ramp : 1.64)
       hub.scale.setScalar(
@@ -243,8 +249,11 @@ export function astrolabe(parent, core) {
         0.018 * Math.sin(t * 2) + (split ? 0.23 : 0) + 0.07 * energy
       pulse.material.opacity = 0.61 + 0.24 * Math.cos(t * 2.7) + 0.21 * energy
       if (!split) return
-      ring.scale.setScalar(0.32 + 0.68 * ramp)
+      ring.scale.setScalar(
+        0.32 + 0.68 * ramp + 0.06 * Math.sin(open * Math.PI * 3) * (1 - open),
+      )
       ring.position.y = Math.sin(open * Math.PI) * 0.52
+      hub.position.y += ring.position.y
       const age = Math.max(0, Math.min(1, (ms - start) / 315))
       ring.rotation.y =
         step * 2 * (1 - ramp) + from * (1 - age) ** 2 * (1 - 1.6 * age)

@@ -141,7 +141,7 @@ export function forecast(s, turn) {
       event.tile = mark
       break
     case 'eclipse':
-      event.tile = tile
+      event.tile = cards[tile].kind === 'skip' ? mark : tile
       break
     case 'fort':
     case 'curse':

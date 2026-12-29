@@ -23,3 +23,7 @@ Les figurines, la mécanique, les textures du plateau et les glyphes sont constr
 ## Édition 3.0
 
 Illustration d’accueil, coffret, décors des royaumes et huit planches originales de cartes générés avec OpenAI ImageGen pour RINGFALL. Chaque entrée du Codex sélectionne sa propre illustration. Encadrements, animations du verrou, atelier, sculptures des gardiens et personnalisations sont réalisés en code. Les six ambiances sonores sont synthétisées en temps réel sur la même composition originale.
+
+## Édition 6.3
+
+**La scission**, 48 secondes, `assets/scission.mp3`. Composition et enregistrement instrumentaux originaux créés ensemble avec OpenAI Sound pour la seconde phase des combats. Cordes, cuivres et cloches. Ajustement de niveau et fondus sur les extrémités de la boucle. Les sons du mécanisme proviennent de la banque originale du jeu.

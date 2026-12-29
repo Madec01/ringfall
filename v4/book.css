@@ -557,3 +557,42 @@
     font-size: 13px;
   }
 }
+.nextEnemy {
+  color: #e8dfd3;
+  line-height: 1.25;
+  padding: 8px;
+  margin: 8px 0;
+  background: linear-gradient(90deg, transparent, #372535, transparent);
+}
+.nextEnemy b {
+  color: #ffd593;
+}
+.hitNumber {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  color: #ffb48c;
+  font: 700 clamp(23px, 6.6vw, 32px)/1 ale;
+  text-shadow:
+    0 2px 3px #100813,
+    0 1px 6px #100813,
+    0 0 12px #a0311b;
+  -webkit-text-stroke: 3px #1f101c;
+  paint-order: stroke fill;
+}
+.hitNumber.heal {
+  color: #81ffdc;
+}
+.hitNumber.guard {
+  color: #abe7ff;
+  font-size: 21px;
+}
+#fight.busy:not(.lowMotion) #strike.hitText {
+  top: auto;
+  bottom: 2px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  font-size: 16px;
+  line-height: 1.04;
+  background: #120d19e0;
+}

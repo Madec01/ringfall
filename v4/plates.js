@@ -664,5 +664,12 @@ export function plates(invalidate) {
     core.position.y = 0.08 + entry * 0.3 + 0.024 * Math.sin(t * 2)
     return angle
   }
-  return { group, show, tick, assemble, focus }
+  return {
+    group,
+    show,
+    tick,
+    assemble,
+    focus,
+    split: (s, duration) => center.show(s, false, duration),
+  }
 }

@@ -142,3 +142,33 @@ test('Les trois zones de toucher restent distinctes aux huit angles après sciss
     }
   }
 })
+test('La musique de deuxième phase ne démarre que sur la scission ou le réveil effectif', async () => {
+  const { secondAct } = await import('./acoustics.js')
+  const s = create()
+  s.splitMode = 'phase'
+  assert.equal(secondAct(s), false)
+  assert.equal(secondAct({ ...s, enraged: true }), true)
+  s.inner = ['power']
+  assert.equal(secondAct(s), true)
+  assert.equal(tension(s), 4)
+  s.result = 'Victoire'
+  assert.equal(secondAct(s), false)
+  assert.equal(secondAct(null), false)
+})
+test('Un coup sur un boss ne dédouble pas les dommages, la garde et les soins restent distincts', async () => {
+  const { changes } = await import('./feedback.js')
+  const s = create(undefined, 3)
+  const units = structuredClone(s.units)
+  units[1].hp -= 5
+  units[2].hp -= 5
+  units[0].shield = 7
+  assert.deepEqual(
+    changes(s, s.units, { units, actor: 0, target: 2 }).map((x) => x.label),
+    ['◈ +7', '−5'],
+  )
+  units[0].hp += 2
+  assert.equal(
+    changes(s, s.units, { units, actor: 0, target: 2 })[0].kind,
+    'heal',
+  )
+})

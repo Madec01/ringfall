@@ -36,6 +36,9 @@ export function sandbox(data) {
   q.solar = true
   q.cfg = {
     foe: '1',
+    tactics: 1,
+    opponent: '',
+    partner: '',
     realm: 0,
     rule: 'fracture',
     period: 3,
@@ -89,6 +92,7 @@ export function experiment(q) {
   }
   Object.assign(s, {
     lab: true,
+    tactics: !!c.tactics,
     odyssey: true,
     alchemy: true,
     valor: c.valor,
@@ -97,6 +101,17 @@ export function experiment(q) {
     passives: c.perks.slice(),
     pattern: c.pattern.slice(),
   })
+  if (s.encounter !== 3) {
+    for (const [i, name] of [
+      [1, c.opponent],
+      [2, c.partner],
+    ])
+      if (name && s.units[i]) {
+        s.units[i].name = name
+        delete s.units[i].armor
+        s.instinct = true
+      }
+  }
   if (c.elite >= 0) s.eliteType = c.elite
   if (c.element) s.testElement = c.element
   if (c.conduct) s.units[0].conductor = true
@@ -144,6 +159,32 @@ const choice = (title, k, values, v) =>
   opt(values, v) +
   '</select></label>'
 export function demo(q, id) {
+  if (id === 'phase') {
+    q.sets[q.index] = { name: wheelNames[0], ids: wheels[0].slice() }
+    Object.assign(q.profile, { runeId: 0, hero: 0 })
+    Object.assign(q.cfg, {
+      foe: 'janus',
+      rule: 'native',
+      realm: 5,
+      mode: 'phase',
+      mark: '',
+      element: '',
+      shift: 4,
+      life: 50,
+      hp: 50,
+      enemy: 18,
+      lv: 1,
+      level: 2,
+      turns: 10,
+      ascent: 0,
+      elite: -1,
+      conduct: 0,
+      coreMode: '',
+      perks: [],
+      pattern: Object.keys(glyphs),
+    })
+    return
+  }
   const [element, mark] = {
     shock: ['Foudre', 'water'],
     reflect: ['Foudre', ''],
@@ -156,6 +197,8 @@ export function demo(q, id) {
   }[id]
   q.sets[q.index] = { name: wheelNames[0], ids: wheels[0].slice() }
   Object.assign(q.cfg, {
+    opponent: '',
+    partner: '',
     foe: id === 'purify' ? '0' : '1',
     rule: 'fracture',
     mark,
@@ -189,6 +232,19 @@ export function laboratory(q, handlers) {
     const foes = { ...names([...encounters, ...hunts]) }
     for (const k of Object.getOwnPropertyNames(sites))
       foes[k] = 'Voyage · ' + sites[k].name
+    const roster = Object.fromEntries(
+      [
+        '',
+        'Assassin',
+        'Archer',
+        'Gardien',
+        'Vampire',
+        'Mimique',
+        'Parasite',
+        'Mage',
+        'Horloger',
+      ].map((k) => [k, k || 'Selon la rencontre']),
+    )
     const levels = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' }
     const checks = (key, items) =>
       Object.entries(items)
@@ -210,7 +266,7 @@ export function laboratory(q, handlers) {
     const open = [...root.querySelectorAll('details')].map((d) => d.open)
     root.innerHTML = `<header><button id="leaveLab" aria-label="Retour">‹</button><b>Laboratoire</b><button id="labReset">↺</button></header>
  <article><p>Essais libres · 99 coffres sur une copie de votre profil. Tout est réinitialisé à la sortie.</p>
- <div class="labShort"><button data-preset="spark">⚡ Foudre</button><button data-preset="boss">Scission</button><button data-preset="random">Hasard</button></div>
+ <div class="labShort"><button data-preset="spark">⚡ Foudre</button><button data-preset="boss">Scission</button><button data-preset="phase">Phase II</button><button data-preset="random">Hasard</button></div>
  <div class="controls"><label>Combo prêt à jouer<select id="combo"><option value="">Choisir un exemple</option>${opt(Object.fromEntries(Object.entries(recipes).map(([id, o]) => [id, o.name])))}</select></label>${select('Conducteur', 'conduct', { 0: 'Non', 1: 'Oui' })}</div>
  <div class="controls">${select('Rencontre', 'foe', foes)}${select('Décor', 'realm', realms)}${select('Événement', 'rule', { native: 'Règle du lieu', ...Object.fromEntries(Object.entries(rules).map(([i, v]) => [i, v[0]])) })}${select('Fréquence', 'period', { 1: 'Chaque tour', 2: '2 tours', 3: '3 tours', 4: '4 tours' })}</div>
  <p>${rules[c.rule]?.[1] || sites[c.foe]?.rule || 'Fracture annoncée en combat libre.'}</p>
@@ -219,6 +275,7 @@ export function laboratory(q, handlers) {
  ${c.element ? '<p>Attaques du héros · ' + c.element + ' <button id="clearForce">× Retirer</button></p>' : ''}
  <div class="labWheel">${q.sets[q.index].ids.map((id) => art(id)).join('')}</div>
  <div class="labShort"><button data-tool="wheel">Atelier</button><button data-tool="book">Grimoire</button><button data-tool="draw">Ringpacks</button></div>
+ <details><summary>Adversaires et tactiques</summary><div class="controls">${select('Premier adversaire', 'opponent', roster)}${select('Deuxième si présent', 'partner', roster)}${select('Comportement', 'tactics', { 1: 'Tactique', 0: 'Classique' })}</div><p>Les boss gardent leurs deux visages. Le mode classique désactive les nouveaux pouvoirs.</p></details>
  <details><summary>Cartes, sorts et éléments</summary><div class="controls">
  ${choice('Roue', 'model', { '-1': 'Personnalisée', ...wheelNames }, -1)}
  ${select('Niveau des dalles', 'level', { ...levels, 1: 'Collection de test' })}
@@ -256,6 +313,7 @@ export function laboratory(q, handlers) {
       (el) =>
         (el.onclick = () => {
           const k = el.dataset.preset
+          c.opponent = c.partner = ''
           if (k === 'random') {
             const pick = (a) => a[Math.floor(Math.random() * a.length)]
             Object.assign(c, {
@@ -279,7 +337,7 @@ export function laboratory(q, handlers) {
               element: '',
               shift: 0,
             })
-          else demo(q, 'shock')
+          else demo(q, k === 'phase' ? 'phase' : 'shock')
           draw()
         }),
     )

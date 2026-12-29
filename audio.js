@@ -1,4 +1,4 @@
-import { tension, strike } from './v4/acoustics.js'
+import { tension, strike, secondAct } from './v4/acoustics.js'
 import { write } from './save.js'
 // A shared score bus keeps the volume independent from Foley and room tone.
 export function audio(opt, prefix = '') {
@@ -9,6 +9,9 @@ export function audio(opt, prefix = '') {
     wind,
     duel,
     duelMix,
+    phaseMix,
+    phaseTrack,
+    finale = false,
     menuMix,
     filter,
     bass,
@@ -65,9 +68,11 @@ export function audio(opt, prefix = '') {
     if (!ctx) return
     const t = ctx.currentTime
     const combat = duel && intensity > 0
+    const second = combat && finale && phaseTrack
+    phaseMix.gain.setTargetAtTime(second ? 1 : 0, t, second ? 0.31 : 0.22)
     menuMix.gain.setTargetAtTime(combat ? 0 : 1, t, 0.38)
     duelMix.gain.setTargetAtTime(
-      combat ? [0, 0.69, 0.83, 0.97, 1.07][intensity] : 0,
+      combat && !second ? [0, 0.69, 0.83, 0.97, 1.07][intensity] : 0,
       t,
       combat ? 0.36 : 0.5,
     )
@@ -80,7 +85,9 @@ export function audio(opt, prefix = '') {
   }
   function score(state, resolving = false) {
     const level = tension(state, resolving)
-    if (level === intensity) return
+    const next = secondAct(state)
+    if (level === intensity && next === finale) return
+    finale = next
     intensity = level
     arrange()
     if (ctx && level) soundtrack()
@@ -89,7 +96,7 @@ export function audio(opt, prefix = '') {
     if (
       !ctx ||
       loading ||
-      (source && (!intensity || duel)) ||
+      (source && (!intensity || (duel && (!finale || phaseTrack)))) ||
       !opt.music ||
       document.hidden
     )
@@ -102,6 +109,10 @@ export function audio(opt, prefix = '') {
       if (intensity && !duel)
         duel = loop(await decode('assets/duel.mp3'), duelMix)
       arrange()
+      if (finale && !phaseTrack) {
+        phaseTrack = loop(await decode('assets/scission.mp3'), phaseMix)
+        arrange()
+      }
     } catch (error) {
       failed = true
       console.warn('Lecture musicale impossible', error)
@@ -161,6 +172,9 @@ export function audio(opt, prefix = '') {
     filter = ctx.createBiquadFilter()
     filter.type = 'lowpass'
     filter.Q.value = 0.45
+    phaseMix = ctx.createGain()
+    phaseMix.gain.value = 0
+    phaseMix.connect(filter)
     duelMix = ctx.createGain()
     duelMix.gain.value = 0
     bass = ctx.createBiquadFilter()
@@ -314,6 +328,13 @@ export function audio(opt, prefix = '') {
       hit(22.02, 1.22, 0.6, id === 'Feu' ? 1.5 : 0.84)
   }
   function accent(kind, label) {
+    if (kind === 'split') {
+      hit(4.255, 0.4, 0.6, 0.75)
+      hit(3.708, 0.31, 0.54, 1.34, 0.08)
+      hit(21.167, 0.72, 0.92, 0.72, 0.16)
+      hit(14.767, 0.87, 0.41, 0.83, 0.26)
+      return
+    }
     const tones = {
       fracture: [19.5, 1.43, 1.7],
       invert: [3.65, 0.86, 0.75],

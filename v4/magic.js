@@ -1,4 +1,4 @@
-import { cards } from './engine.js'
+import { cards, effective } from './engine.js'
 
 export const heroes = [
   {
@@ -40,6 +40,7 @@ export const bestiary = {
   Vampire: affinities('Feu', 'Ombre'),
   Golem: affinities('Percée', 'Arc'),
   Mage: affinities('Contact', 'Foudre'),
+  Horloger: affinities('Marteau', 'Arc'),
   Automate: affinities('Foudre', 'Feu'),
   Janus: affinities('Arc', 'Marteau'),
   Nox: affinities('Lumière', 'Ombre'),
@@ -102,8 +103,8 @@ const rows = [
     0,
     'Fissure',
     'Brise la garde',
-    'Attaque · devient Marteau, brise la garde et ajoute 4 dégâts.',
-    { attack: 4, tag: 'Marteau', shatter: 99 },
+    'Attaque · devient Marteau, brise la garde et ajoute 2 dégâts.',
+    { attack: 2, tag: 'Marteau', shatter: 99 },
   ],
   [
     30,
@@ -222,17 +223,17 @@ const rows = [
     81,
     0,
     'Corbeau',
-    'Zone +3',
-    'Attaque · ajoute 3 dégâts aux autres adversaires.',
-    { attack: 0, splash: 3, need: 'group' },
+    'Zone +4',
+    'Attaque · ajoute 4 dégâts aux autres adversaires.',
+    { attack: 0, splash: 4, need: 'group' },
   ],
   [
     103,
     0,
     'Canon',
-    'Zone +4',
-    'Attaque · Marteau +2 à la cible et +4 de zone.',
-    { attack: 2, tag: 'Marteau', splash: 4 },
+    'Zone +3',
+    'Attaque · Marteau +2 à la cible et +3 de zone.',
+    { attack: 2, tag: 'Marteau', splash: 3 },
   ],
   [
     102,
@@ -519,8 +520,8 @@ const rows = [
     5,
     'Rouille',
     'Brise 6',
-    'Attaque · Marteau +2. Brise jusqu’à 6 points de garde supplémentaires.',
-    { attack: 2, shatter: 6, tag: 'Marteau' },
+    'Attaque · Marteau +3. Brise jusqu’à 6 points de garde supplémentaires.',
+    { attack: 3, shatter: 6, tag: 'Marteau' },
   ],
   [
     37,
@@ -678,10 +679,7 @@ export function usable(s, id, target = 1) {
     case 'overflow':
       return (
         c.kind === 'heal' &&
-        hero.hp +
-          c.value +
-          (s.marks?.includes(k) ? 3 : 0) -
-          (s.heroClass === 3 ? 1 : 0) >
+        hero.hp + effective(s, k).value - (s.heroClass === 3 ? 1 : 0) >
           hero.max + (s.passives?.includes('salve') ? 4 : 0)
       )
     case 'walk':

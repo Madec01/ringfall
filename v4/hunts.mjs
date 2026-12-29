@@ -17,6 +17,7 @@ try {
     errors.push(e.message)
     console.error(e.message)
   })
+  p.setDefaultTimeout(75000)
   const tap = (q) => p.tap(q)
   const read = () =>
     p.evaluate(
@@ -28,7 +29,7 @@ try {
   }
   await p.goto(process.env.URL || 'http://localhost:3000/')
   await p.waitForFunction(() => navigator.serviceWorker.controller)
-  for (const n of [7, 6, 5, 4]) {
+  for (const n of [8, 7, 6, 5, 4]) {
     await tap('#earlier')
     await tap('#start')
     if (await p.locator('#confirm:visible').count()) await tap('#confirm')
@@ -103,7 +104,7 @@ try {
         await p.evaluate(() => document.querySelector('#go').click())
       await p.waitForSelector('#fight:not(.busy)')
       s = (await read()).base
-      assert.deepEqual(s, next)
+      assert.deepEqual(s, JSON.parse(JSON.stringify(next)))
     }
     console.log(n, s.turn, s.result)
     await tap('#another')

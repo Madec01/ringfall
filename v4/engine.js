@@ -836,8 +836,8 @@ export function maneuver(s, op) {
   return null
 }
 const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
-function reposition(
-  {
+function reposition(state, notes, events) {
+  const {
     units,
     encounter,
     ids,
@@ -848,10 +848,7 @@ function reposition(
     ascent,
     instinct,
     scorched,
-  },
-  notes,
-  events,
-) {
+  } = state
   const [hero, a, b] = units
   // L’ordre fixe réserve chaque destination immédiatement, y compris si
   // un ennemi a été tué. En cas d’égalité on préfère le sens horaire.
@@ -893,7 +890,11 @@ function reposition(
     move(u, step)
     return !!step
   }
-  if (units[3]?.hp && !seek(3)) follow(units[3], hero)
+  if (units[3]?.hp) {
+    const decision = state.tactics === true ? pursuit(state, 3) : null
+    if (decision != null) move(units[3], decision)
+    else if (!seek(3)) follow(units[3], hero)
+  }
   if (trip === 'nereus' || trip === 'morne' || trip === 'ymir') {
     if (trip === 'ymir' && !enraged) return
     if (trip === 'morne') {
@@ -926,6 +927,13 @@ function reposition(
   if (instinct && encounter !== 3) {
     for (const [i, u] of units.entries()) {
       if (!i || i === 3 || !u.hp) continue
+      if (state.tactics === true) {
+        const decision = pursuit(state, i)
+        if (decision != null) {
+          move(u, decision)
+          continue
+        }
+      }
       if (u.name === 'Assassin' && trip !== 'kiln' && !ascent) follow(u, hero)
       else if (u.name === 'Archer') {
         if (!ascent || !seek(i)) follow(u, hero, true)
@@ -1004,6 +1012,7 @@ function reposition(
   }
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
+import { pursuit, clockStep, schemes, ward } from './strategy.js'
 import { powerMove, empower, endValor } from './valor.js'
 import { boardEnd, boardAction, forecast, shiftInner } from './boards.js'
 import {
@@ -1039,6 +1048,7 @@ export function resolve(s, targetIndex = 1) {
     next.echo = spell?.id ?? null
     next.rot = null
     next.scorched = false
+    if (s.tactics === true) delete next.scorchedAt
     for (const u of units) {
       delete u.copied
       delete u.stunned
@@ -1145,8 +1155,12 @@ export function resolve(s, targetIndex = 1) {
         ? actor === 0
           ? selected
           : 0
-        : guard && user.name === 'Gardien' && units[2]?.hp
-          ? 2
+        : guard && user.name === 'Gardien'
+          ? s.tactics === true
+            ? ward(units, actor)
+            : units[2]?.hp
+              ? 2
+              : actor
           : actor
     function damage(i, budget) {
       const u = units[i]
@@ -1160,6 +1174,8 @@ export function resolve(s, targetIndex = 1) {
           u.shattered = family === 'Marteau' || reaction === 'purify'
         if (u.name === 'Vampire' && family === 'Feu') {
           next.scorched = true
+          if (s.tactics === true)
+            next.scorchedAt = (next.scorchedAt || 0) | (1 << i)
           parts.push('Vol bloqué')
         }
         if (u.armor) {
@@ -1221,7 +1237,14 @@ export function resolve(s, targetIndex = 1) {
       }
       if (!actor) perks?.recover(target, loss, heal, parts)
       if (!actor && s.charm === 'fang' && loss && user.hp) heal(2)
-      if (s.instinct && user.name === 'Vampire' && !next.scorched && user.hp) {
+      if (
+        s.instinct &&
+        user.name === 'Vampire' &&
+        (s.tactics === true
+          ? !(next.scorchedAt & (1 << actor))
+          : !next.scorched) &&
+        user.hp
+      ) {
         drained = Math.min(loss, 3, user.max - user.hp)
         if (drained) {
           parts.push('Vol de vie')
@@ -1392,11 +1415,6 @@ export function resolve(s, targetIndex = 1) {
       (s.trip ? 'Événement reporté au tour ' : 'Rotation reportée au tour ') +
         upcoming.turn,
     )
-  // Équivalence circulaire des contributions de cartes et de la fracture.
-  if (anchored && steps) {
-    steps = 0
-    notes.push('Rotation annulée')
-  }
   // Une dalle est disponible dès qu’elle a passé une résolution sans occupant.
   next.spent = events.filter((e) => !e.blast).map((e) => e.card)
   perks?.recharge(upcoming, notes)
@@ -1411,6 +1429,12 @@ export function resolve(s, targetIndex = 1) {
     next.upcoming = eventFor(next, next.upcoming.turn)
     notes.push((s.title || 'Janus') + ' · Phase II')
   }
+  // Cartes, fracture et Horloger partagent une rotation, annulable par ancrage.
+  if (s.tactics === true) steps += clockStep(next, events, steps)
+  if (anchored && steps) {
+    steps = 0
+    notes.push('Rotation annulée')
+  }
   if (s.core) steps = runeRotation(s, next, steps, notes)
   steps = steps % 8
   if (steps > 4) steps -= 8
@@ -1419,10 +1443,22 @@ export function resolve(s, targetIndex = 1) {
     next = rotate(next, steps)
     notes.push('Roue ' + sign(steps))
   }
+  if (s.tactics === true) {
+    const clock = events.find((e) => e.clock)
+    if (clock) {
+      if (!steps) clock.clock = 0
+      notes.push(
+        clock.clock
+          ? 'Horloger · ' + sign(clock.clock)
+          : 'Horloger · rotation neutralisée',
+      )
+    }
+  }
   reposition(next, notes, events)
-  if (s.instinct && s.turn % 2 === 0) corrupt(next, notes)
+  if (s.instinct && s.tactics !== true && s.turn % 2 === 0) corrupt(next, notes)
   if (s.core) runeEnd(s, next, notes)
   boardEnd(s, next, upcoming, notes)
+  if (s.tactics === true) schemes(s, next, events, notes, upcoming)
   if (upcoming.rule && s.turn === upcoming.turn)
     next.upcoming = forecast(next, s.turn + s.period)
   next.turn++
