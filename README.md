@@ -2,6 +2,10 @@
 
 MaDeC Games · 1.0.0 · Un combat tactique en français, en WebGL 2.
 
+[Télécharger le jeu autonome](https://github.com/Madec01/ringfall/releases/download/v1.0.0/Ringfall.html) · [Paquet PWA](https://github.com/Madec01/ringfall/releases/download/v1.0.0/ringfall-pwa.zip)
+
+<img src="screenshots/360.png" alt="Début du premier combat" width="270"> <img src="screenshots/combo.png" alt="Marteau de zone et squelette neutralisé" width="270">
+
 ## Premier combat
 
 Le chevalier agit en premier, puis le squelette et le gobelin. Le losange sous une intention désigne votre cible. Touchez l’autre ennemi pour changer de cible. Une flèche vers un numéro indique qui reçoit le bouclier. La portion assombrie de la barre rouge annonce les PV qui seront perdus. Maintenez une intention pour lire les calculs.
