@@ -825,7 +825,11 @@ export function maneuver(s, op) {
   return null
 }
 const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
-function reposition({ units, encounter, ids, spent, trip }, notes, events) {
+function reposition(
+  { units, encounter, ids, spent, trip, title, enraged },
+  notes,
+  events,
+) {
   const [hero, a, b] = units
   // L’ordre fixe réserve chaque destination immédiatement, y compris si
   // un ennemi a été tué. En cas d’égalité on préfère le sens horaire.
@@ -855,13 +859,28 @@ function reposition({ units, encounter, ids, spent, trip }, notes, events) {
     )
   function seek(i) {
     const u = units[i]
-    if (!u.hp || !skipped(i)) return false
+    if (!u.hp || (!skipped(i) && trip !== 'blades' && trip !== 'kiln'))
+      return false
     const step = [1, -1].find((d) => {
       const slot = (u.slot + d) & 7
       return free(units, slot) && ready(slot)
     })
     move(u, step)
     return !!step
+  }
+  if (
+    (trip === 'twins' || trip === 'hounds' || (trip === 'nox' && enraged)) &&
+    a.hp &&
+    b.hp
+  ) {
+    ;[a.slot, b.slot] = [b.slot, a.slot]
+    notes.push(a.name + ' ⇄ ' + b.name)
+    return
+  }
+  if (trip === 'moon') {
+    for (const u of [b, a])
+      if (u.hp && free(units, (u.slot + 1) & 7)) move(u, 1)
+    return
   }
   if (encounter === 1) {
     if (!seek(1)) follow(a, hero)
@@ -876,6 +895,14 @@ function reposition({ units, encounter, ids, spent, trip }, notes, events) {
     if (!seek(2)) follow(b, hero, true)
   }
   if (encounter === 3) {
+    if (trip === 'nox') {
+      const d = [1, -1].find((step) =>
+        [a, b].every((u) => free(units, (u.slot + step) & 7)),
+      )
+      move(a, d)
+      move(b, d)
+      return
+    }
     const right = (b.slot + 1) & 7,
       left = (a.slot - 1) & 7
     const fresh = skipped(1) || skipped(2)
@@ -886,14 +913,27 @@ function reposition({ units, encounter, ids, spent, trip }, notes, events) {
         : free(units, left) && ready(left)
           ? -1
           : 0)
+    if (trip === 'vulcan' && enraged) {
+      if (free(units, right) && ready(right)) {
+        move(a, 1)
+        move(b, 1)
+        return
+      }
+      if (free(units, left) && ready(left)) {
+        move(a, -1)
+        move(b, -1)
+        return
+      }
+    }
     if (!attack && a.hp * 2 > a.max) return
     const step = attack || (free(units, right) ? 1 : -1)
     a.slot = (a.slot + step) & 7
     b.slot = (b.slot + step) & 7
-    notes.push(step === 1 ? 'Janus ↻' : 'Janus ↺')
+    notes.push((title || 'Janus') + (step === 1 ? ' ↻' : ' ↺'))
   }
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
+import { triggers } from './passives.js'
 export function resolve(s, targetIndex = 1) {
   const events = [],
     notes = []
@@ -904,6 +944,7 @@ export function resolve(s, targetIndex = 1) {
     hero = units[0],
     upcoming = { ...s.upcoming }
   let next = { ...s, units, upcoming, points: 2, rune: null }
+  const perks = s.passives?.length ? triggers(s, next) : null
   const selected =
     targetIndex > 0 && units[targetIndex]?.hp
       ? targetIndex
@@ -917,19 +958,24 @@ export function resolve(s, targetIndex = 1) {
       }
     if (!user.hp) continue
     const card = s.ids[user.slot],
-      c = effective(s, card),
       parts = []
     if (spent(s, card)) {
+      parts.push('Dalle éteinte')
+      if (!actor) perks?.rest(parts)
       events.push({
         actor,
         target: actor,
         card,
         paused: true,
-        label: 'Dalle éteinte',
+        label: parts.join(' · '),
         units: copy(units),
       })
       continue
     }
+    const original = effective(s, card)
+    const c = perks
+      ? perks.modify(original, actor, selected, card, parts)
+      : original
     const guard = c.guard || (c.kind === 'guard' ? c.value : 0)
     const target =
       c.kind === 'attack'
@@ -975,6 +1021,7 @@ export function resolve(s, targetIndex = 1) {
     }
     if (c.kind === 'attack') {
       const loss = damage(target, c.value)
+      if (!actor) perks?.recover(target, loss, heal, parts)
       if (!actor && s.charm === 'fang' && loss && user.hp) heal(2)
       if (c.drain && user.hp) {
         parts.push(user.name)
@@ -988,6 +1035,7 @@ export function resolve(s, targetIndex = 1) {
           }
         })
     }
+    if (c.restore) heal(c.restore)
     if (c.kind === 'heal') heal(c.value)
     if ((guard || c.selfGuard) && user.hp) {
       const protectedUnit = c.selfGuard ? user : units[target]
@@ -1076,7 +1124,9 @@ export function resolve(s, targetIndex = 1) {
           : 'Égalité'
   if (next.result) return { next, events, steps: 0, notes }
   const phase =
-    s.trip === 'janus' && !s.enraged && units[1].hp * 2 <= units[1].max
+    (s.boss || s.trip === 'janus') &&
+    !s.enraged &&
+    units[1].hp * 2 <= units[1].max
   if (phase) next.enraged = true
   if (upcoming.turn === s.turn) {
     if (upcoming.pair) {
@@ -1092,10 +1142,13 @@ export function resolve(s, targetIndex = 1) {
       notes.push(cards[next.rune].name + (s.trip === 'coals' ? ' +4' : ' +3'))
     }
     next.upcoming = s.trip
-      ? eventFor(next, s.turn + 2)
+      ? eventFor(next, s.turn + (next.enraged ? 1 : 2))
       : nextEvent(s, s.turn + encounters[s.encounter].period)
   } else if (upcoming.turn !== s.upcoming.turn)
-    notes.push('Rotation reportée au tour ' + upcoming.turn)
+    notes.push(
+      (s.trip ? 'Événement reporté au tour ' : 'Rotation reportée au tour ') +
+        upcoming.turn,
+    )
   // Équivalence circulaire des contributions de cartes et de la fracture.
   if (anchored && steps) {
     steps = 0
@@ -1103,6 +1156,7 @@ export function resolve(s, targetIndex = 1) {
   }
   // Une dalle est disponible dès qu’elle a passé une résolution sans occupant.
   next.spent = events.filter((e) => !e.blast).map((e) => e.card)
+  perks?.recharge(upcoming, notes)
   if (
     upcoming.turn === s.turn &&
     upcoming.ice != null &&
@@ -1111,7 +1165,7 @@ export function resolve(s, targetIndex = 1) {
     next.spent.push(upcoming.ice)
   if (phase) {
     next.upcoming = eventFor(next, next.upcoming.turn)
-    notes.push('Janus · Phase II')
+    notes.push((s.title || 'Janus') + ' · Phase II')
   }
   steps = steps % 8
   if (steps > 4) steps -= 8
@@ -1131,6 +1185,28 @@ export function eventFor(s, turn) {
   const attacks = s.ids.filter((id) => cards[id].kind === 'attack')
   const mark = attacks[x % attacks.length]
   switch (s.trip) {
+    case 'bridge':
+      return { ...e, steps: 2 }
+    case 'moon':
+      return { ...e, steps: -2 }
+    case 'blades':
+      return { ...e, steps: x & 1 ? 3 : -3 }
+    case 'hounds':
+      return { ...e, engrave: mark }
+    case 'flood':
+      return { ...e, pair: [s.ids[4], s.ids[7]] }
+    case 'harbour':
+      return { ...e, ice: s.ids[s.units[1].slot] }
+    case 'vulcan':
+    case 'kiln': {
+      if (s.enraged) return { ...e, steps: x & 1 ? 3 : -3 }
+      const slot = s.units[0].slot
+      return { ...e, blast: [slot, (slot + 4) % 8] }
+    }
+    case 'nox':
+    case 'twins':
+      if (s.enraged) return { ...e, ice: mark }
+      return { ...e, pair: [s.ids[x % 4], s.ids[(x % 4) + 4]] }
     case 'gate':
       return { ...e, steps: (x & 1 ? 1 : -1) * (1 + ((x >>> 6) % 2)) }
     case 'frost':

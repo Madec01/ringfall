@@ -9,6 +9,7 @@ import { arena, seats, invocation } from './arena.js'
 const span = 12.46,
   tilt = 15 / Math.hypot(15, 10),
   step = Math.PI / 4
+const paired = (name) => /^(Janus|Nox|Vulcain)/.test(name)
 const weapons = {
   attack: 'Épée',
   guard: 'Bouclier',
@@ -178,52 +179,30 @@ export function stage(canvas, opts = {}) {
           world.remove(piece.m)
           disposeFigure(piece.m)
         }
-        const janus = u.name.startsWith('Janus')
-        const boss = u.name === 'Gardien' || janus
-        const realm = janus
-          ? i === 1
-            ? 5
-            : 3
-          : boss
+        const twin = paired(u.name)
+        const boss = u.name === 'Gardien' || twin
+        const realm = u.name.startsWith('Nox')
+          ? 4
+          : u.name.startsWith('Vulcain')
             ? 1
-            : u.name === 'Archer'
-              ? 4
-              : u.name === 'Assassin'
-                ? 2
-                : 0
+            : twin
+              ? i === 1
+                ? 5
+                : 3
+              : boss
+                ? 1
+                : u.name === 'Archer'
+                  ? 4
+                  : u.name === 'Assassin'
+                    ? 2
+                    : 0
         piece.m = figure(
-          janus ? 1 : i,
+          twin ? 1 : i,
           i ? look : { plinth: 2, cape: 2, ...look },
           realm,
           boss,
+          u.name,
         )
-        if (u.name === 'Archer') {
-          // A gilded recurve bow follows the weapon hand's skeletal pivot.
-          const hand = piece.m.children[0].skeleton.bones[3]
-          const curve = new T.CatmullRomCurve3(
-            [
-              [-0.34, -1.05, 0.42],
-              [-0.56, -0.92, 0.52],
-              [-0.27, -0.32, 0.52],
-              [-0.63, 0.24, 0.53],
-              [-0.47, 0.56, 0.45],
-            ].map((v) => new T.Vector3(...v)),
-          )
-          const bow = new T.Mesh(
-            new T.TubeGeometry(curve, 22, 0.046, 6),
-            new T.MeshStandardMaterial({ color: 0xffbd6a, metalness: 0.42 }),
-          )
-          const cord = new T.Mesh(
-            new T.TubeGeometry(
-              new T.LineCurve3(curve.getPoint(0), curve.getPoint(1)),
-              1,
-              0.012,
-              4,
-            ),
-            new T.MeshBasicMaterial({ color: 0xeee7ff }),
-          )
-          hand.add(bow, cord)
-        }
         world.add(piece.m)
         piece.key = key
         piece.slot = null
@@ -249,7 +228,13 @@ export function stage(canvas, opts = {}) {
       actor,
       target,
       action:
-        kind === 'skip' ? 'Vide' : card?.shatter ? 'Marteau' : weapons[kind],
+        kind === 'skip'
+          ? 'Vide'
+          : kind === 'attack' && units[actor].name === 'Archer'
+            ? 'Arc'
+            : card?.shatter
+              ? 'Marteau'
+              : weapons[kind],
       element: /feu|braise|flamme|fournaise/i.test(card?.name)
         ? 'Feu'
         : card?.shatter
@@ -329,7 +314,9 @@ export function stage(canvas, opts = {}) {
         (slot === 0
           ? i && units[i].name === 'Squelette'
             ? 0.98
-            : 0.84
+            : paired(units[i].name)
+              ? 0.77
+              : 0.83
           : slot === 2 || slot === 6
             ? 0.94
             : slot === 1 || slot === 7
@@ -358,7 +345,8 @@ export function stage(canvas, opts = {}) {
       }
       if (!m.visible) return
       const weapon = playing?.actor === i && p < 1 ? playing.action : ''
-      const attack = weapon === 'Épée' || weapon === 'Marteau'
+      const attack =
+        weapon === 'Épée' || weapon === 'Marteau' || weapon === 'Arc'
       const wind = attack ? impulse(0, 0.2, 0.37, p) : 0
       const strike = attack ? impulse(0.18, 0.42, 0.9, p) : 0
       const damage =
@@ -369,11 +357,17 @@ export function stage(canvas, opts = {}) {
           : 0
       const heal = weapon === 'Soin' ? impulse(0.06, 0.4, 0.92, p) : 0
       const [tx, tz] = spots[playing?.target] || spots[i]
-      const jump = attack ? impulse(0.15, 0.31, 0.52, p) * 0.58 : 0
+      const jump =
+        attack && weapon !== 'Arc' ? impulse(0.15, 0.31, 0.52, p) * 0.58 : 0
       const leap =
-        strike *
-          Math.max(0.18, 1 - 2.17 / Math.max(0.1, Math.hypot(tx - x, tz - z))) -
-        wind * 0.026
+        weapon === 'Arc'
+          ? 0
+          : strike *
+              Math.max(
+                0.18,
+                1 - 2.17 / Math.max(0.1, Math.hypot(tx - x, tz - z)),
+              ) -
+            wind * 0.026
       const bx = x + (tx - x) * leap + 0.02 * damage * x
       const bz =
         z + (tz - z) * leap + (i ? -1 : 1) * (0.18 * damage + 0.38 * arrival)
@@ -382,18 +376,26 @@ export function stage(canvas, opts = {}) {
         heal * 0.25 +
         jump +
         (jumpSeats ? 2.45 : 0.66) * hop +
-        strike * 0.61
+        strike * (weapon === 'Arc' ? 0 : 0.61)
       shadow.position.set(bx, -0.03 + strike * 0.42, bz)
       shadow.scale.setScalar(scale)
       shadow.material.opacity = 0.8 - 0.3 * rise
       m.position.set(bx, -0.032 + rise, bz)
-      m.scale.set(scale, scale * (1 + 0.012 * Math.sin(2.64 * t + i)), scale)
+      const stature =
+        scale * (slot === 0 ? 1 : slot === 2 || slot === 6 ? 1.02 : 1.07)
+      m.scale.set(
+        stature,
+        stature * (1 + 0.012 * Math.sin(2.64 * t + i)),
+        stature,
+      )
       const side = i === 1 ? -1 : 1
       const sideSeat = slot === 2 || slot === 6
       const base = sideSeat
-        ? i === 1 || units[i].name.startsWith('Janus')
-          ? 0.97
-          : -0.97
+        ? i === 1 || paired(units[i].name)
+          ? slot === 2
+            ? 1.1
+            : -1.17
+          : -1.11
         : -x * 0.167 + (i ? 0 : -0.21)
       m.rotation.set(
         (i ? 1 : -1) * (0.18 * strike - 0.1 * wind - 0.26 * damage),

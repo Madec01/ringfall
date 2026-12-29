@@ -22,7 +22,10 @@ const normalized = (s) =>
     .replaceAll('œ', 'oe')
 const keywords = cards.map((c) => normalized(c.name + ' ' + c.desc))
 
-export function builder(root, { sets, index, onSave, onBack }) {
+export function builder(
+  root,
+  { sets, index, onSave, onBack, owned = cards.map((c) => c.id) },
+) {
   sets = structuredClone(sets)
   const initial = JSON.stringify(sets)
   const history = []
@@ -45,6 +48,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
     root
       .querySelectorAll('[' + attr + ']')
       .forEach((el) => fn(el, Number(el.getAttribute(attr))))
+  let acquired = false
   const ids = () => sets[index].ids
   const at = (i) => ids()[(i - rotation + 8) % 8]
   const close = () => {
@@ -196,7 +200,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
           .join('')}
         <button id="bTest"><span>${preview ? '◇' : '◈'}</span>${preview ? 'Modifier' : 'Essayer'}</button>
       </div>
-      <div class="bNotes" aria-live="polite">${preview ? budget + ' / 2 manœuvres disponibles · essai libre' : swap ? 'Touchez la carte avec laquelle échanger.' : 'Glissez une carte sur une autre pour les échanger.'}</div>
+      <div class="bNotes" aria-live="polite">${preview ? budget + ' / 2 manœuvres disponibles · essai libre' : swap ? 'Touchez la carte avec laquelle échanger.' : ids().every((id) => owned.includes(id)) ? 'Roue disponible en expédition · glissez pour échanger' : 'Combat libre · il manque ' + ids().filter((id) => !owned.includes(id)).length + ' carte(s) pour le voyage'}</div>
       ${
         preview
           ? `
@@ -229,7 +233,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
          })
          .join('')}</select></div>
        <div class="bFilters"><input type="search" id="bSearch" value="${esc(query)}" placeholder="Nom ou effet…" aria-label="Chercher par nom ou effet"><select aria-label="Rareté" id="bRarity"><option value="">Toute rareté</option>${ranks.map((name, i) => `<option value="${i}" ${String(i) === rarity ? 'selected' : ''}>${name}</option>`).join('')}</select></div>
-       <div class="bLibrary"></div>`
+       <label class="acquired"><input id="ownedOnly" type="checkbox" ${acquired ? 'checked' : ''}> Mes cartes d’expédition</label><div class="bLibrary"></div>`
       }
        <div class="bInfo" role="status"></div>
     </div>`
@@ -244,6 +248,10 @@ export function builder(root, { sets, index, onSave, onBack }) {
       el.onclick = () => detail(id)
     })
     if (!preview) {
+      $('#ownedOnly').onchange = (e) => {
+        acquired = e.target.checked
+        library()
+      }
       $('#bSearch').oninput = (e) => {
         query = e.target.value
         library()
@@ -258,6 +266,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
       const term = normalized(query.trim())
       const matches = cards.filter(
         (c) =>
+          (!acquired || owned.includes(c.id)) &&
           !ids().includes(c.id) &&
           (!family || c.kind === family) &&
           (!rarity || String(c.rarity) === rarity) &&
@@ -267,7 +276,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
         matches
           .map(
             (c) =>
-              `<button class="rank${c.rarity}" data-choice="${c.id}">${art(c.id)}<b>${c.name}</b>${sign(c.id)}<small>${ranks[c.rarity]}</small></button>`,
+              `<button class="rank${c.rarity}" data-choice="${c.id}">${art(c.id)}<b>${c.name}</b>${sign(c.id)}<small>${owned.includes(c.id) ? '✓ ' : ''}${ranks[c.rarity]}</small></button>`,
           )
           .join('') ||
         '<button id="bReset">Aucune carte disponible · Effacer les filtres</button>'

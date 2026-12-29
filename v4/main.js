@@ -1,3 +1,5 @@
+import { profile, award, collection } from './profile.js'
+import { relics } from './cartography.js'
 import { camp, landscape } from './camp.js'
 import { sites, conclude, score } from './expedition.js'
 let travelling = false
@@ -93,7 +95,7 @@ function notice(msg) {
 }
 function screen(id) {
   $('#overlay').close()
-  for (const name of ['menu', 'builder', 'fight', 'road'])
+  for (const name of ['menu', 'builder', 'fight', 'road', 'collection'])
     $('#' + name).hidden = name !== id
   if (id !== 'fight') sound.score(null)
 }
@@ -102,6 +104,13 @@ function menu() {
   travelling = false
   sound.realm(0)
   screen('menu')
+  const p = profile(data)
+  $('#vault').innerHTML =
+    'Collection <small>' +
+    (p.packs
+      ? p.packs + ' coffre' + (p.packs > 1 ? 's' : '')
+      : 'Niv. ' + p.level) +
+    '</small>'
   const t = data.trip
   $('#journey').innerHTML =
     '<small>Les cinq sceaux · 5 combats</small>' +
@@ -149,7 +158,8 @@ function travel() {
     data.trip = conclude(t)
     if (data.trip.phase === 'won') {
       data.travelBest = Math.max(data.travelBest || 0, score(data.trip))
-      if (!data.solar) data.opts.look = { armor: 3, dye: 1, shield: 2 }
+      if (!data.solar && !data.opts.look)
+        data.opts.look = { armor: 3, dye: 1, shield: 2 }
       data.solar = true
     }
     save()
@@ -169,6 +179,10 @@ function travel() {
   )
 }
 btn('#journey', travel)
+btn('#vault', () => {
+  screen('collection')
+  collection(data, save, sound, menu)
+})
 btn('#earlier', () => select(data.encounter - 1))
 btn('#later', () => select(data.encounter + 1))
 btn('#choose', () => select(data.encounter + 1))
@@ -176,6 +190,7 @@ btn('#edit', () => {
   screen('builder')
   builder($('#builder'), {
     sets: data.sets,
+    owned: data.profile.owned,
     index: data.index,
     onBack: menu,
     onSave(sets, index) {
@@ -358,7 +373,7 @@ function enter() {
   sound.realm(s.realm || 0)
 
   metrics.reset()
-  if (!view) view = stage($('canvas'), opts)
+  if (!view) view = stage($('#stage canvas'), opts)
   view.resize()
   future = false
   mode = ''
@@ -403,6 +418,7 @@ function guide() {
   modal(
     travelling ? sites[base.trip].name : 'La Crypte',
     `<p>${travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Après une action non offensive, les ennemis cherchent une attaque voisine.' : encounters[base.encounter].desc}</p>
+    ${relics(base.passives)}
     ${base.charm ? '<p>' + (base.charm === 'fang' ? 'Croc de verre · +2 PV par attaque qui blesse la cible principale.' : 'Ressort royal · 3 PM au premier tour.') + '</p>' : ''}
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
@@ -500,7 +516,9 @@ function showStats(s, next, snapshot, events = []) {
     const to = next.units[1].hp
     $('#rivals').insertAdjacentHTML(
       'afterbegin',
-      '<strong class="shared">Janus ' +
+      '<strong class="shared">' +
+        (s.title || 'Janus') +
+        ' ' +
         (s.trip ? (s.enraged ? 'II' : 'I') : '') +
         ' · ' +
         hp +
@@ -561,15 +579,23 @@ function instructions(s, next, notes) {
             ? cards[e.engrave].name + (s.trip === 'coals' ? ' +4' : ' +3')
             : 'Roue ' + arrow(e.steps)
     line = 'Fin T' + e.turn + ' · ' + action
-    if (e.turn === s.turn && next.upcoming.turn === e.turn + 1)
-      line = 'Report au tour ' + next.upcoming.turn
-    if (e.turn === s.turn && e.steps)
+    const delayed = notes.some((n) => n.startsWith('Événement reporté'))
+    if (delayed) line = 'Report au tour ' + next.upcoming.turn
+    if (!delayed && e.turn === s.turn && e.steps)
       line = notes.find((n) => n.startsWith('Roue ')) || 'Roue immobile'
     const rotation = notes.find((n) => n.startsWith('Roue '))
     if (rotation && !(e.turn === s.turn && e.steps))
       line = rotation + ' · ' + line
     if (!s.enraged && next.enraged)
-      line = 'Phase II · Explosion T' + next.upcoming.turn
+      line =
+        'Phase II · ' +
+        (next.upcoming.ice != null
+          ? 'Gel'
+          : next.upcoming.blast
+            ? 'Explosion'
+            : 'Rotation') +
+        ' T' +
+        next.upcoming.turn
   }
   if (next.result) line = next.result + ' prévue'
   if (s.result) line = s.result
@@ -802,7 +828,7 @@ function commitGhost() {
   sound.play('move')
   paint()
 }
-const cv = $('canvas')
+const cv = $('#stage canvas')
 function angle(e) {
   const b = cv.getBoundingClientRect()
   return Math.atan2(
@@ -900,6 +926,29 @@ async function play() {
       r.record = true
     }
   }
+  if (next.result && !r.reward) {
+    r.reward = award(data, {
+      mode: travelling ? 'trip' : challenge ? 'daily' : 'free',
+      site: s.trip || String(s.encounter),
+      elite: sites[s.trip]?.elite,
+      won: next.result === 'Victoire',
+      step: travelling ? data.trip.trail.length + 1 : 1,
+      turns: s.turn,
+      hp: next.units[0].hp,
+      seed: s.seed,
+    })
+  }
+  if (
+    travelling &&
+    data.trip.oath &&
+    s.boss &&
+    next.result === 'Victoire' &&
+    !r.oathPaid
+  ) {
+    r.oathPaid = true
+    data.profile.amber += 20
+    r.reward += ' · Serment +20 ambre'
+  }
   r.base = next
   r.target = next.units[r.target]?.hp
     ? r.target
@@ -962,8 +1011,8 @@ async function play() {
       const e = s.upcoming
       const phase = next.enraged && !s.enraged
       const name = phase
-        ? 'Phase II · Janus s’éveille'
-        : next.upcoming.turn === s.turn + 1
+        ? 'Phase II · ' + (s.title || 'Janus') + ' s’éveille'
+        : notes.some((n) => n.startsWith('Événement reporté'))
           ? 'Événement reporté'
           : e.pair
             ? 'Inversion des dalles'
@@ -1004,11 +1053,11 @@ function result() {
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
   if (travelling) {
     const won = s.result === 'Victoire',
-      last = s.trip === 'janus'
+      last = s.encounter === 3
     const step = data.trip.trail.length + 1
     modal(
       won ? 'Sceau ' + step + ' sur 5' : 'Expédition perdue',
-      `<p>${sites[s.trip].name} · ${s.turn} tours · ${s.units[0].hp} PV</p><p>${won ? (last ? 'Les portes du trésor sont ouvertes.' : '◆ +' + (sites[s.trip].elite ? 4 : 2) + ' braises · Vos reliques se rechargent.') : s.units[0].hp ? 'Objectif non atteint dans le délai.' : 'Votre chevalier est tombé.'}</p><button class="primary" id="advance">${won ? (last ? 'Ouvrir le coffre' : 'Choisir la prochaine halte') : 'Voir le bilan'}</button>`,
+      `<p>${sites[s.trip].name} · ${s.turn} tours · ${s.units[0].hp} PV</p><p>${won ? (last ? 'Les portes du trésor sont ouvertes.' : '◆ +' + (sites[s.trip].elite ? 4 : 2) + ' braises · Vos reliques se rechargent.') : s.units[0].hp ? 'Objectif non atteint dans le délai.' : 'Votre chevalier est tombé.'}</p><p>${currentRun().reward || ''}</p><button class="primary" id="advance">${won ? (last ? 'Ouvrir le coffre' : 'Choisir la prochaine halte') : 'Voir le bilan'}</button>`,
     )
     btn('#advance', travel)
     return
@@ -1020,7 +1069,7 @@ function result() {
         : 'Défi manqué'
       : s.result,
     (currentRun().record ? '<p>Nouveau record du jour !</p>' : '') +
-      `<p>${encounters[s.encounter].name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
+      `<p>${currentRun().reward || ''}</p><p>${encounters[s.encounter].name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
   )
   btn('#restart', () => begin(true))
   if (challenge) $('#another').textContent = 'Menu'
@@ -1038,5 +1087,7 @@ function result() {
   )
 }
 btn('#installHome', () => install(modal))
+profile(data)
+save()
 startUpdates()
 menu()

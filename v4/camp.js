@@ -1,3 +1,5 @@
+import { atlas, treasure, relics } from './cartography.js'
+import { claim, nextSeed } from './roads.js'
 import { cards, wheels, wheelNames } from './engine.js'
 import { art, sign, modal, detail } from './cards.js'
 import { jewel } from './tactics.js'
@@ -9,7 +11,7 @@ import {
   service,
   offers,
   embark,
-  startTrip,
+  voyage,
   score,
   charms,
 } from './expedition.js'
@@ -33,7 +35,7 @@ const descriptions = {
     'Choisissez une offre puis la dalle à remplacer. Les cartes forgées sont conservées.',
   fang: 'Volez 2 PV après chaque attaque qui blesse la cible principale.',
   spring: 'Commencez chaque combat avec 3 points de manœuvre au lieu de 2.',
-  pact: 'Sacrifiez 5 PV pour 3 braises et la troisième relique jusqu’à Janus inclus.',
+  pact: 'Sacrifiez 5 PV pour 3 braises et la troisième relique jusqu’au boss inclus.',
 }
 export const landscape = (z) =>
   '--cx:' + (z % 3) * 50 + '%;--cy:' + (z > 2 ? 100 : 0) + '%'
@@ -60,15 +62,23 @@ function stamps(n) {
 export function camp(data, go, leave, save, sound) {
   const root = $('#road')
   root.classList.toggle('still', !!data.opts.reduced)
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  if (!data.trip && data.pendingSeed == null) {
+    data.pendingSeed = nextSeed(
+      crypto.getRandomValues(new Uint32Array(1))[0],
+      data.lastMap,
+    )
+    save()
+  }
+  const seed = data.pendingSeed
   const sets = [
     ...data.sets,
     ...wheels.map((ids, i) => ({ ids, name: wheelNames[i] })),
   ]
-  let index = data.index
-  let t = data.trip || startTrip(sets[index].ids, data.gear, seed)
+  const usable = (s) => s.ids.every((id) => data.profile.owned.includes(id))
+  let index = usable(sets[data.index]) ? data.index : 3
+  let t = data.trip || voyage(sets[index].ids, data.gear, seed)
   let n = t.trail.length
-  let site = forks[n]?.[0],
+  let site = (t.map || forks)[n]?.[0],
     act = { kind: n ? '' : 'march' }
   function header() {
     return `<header><button id="leave" aria-label="Retour au menu">‹</button><b>Les cinq sceaux</b><button id="abandon">${data.trip ? 'Quitter' : 'Guide'}</button></header>`
@@ -94,24 +104,42 @@ export function camp(data, go, leave, save, sound) {
   }
   function render() {
     if (t.phase === 'lost' || t.phase === 'won') return end()
+    if (t.prize) {
+      root.innerHTML = header() + treasure(t)
+      headEvents()
+      list(
+        '[data-gift]',
+        (el) =>
+          (el.onclick = () => {
+            const next = claim(t, el.dataset.gift)
+            if (!next) return
+            t = data.trip = next
+            save()
+            sound.accent('align')
+            render()
+          }),
+      )
+      return
+    }
     const q = service(t, act)
     const block = sites[site]
     root.innerHTML =
       header() +
-      stamps(n) +
+      (t.map ? atlas(t, site) : stamps(n)) +
       `
  <div class="roadBody">
  <div class="roadStats"><span>♥ ${(q || t).hp} / ${(q || t).max} PV</span><span>◆ ${(q || t).embers} braises</span>${t.trail.length ? `<small>+${t.trail.at(-1).gain} gagnées</small>` : ''}</div>
- <div class="routes">${forks[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : k === 'janus' ? 'Boss final' : 'Combat ' + (n + 1) + ' / 5'}</small><b>${sites[k].name}</b></button>`).join('')}</div>
+ <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? 'Boss final' : 'Combat ' + (n + 1) + ' / 5'}</small><b>${sites[k].name}</b></button>`).join('')}</div>
  <h3>${block.goal} · ${block.limit} tours</h3><p>${block.rule}</p>
  ${
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>
  <div class="pack">${strip(t)}</div>
+ <label class="oath"><input type="checkbox" id="oath" ${t.oath ? 'checked' : ''}><span>Serment des cendres<small>20 PV au départ · +20 ambre si vous battez le boss</small></span></label>
  <div class="travelGear">${t.gear.map((k) => '<div>' + jewel(k) + '</div>').join('')}</div>
- <p>Gardez vos PV entre les combats. Dépensez vos braises à la forge. Votre roue d’origine reste intacte.</p>`
+ <p>Les cartes de votre collection sont disponibles en expédition. Touchez un lieu de la carte pour étudier le parcours.</p>`
      : `<h3>Choisissez une halte</h3>
- ${n === 4 ? '<p>Après cette halte, chaque braise restante soigne 1 PV avant Janus, dans la limite de vos PV max.</p>' : ''}
+ ${n === 4 ? '<p>Après cette halte, chaque braise restante soigne 1 PV avant le boss, dans la limite de vos PV max.</p>' : ''}
  <div class="services">${paths(t)
    .map(
      (k) =>
@@ -121,20 +149,54 @@ export function camp(data, go, leave, save, sound) {
  <p id="choice">${q ? summary() : 'Une seule halte avant le combat. Validez en partant.'}</p>
  <div class="pack">${strip(q || t)}</div>`
  }
+ ${t.passives?.length ? '<details><summary>Reliques du voyage · ' + t.passives.length + '</summary>' + relics(t.passives) + '</details>' : ''}
  ${(q || t).charm ? `<p>Relique passive · ${charms[(q || t).charm]}</p>` : ''}
  </div>
  <div class="roadFoot"><button class="primary" id="depart" ${q ? '' : 'disabled'}>${n ? 'Partir' : 'Commencer'} · ${numerals[n]} / V</button></div>`
     headEvents()
+    list(
+      '[data-stop]',
+      (el) =>
+        (el.onclick = () => {
+          const k = el.dataset.stop
+          if (t.map[n].includes(k)) {
+            site = k
+            render()
+            return
+          }
+          const a = sites[k]
+          modal(
+            a.name,
+            '<p>' +
+              a.goal +
+              ' · ' +
+              a.limit +
+              ' tours</p><p>' +
+              a.rule +
+              '</p>',
+          )
+        }),
+    )
     if (!n) {
+      $('#oath').onchange = (e) => {
+        t = voyage(t.ids, t.gear, t.seed, e.target.checked)
+        render()
+      }
       sets.forEach((s, i) =>
         $('#travelSet').add(
           new Option((i < 3 ? 'Roue ' + (i + 1) + ' · ' : '') + s.name, i),
         ),
       )
+      sets.forEach((s, i) => {
+        if (usable(s)) return
+        const opt = $('#travelSet').options[i]
+        opt.disabled = true
+        opt.text += ' · cartes manquantes'
+      })
       $('#travelSet').value = index
       $('#travelSet').onchange = (e) => {
         index = +e.target.value
-        t = startTrip(sets[index].ids, data.gear, seed)
+        t = voyage(sets[index].ids, data.gear, seed, t.oath)
         render()
       }
     }
@@ -166,6 +228,10 @@ export function camp(data, go, leave, save, sound) {
     $('#depart').onclick = () => {
       const next = embark(t, site, act)
       if (!next) return
+      if (!n) {
+        data.lastMap = next.map
+        delete data.pendingSeed
+      }
       data.trip = next
       save()
       sound.accent(act.kind === 'forge' ? 'overload' : 'align')
@@ -246,9 +312,11 @@ export function camp(data, go, leave, save, sound) {
   }
   function end() {
     const won = t.phase === 'won'
-    root.innerHTML = `<div class="roadBody finish"><small>Les cinq sceaux</small><h2>${won ? 'Janus est tombé' : 'Voyage interrompu'}</h2>
+    root.innerHTML = `<div class="roadBody finish"><small>Les cinq sceaux</small><h2>${won ? sites[t.site].name + ' est tombé' + (t.site === 'nox' ? 'e' : '') : 'Voyage interrompu'}</h2>
  ${stamps(t.trail.filter((s) => s.won).length)}
  ${won ? `<div class="treasure"></div><h3>Armure du soleil</h3><p>Ornement débloqué · sans bonus de combat</p><button id="wear">${data.opts.look?.armor === 3 ? 'Reprendre l’armure d’acier' : 'Équiper l’armure'}</button>` : ''}
+ ${t.oath && won ? '<p>Serment tenu · +20 ambre</p>' : ''}
+ <p>Niveau ${data.profile.level} · ${data.profile.packs} Ringpack(s) en réserve</p>
  <p>${score(t)} points · ${t.trail.reduce((s, v) => s + v.turn, 0)} tours · ${t.hp} PV</p>
  ${t.trail.map((r) => `<div class="entry"><span>${r.won ? '◆' : '×'} ${sites[r.site].name}</span><span>${r.turn} tours · ${r.hp} PV</span></div>`).join('')}
  <p>${data.travelBest ? 'Record · ' + data.travelBest + ' points' : ''}</p>

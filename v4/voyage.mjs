@@ -30,14 +30,34 @@ try {
   const tap = (sel) => p.tap(sel)
   await p.goto(process.env.URL || 'http://localhost:3000/')
   await p.waitForFunction(() => navigator.serviceWorker.controller)
+  if (process.env.SEED) {
+    await p.evaluate((seed) => {
+      const key = 'ringfall4.spatial.1',
+        save = JSON.parse(localStorage.getItem(key))
+      save.pendingSeed = seed
+      localStorage.setItem(key, JSON.stringify(save))
+    }, Number(process.env.SEED))
+    await p.reload()
+  }
   await snap('menu')
   await tap('#journey')
+  if (process.env.OATH) await tap('#oath')
   await snap('map')
   await tap('#depart')
   const initial = await read()
   for (let n = 0; n < 5; n++) {
     let t = (await read()).trip
     if (n) {
+      if (t.prize) {
+        await snap('reward' + n)
+        await tap(
+          process.env.OMEN &&
+            (await p.locator('[data-gift=omen]:enabled').count())
+            ? '[data-gift=omen]'
+            : '[data-gift]:first-of-type',
+        )
+        t = (await read()).trip
+      }
       const [site, act] = itinerary(t, risk)
       await tap('[data-site="' + site + '"]')
       await snap('cross' + n)
@@ -125,6 +145,20 @@ try {
   await tap('#wear')
   await tap('#homeTrip')
   assert.equal((await read()).trip, null)
+  await tap('#vault')
+  await snap('vault')
+  await tap('#pOpen')
+  await p.waitForSelector('#pCollect')
+  await p.waitForTimeout(1000)
+  await snap('loot')
+  await tap('#pCollect')
+  await tap('[data-ptab="Tenues"]')
+  await snap('skins')
+  await tap('[data-ptab="Cartes"]')
+  await snap('cards')
+  await tap('#pBack')
+  assert.equal((await read()).profile.opened, 1)
+  assert.deepEqual(errors, [])
   console.log('Voyage terminé', end.travelBest)
 } finally {
   await browser.close()

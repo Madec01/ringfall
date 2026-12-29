@@ -1,6 +1,9 @@
+import { others, chart } from './roads.js'
+import { prepare } from './passives.js'
 import { cards, create, valid, eventFor } from './engine.js'
 
 export const sites = {
+  ...others,
   gate: {
     name: 'La herse',
     zone: 0,
@@ -67,7 +70,7 @@ export const sites = {
     life: [46, 46],
     limit: 11,
     goal: 'Terrassez Janus',
-    rule: 'Deux faces, une vie. Une attaque gagne +3 tous les deux tours. À mi-vie, Janus avance et la prochaine frappe vise trois sièges. Chaque croix frappe pour 7 PV, même à travers une garde. Janus peut aussi être touché.',
+    rule: 'Deux faces, une vie. Une attaque gagne +3 tous les deux tours. À mi-vie, Janus avance et il vise trois sièges à chaque tour. Chaque croix frappe pour 7 PV, même à travers une garde. Janus peut aussi être touché.',
   },
 }
 export const forks = [
@@ -92,6 +95,16 @@ export function startTrip(ids, gear, seed) {
     trail: [],
     phase: 'camp',
     fight: null,
+  }
+}
+export function voyage(ids, gear, seed, oath = false) {
+  return {
+    ...startTrip(ids, gear, seed),
+    oath,
+    hp: oath ? 20 : 30,
+    max: oath ? 20 : 30,
+    map: chart(seed),
+    passives: [],
   }
 }
 export function offers(t) {
@@ -136,7 +149,12 @@ export const prices = {
 }
 // Each camp is one decision. Previewing a service never mutates the run.
 export function service(t, { kind, a, b }) {
-  if (t.phase !== 'camp' || !paths(t).includes(kind) || prices[kind] > t.embers)
+  if (
+    t.prize ||
+    t.phase !== 'camp' ||
+    !paths(t).includes(kind) ||
+    prices[kind] > t.embers
+  )
     return null
   const q = { ...t, ids: t.ids.slice(), embers: t.embers - prices[kind] }
   const id = t.ids[a]
@@ -184,12 +202,12 @@ export function service(t, { kind, a, b }) {
 export function embark(t, site, action) {
   const n = t.trail.length
   const q = service(t, action)
-  if (!q || !forks[n]?.includes(site)) return null
+  if (!q || !(t.map || forks)[n]?.includes(site)) return null
   const d = sites[site]
   const seed = (t.seed + Math.imul(n + 1, 0x9e3779b9)) >>> 0
-  const base = create(q.ids, d.foes, seed, n ? seed % 8 : 0)
+  const base = create(q.ids, d.foes, seed, n || t.map ? seed % 8 : 0)
   if (q.blessed) base.relicLimit = 3
-  base.boss = site === 'janus'
+  base.boss = d.foes === 3
   base.trip = site
   base.realm = d.zone
   base.marks = q.marks.slice()
@@ -201,6 +219,18 @@ export function embark(t, site, action) {
   base.units[0].max = q.max
   d.life.forEach((v, i) => (base.units[i + 1].hp = base.units[i + 1].max = v))
   if (q.charm === 'spring') base.points = 3
+  if (base.boss) {
+    if (site === 'nox') base.units[2].slot = 3
+    if (t.map && site === 'janus')
+      for (const u of base.units.slice(1)) u.hp = u.max = 58
+    base.title = d.name
+    base.units[1].name = d.name + ' I'
+    base.units[2].name = d.name + ' II'
+  }
+  if (t.map) {
+    base.passives = q.passives.slice()
+    prepare(base)
+  }
   base.upcoming = eventFor(base, 2)
   const gear = q.blessed ? ['jump', 'swap', 'wake'] : q.gear.slice()
   const fight = {
@@ -231,6 +261,7 @@ export function conclude(t) {
   const trail = [...t.trail, entry]
   return {
     ...t,
+    prize: !!t.map && won && trail.length < 5,
     hp: entry.hp,
     trail,
     embers: t.embers + gain,

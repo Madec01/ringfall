@@ -355,11 +355,9 @@
   isolation: isolate;
   overflow: hidden;
   background: #110d18;
-  grid-template-rows: clamp(36px, 5.6dvh, 62px) 22px clamp(
-      32px,
-      4.7dvh,
-      48px
-    ) auto minmax(0, 1fr) auto clamp(55px, 9dvh, 85px);
+  grid-template-rows:
+    clamp(36px, 5.6dvh, 62px) 22px clamp(32px, 4.7dvh, 48px)
+    auto minmax(0, 1fr) auto clamp(55px, 9dvh, 85px);
 }
 #fight.voyage:before {
   opacity: 0.48;
@@ -446,4 +444,194 @@
   #objective {
     font-size: 14px;
   }
+}
+.atlas {
+  position: relative;
+  flex: none;
+  height: clamp(94px, 13.4dvh, 130px);
+  background:
+    linear-gradient(90deg, #120d19ee, #2317269c, #120d19ee),
+    url(assets/crypt.webp) center/cover;
+  border-bottom: 1px solid #735439;
+}
+.atlas svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.atlas button {
+  width: clamp(42px, 5.6dvh, 55px);
+  aspect-ratio: 1;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  border: 2px solid #96704c;
+  box-shadow:
+    0 0 0 2px #190e16,
+    inset 0 0 12px #160918;
+  overflow: hidden;
+  font: 600 19px cin;
+  color: #ffdea1;
+  text-shadow: 0 1px 3px black;
+  background: #160e16;
+  padding: 0;
+}
+.atlas button:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(assets/realms.webp) var(--cx) var(--cy) / 300% 200%;
+  opacity: 0.45;
+  z-index: -1;
+}
+.atlas button.chosen {
+  color: white;
+  box-shadow:
+    0 0 14px #f4ae59,
+    inset 0 0 8px #f4ae59;
+  border-color: #ffe6a4;
+}
+.atlas button.done {
+  color: #8ef7da;
+  border-color: #7edac7;
+  box-shadow: none;
+}
+.fortune {
+  padding-top: 2dvh;
+  background:
+    linear-gradient(#1b11269c, #110d19 65%),
+    url(assets/crypt.webp) center/cover;
+}
+.fortune small {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #f1c47d;
+}
+.fortune h2 {
+  font: clamp(21px, 6vw, 32px) cin;
+  color: #ffdf9a;
+  margin: 1.6dvh 0;
+}
+#road .fortune h3 {
+  margin-top: 3dvh;
+}
+.fortune button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  color: #e8dce2;
+  font: 17px/1.1 ale;
+  padding: 14px 12px;
+  gap: 14px;
+  border: 1px solid #956746;
+  background: linear-gradient(105deg, #412838, #170f1c 74%);
+  border-radius: 10px;
+  margin: 1.6dvh auto;
+}
+.fortune button b {
+  display: block;
+  color: #ffda8b;
+  font: 17px cin;
+  margin-bottom: 4px;
+}
+.fortune i {
+  display: grid;
+  place-items: center;
+  min-width: 50px;
+  aspect-ratio: 1;
+  background: radial-gradient(#9c6047, #281722 66%);
+  box-shadow:
+    inset 0 0 0 3px #241524,
+    inset 0 0 0 4px #b58b60;
+  border: 1px solid #e1ba7f;
+  border-radius: 50%;
+  font: 26px serif;
+  color: #ffe4a0;
+}
+.fortune [data-gift='omen'] {
+  background: linear-gradient(110deg, #35244b, #191128);
+  border-color: #a57eb5;
+}
+#road details {
+  margin: 12px auto;
+  color: #ead6bc;
+}
+#road summary {
+  padding: 10px;
+  border-block: 1px solid var(--line);
+  color: #ffdc95;
+}
+#road details p {
+  margin: 8px 0;
+}
+#road .place {
+  height: clamp(102px, 16dvh, 170px);
+}
+#road .place b {
+  font-size: clamp(15px, 4.4vw, 23px);
+}
+#road .place small {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.vaultNav {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.vaultNav button {
+  flex: 1;
+  background: linear-gradient(#352334ed, #1c1422f2);
+  border: 1px solid #97714c;
+  border-radius: 7px;
+  min-height: clamp(44px, 6.4dvh, 57px);
+  font: 600 18px ale;
+  color: var(--gold);
+}
+.vaultNav #vault {
+  flex: 1.55;
+}
+.vaultNav small {
+  color: #ffde9f;
+  font: 600 13px ale;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #55313d;
+}
+.acquired {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  justify-content: center;
+  color: #ffdea6;
+}
+.acquired input {
+  width: 19px;
+  height: 19px;
+  accent-color: #875038;
+}
+.oath {
+  background: linear-gradient(90deg, transparent, #52283288, transparent);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0;
+  color: #ffdfaa;
+  font-weight: 600;
+}
+.oath small {
+  display: block;
+  color: #ecd3cc;
+  font: 14px ale;
+}
+.oath input {
+  width: 20px;
+  height: 20px;
+  accent-color: #944339;
 }

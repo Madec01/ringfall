@@ -44,13 +44,15 @@ export function pick(s, style = 'balance') {
 }
 export function itinerary(t, risk) {
   const n = t.trail.length
-  const site = [
-    'gate',
-    risk ? 'coals' : 'frost',
-    'tide',
-    risk ? 'elite' : 'stars',
-    'janus',
-  ][n]
+  const site = t.map
+    ? t.map[n][risk ? t.map[n].length - 1 : 0]
+    : [
+        'gate',
+        risk ? 'coals' : 'frost',
+        'tide',
+        risk ? 'elite' : 'stars',
+        'janus',
+      ][n]
   const a = t.ids.findIndex(
     (id) => cards[id].kind === 'attack' && !t.marks.includes(id),
   )
