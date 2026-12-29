@@ -1,0 +1,674 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+
+const π = Math.PI,
+  τ = π * 2,
+  step = π / 4
+const bounds = [
+  [3.25, 4.5],
+  [2.1, 3.25],
+  [1, 2.1],
+]
+const glyphs = {
+  Épée: [
+    '#fff1c6',
+    'M52 3L60 3 60 14 29 44 34 49 30 53 24 48 14 58 14 62 6 62 2 58 2 51 7 51 17 41 11 35 15 31 20 35Z',
+    'M24 39L58 6',
+  ],
+  Bouclier: [
+    '#ffe5ae',
+    'M32 2Q44 10 57 10Q58 47 32 62Q6 48 7 10Q19 11 32 2Z M32 9Q22 15 13 15Q14 42 32 54Q50 42 51 15Q41 14 32 9Z M32 14L37 25 46 28 37 32 32 49 27 32 18 28 27 25Z',
+  ],
+  Marteau: [
+    '#ffdda0',
+    'M22 6L34 1 61 28 56 41 48 44 18 14Z M28 28L36 36 14 61 3 51Z',
+    'M26 8L53 35M38 5L31 12M57 23L50 31',
+  ],
+  Arc: [
+    '#ffefcc',
+    'M4 13Q14 9 23 10Q46 10 54 32Q57 44 52 60L46 44Q46 17 20 18Z M44 5L61 3 59 20 54 14 10 58 6 54 50 10Z M7 13L52 58 45 54 9 18Z',
+  ],
+  Soin: [
+    '#95ffc3',
+    'M24 3H40V22H59V39H40V59H24V39H5V22H24Z',
+    'M32 11V51M13 30H51',
+  ],
+  Vide: [
+    '#ff8270',
+    'M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32 M10 32A22 22 0 1 1 54 32A22 22 0 1 1 10 32 M7 50L50 7 57 14 14 57Z',
+  ],
+  Eau: [
+    '#54ceff',
+    'M32 1C32 1 9 26 9 39A23 23 0 1 0 55 39Q54 28 32 1 M16 34Q14 54 34 56Q9 62 16 34',
+  ],
+  Glace: [
+    '#9cfaff',
+    'M32 1L41 17 35 14V27L47 20 41 16 60 16 51 32 50 25 38 32 50 39 51 32 60 48 41 48 47 44 35 37V50L41 47 32 63 23 47 29 50V37L17 44 23 48 4 48 13 32 14 39 26 32 14 25 13 32 4 16 23 16 17 20 29 27V14L23 17Z',
+  ],
+  Feu: [
+    '#ff7625',
+    'M32 62Q-4 56 16 21Q15 33 21 34Q19 29 30 16Q35 8 30 1Q50 11 44 31Q51 27 50 19Q71 53 32 62 M33 58Q48 53 38 36L35 44Q36 35 30 30Q31 36 25 43Q19 55 33 58',
+  ],
+  Foudre: ['#ffe239', 'M33 2H56L36 25H55L13 63 26 36H8Z'],
+  Terre: [
+    '#91dc73',
+    'M1 53L20 21 26 31 16 46 39 5 63 53H21L34 33 43 46 39 20 20 53Z',
+  ],
+  Ombre: [
+    '#d392ff',
+    'M45 3A30 30 0 1 0 60 43Q38 56 26 35Q18 14 45 3 M45 12L49 23 59 27 49 31 45 42 41 31 31 27 41 23Z',
+  ],
+  Simple: [
+    '#fde3ab',
+    'M32 1L54 32 32 63 10 32Z M32 12L17 32 32 52 47 32Z M32 21L39 32 32 43 25 32Z',
+  ],
+  Double: [
+    '#fff1c0',
+    'M3 19L32 2 61 19 61 31 32 14 3 31Z M3 43L32 26 61 43 61 55 32 38 3 55Z',
+  ],
+  Zone: [
+    '#ffe1a3',
+    'M2 32A30 30 0 1 1 62 32A30 30 0 1 1 2 32 M8 32A24 24 0 1 1 56 32A24 24 0 1 1 8 32 M32 9L38 26 55 32 38 38 32 55 26 38 9 32 26 26Z',
+  ],
+  Drain: [
+    '#ffc2bc',
+    'M12 5Q-10 48 32 62Q74 48 52 5Q57 40 32 46Q7 40 12 5 M32 1Q20 21 20 26A12 12 0 1 0 44 26Q44 21 32 1',
+  ],
+  Percée: [
+    '#ffe6b3',
+    'M32 1L49 31 36 25 36 63H28V25L15 31Z M4 17L22 28V37L4 26Z M42 28L60 17V26L42 37Z M4 36L22 47V56L4 45Z M42 47L60 36V45L42 56Z',
+  ],
+  Écho: [
+    '#fff4ce',
+    'M49 10A28 28 0 1 0 60 37H52A20 20 0 1 1 43 16L35 24H59V1Z M32 20L43 32 32 44 21 32Z',
+  ],
+}
+
+function paint(n, radius, draw) {
+  const page = document.createElement('canvas')
+  page.width = page.height = n
+  const c = page.getContext('2d')
+  c.translate(n / 2, n / 2)
+  c.scale(n / (radius * 2), n / (radius * 2))
+  draw(c)
+  let map = new T.CanvasTexture(page)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 2
+  return map
+}
+function line(c, r, w, color, start = 0, end = τ) {
+  c.beginPath()
+  c.arc(0, 0, r, start, end)
+  c.strokeStyle = color
+  c.lineWidth = w
+  c.stroke()
+}
+function disc(c, x, y, r, color) {
+  c.beginPath()
+  c.arc(x, y, r, 0, τ)
+  c.fillStyle = color
+  c.fill()
+}
+function gradient(g, colors) {
+  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v))
+  return g
+}
+function trim(c, r, w) {
+  const g = gradient(c.createLinearGradient(-r, -r, r, r), [
+    '#633b1e',
+    '#ffdc8a',
+    '#84462b',
+    '#f4bd6d',
+    '#603d26',
+    '#ffdb8d',
+    '#804126',
+  ])
+  line(c, r, w + 0.045, '#10090c')
+  line(c, r, w, g)
+  line(c, r + w * 0.38, 0.012, '#ffecb3')
+  line(c, r - w * 0.34, 0.015, '#4c241a')
+}
+function sector(c, a, b, h) {
+  c.beginPath()
+  c.arc(0, 0, b, -π / 2 - h, -π / 2 + h)
+  c.arc(0, 0, a, -π / 2 + h, -π / 2 - h, true)
+  c.closePath()
+}
+function face(a, b, index) {
+  return paint([1024, 768, 512][index], b, (c) => {
+    const tint = ['#404359', '#20414a', '#473759'][index]
+    const g = gradient(c.createRadialGradient(0, 0, a, 0, 0, b), [
+      '#090815',
+      tint,
+      '#151522',
+      '#262230',
+      tint,
+      '#070615',
+    ])
+    const metal = gradient(c.createLinearGradient(-b, b, b, -b), [
+      '#4d291b',
+      '#ffc273',
+      '#6a402b',
+      '#ffc777',
+      '#764220',
+    ])
+    disc(c, 0, 0, b, '#0c090f')
+    for (let i = 0; i < 8; i++) {
+      const h = step / 2
+      sector(c, a + 0.055, b - 0.055, h - 0.008)
+      c.fillStyle = g
+      c.fill()
+      c.lineWidth = 0.043
+      c.strokeStyle = '#06060e'
+      c.stroke()
+      sector(c, a + 0.065, b - 0.067, h - 0.019)
+      c.lineWidth = 0.025
+      c.strokeStyle = metal
+      c.stroke()
+      sector(c, a + 0.125, b - 0.134, h - 0.039)
+      c.lineWidth = 0.012
+      c.strokeStyle = '#aa8461'
+      c.stroke()
+      if (index === 0) {
+        c.save()
+        c.translate(0, -(a + b) / 2)
+        line(c, 0.556, 0.018, '#987148')
+        for (let j = 0; j < 24; j++) {
+          c.fillStyle = '#ca995c'
+          c.fillRect(-0.01, -0.54, 0.02, j % 3 === 0 ? 0.077 : 0.037)
+          c.rotate(τ / 24)
+        }
+        c.restore()
+      }
+      for (let sign of [1, -1]) {
+        c.save()
+        c.scale(sign, 1)
+        c.rotate(h)
+        let m = (a + b) / 2
+        if (index !== 2) {
+          c.beginPath()
+          c.moveTo(-0.11, -a - 0.15)
+          c.bezierCurveTo(-0.2, -m, -0.53, -m + 0.14, -0.27, -m - 0.17)
+          c.bezierCurveTo(-0.13, -m - 0.3, -0.13, -m, -0.27, -m - 0.06)
+          c.moveTo(-0.34, -m - 0.07)
+          c.lineTo(-0.65, -b + 0.2)
+          c.lineTo(-0.21, -m - 0.32)
+          c.strokeStyle = '#b7844e'
+          c.lineWidth = 0.022
+          c.stroke()
+          disc(c, -0.22, -m - 0.08, 0.048, '#dcac6f')
+        }
+        for (let r of [a + 0.105, b - 0.105]) {
+          disc(c, -0.105, -r, 0.067, '#160d0a')
+          disc(c, -0.105, -r, 0.045, '#a56d35')
+          disc(c, -0.116, -r - 0.013, 0.025, '#ffdc90')
+        }
+        c.restore()
+      }
+      c.rotate(step)
+    }
+    trim(c, b - 0.046, 0.063)
+    trim(c, a + 0.039, 0.045)
+    let seed = 1234567
+    const noise = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
+    for (let i = 0; i < 8500; i++) {
+      c.rotate(noise() * τ)
+      c.fillStyle = i % 2 ? '#eee1bc24' : '#09000355'
+      c.fillRect(
+        0,
+        a + noise() * (b - a),
+        0.008 + noise() ** 5 * 0.125,
+        0.004 + noise() * 0.017,
+      )
+    }
+  })
+}
+function iconAtlas() {
+  return paint(768, 256, (c) => {
+    Object.values(glyphs).forEach(([color, d, engraving], i) => {
+      c.save()
+      c.translate(-256 + (i % 4) * 128, -256 + Math.floor(i / 4) * 104)
+      c.translate(32, 20)
+      c.shadowColor = color
+      c.shadowBlur = 22
+      c.fillStyle = color
+      const path = new Path2D(d)
+      c.fill(path, 'evenodd')
+      c.shadowBlur = 0
+      c.strokeStyle = '#160c17'
+      c.lineWidth = 3.4
+      c.stroke(path)
+      c.fill(path, 'evenodd')
+      c.lineWidth = 1.05
+      c.strokeStyle = '#fff9ca'
+      c.stroke(path)
+      if (engraving) {
+        c.lineWidth = 2
+        c.strokeStyle = '#91613a'
+        c.stroke(new Path2D(engraving))
+      }
+      c.restore()
+    })
+  })
+}
+
+function mesh(parent, geo, material, y) {
+  let obj = new T.Mesh(geo, material)
+  obj.position.y = y
+  parent.add(obj)
+  return obj
+}
+function flat(parent, a, b, y, map, options = {}) {
+  const mat = new T.MeshBasicMaterial({ map, ...options })
+  const obj = mesh(parent, new T.RingGeometry(a, b, 144), mat, y)
+  obj.rotation.x = -π / 2
+  return obj
+}
+function gear() {
+  const shape = new T.Shape()
+  for (let i = 0; i < 14; i++) {
+    for (let [f, r] of [
+      [0, 0.78],
+      [0.16, 0.78],
+      [0.27, 1],
+      [0.73, 1],
+      [0.84, 0.78],
+    ]) {
+      const theta = ((i + f) * τ) / 14
+      shape[i + f === 0 ? 'moveTo' : 'lineTo'](
+        Math.cos(theta) * r,
+        Math.sin(theta) * r,
+      )
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const hole = new T.Path()
+    hole.absarc(
+      Math.cos((i * τ) / 6) * 0.46,
+      Math.sin((i * τ) / 6) * 0.46,
+      0.176,
+      0,
+      τ,
+      true,
+    )
+    shape.holes.push(hole)
+  }
+  const geo = new T.ExtrudeGeometry(shape, {
+    curveSegments: 5,
+    depth: 0.11,
+    bevelSize: 0.034,
+    bevelThickness: 0.033,
+    bevelSegments: 1,
+  })
+  geo.rotateX(-π / 2)
+  const hub = new T.CylinderGeometry(0.235, 0.28, 0.14, 16).toNonIndexed()
+  hub.translate(0, 0.15, 0)
+  const pin = new T.CylinderGeometry(0.109, 0.13, 0.06, 8).toNonIndexed()
+  pin.translate(0, 0.235, 0)
+  const merged = mergeGeometries([geo, hub, pin])
+  const color = new T.Color(),
+    pos = merged.getAttribute('position'),
+    colors = []
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i)),
+      y = pos.getY(i)
+    color.setHex(
+      r < 0.16
+        ? 0x503530
+        : r < 0.28
+          ? 0xffefbb
+          : r > 0.78
+            ? 0xe8c69b
+            : y < 0.09
+              ? 0x341e1c
+              : 0xa78877,
+    )
+    colors.push(...color.toArray())
+  }
+  merged.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return merged
+}
+function mechanism(group, brass) {
+  const wheels = []
+  const cogMaterial = brass.clone()
+  cogMaterial.vertexColors = true
+  cogMaterial.emissive.set(0x160909)
+  const gears = new T.InstancedMesh(gear(), cogMaterial, 8)
+  group.add(gears)
+  for (let i = 0; i < 8; i++) {
+    const obj = new T.Object3D()
+    obj.rotation.y = i % 2 ? π / 14 : 0
+    obj.position.set(
+      Math.sin(i * step) * 0.68,
+      0.012,
+      Math.cos(i * step) * 0.68,
+    )
+    obj.scale.setScalar(0.283)
+    wheels.push(obj)
+  }
+  const bezel = mesh(
+    group,
+    new T.TorusGeometry(0.416, 0.052, 8, 48),
+    brass,
+    0.131,
+  )
+  bezel.rotation.x = π / 2
+  const gemColors = [
+    '#8cffff',
+    '#2af3ff',
+    '#128cb8',
+    '#21579e',
+    '#11f9ff',
+    '#ddffff',
+    '#2ecddc',
+    '#128fdb',
+  ]
+  const stone = new T.BufferGeometry(),
+    pts = [],
+    rgb = []
+  for (let i = 0; i < 8; i++) {
+    const v = (j, r, y) => [Math.cos(step * j) * r, y, Math.sin(step * j) * r]
+    function facet(k, ...p) {
+      pts.push(...p.flat())
+      let color = new T.Color(gemColors[k % 8])
+      for (let j = 0; j < 3; j++) rgb.push(...color.toArray())
+    }
+    const a = v(i, 0.39, 0.128),
+      b = v(i + 1, 0.39, 0.128),
+      c = v(i + 0.5, 0.194, 0.35),
+      d = v(i + 1.5, 0.194, 0.35)
+    facet(i, a, c, b)
+    facet(i + 3, c, d, b)
+    facet(i % 2 ? 5 : 0, c, [0, 0.4, 0], d)
+  }
+  stone.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  stone.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  const gem = mesh(
+    group,
+    stone,
+    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+    0,
+  )
+  const glowMap = paint(128, 1, (c) => {
+    disc(
+      c,
+      0,
+      0,
+      1,
+      gradient(c.createRadialGradient(0, 0, 0, 0, 0, 1), [
+        '#faffff',
+        '#00e8ff99',
+        '#00d9ff44',
+        '#0055ff22',
+        '#0000',
+      ]),
+    )
+  })
+  const glow = flat(group, 0, 1.22, 0.42, glowMap, {
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
+  return (t, motion) => {
+    wheels.forEach((g, i) => {
+      g.rotation.y =
+        (i % 2 ? 1 : -1) * (0.5 * t + motion * 3.1) + (i % 2 ? π / 14 : 0)
+      g.updateMatrix()
+      gears.setMatrixAt(i, g.matrix)
+    })
+    gears.instanceMatrix.needsUpdate = true
+    gem.rotation.y = 0.27 * t
+    glow.material.opacity = 0.66 + 0.24 * Math.cos(3 * t)
+  }
+}
+function alignment() {
+  return paint(512, 4.65, (c) => {
+    c.rotate(step * 4)
+    for (let [a, b] of bounds) {
+      sector(c, a + 0.075, b - 0.075, step / 2 - 0.024)
+      c.shadowColor = '#ffaf21'
+      c.shadowBlur = 9
+      c.strokeStyle = '#ffca63'
+      c.lineWidth = 0.051
+      c.stroke()
+      c.fillStyle = '#ffb22424'
+      c.fill()
+      c.shadowBlur = 0
+    }
+    for (let r of [1, 2.1, 3.25, 4.55]) {
+      c.save()
+      c.translate(0, -r)
+      c.scale(1, 1.33)
+      c.rotate(π / 4)
+      c.shadowColor = '#ffb23a'
+      c.shadowBlur = 10
+      c.fillStyle = '#ffe58b'
+      c.fillRect(-0.084, -0.084, 0.168, 0.168)
+      c.restore()
+    }
+    c.fillStyle = '#fff5cb'
+    for (let [a, b] of bounds) {
+      const gap = (b - a - 0.82) / 2
+      c.fillRect(-0.029, -a - gap, 0.058, gap)
+      c.fillRect(-0.029, -b, 0.058, gap)
+    }
+  })
+}
+function body(group, brass) {
+  mesh(
+    group,
+    new T.CylinderGeometry(4.62, 4.55, 0.44, 128),
+    new T.MeshStandardMaterial({ color: 0x422718, roughness: 0.5 }),
+    -0.243,
+  )
+  const cross = [
+    [4.55, -0.48],
+    [4.66, -0.42],
+    [4.66, -0.354],
+    [4.575, -0.314],
+    [4.59, -0.2],
+    [4.64, -0.17],
+    [4.64, -0.119],
+    [4.66, -0.08],
+    [4.59, -0.012],
+    [4.5, -0.012],
+    [4.5, -0.05],
+  ]
+  mesh(
+    group,
+    new T.LatheGeometry(
+      cross.map((v) => new T.Vector2(...v)),
+      144,
+    ),
+    brass,
+    0,
+  )
+  flat(
+    group,
+    4.49,
+    4.65,
+    0.002,
+    paint(1024, 4.65, (c) => {
+      disc(c, 0, 0, 4.65, '#59331b')
+      trim(c, 4.585, 0.12)
+      for (let i = 0; i < 192; i++) {
+        c.fillStyle = '#2a120c'
+        c.fillRect(-0.018, -4.64, 0.036, i % 3 ? 0.055 : 0.113)
+        c.rotate(τ / 192)
+      }
+    }),
+  )
+  flat(
+    group,
+    0,
+    1.01,
+    0,
+    paint(384, 1, (c) => {
+      disc(c, 0, 0, 1, '#130d13')
+      trim(c, 0.966, 0.05)
+      trim(c, 0.81, 0.032)
+      trim(c, 0.58, 0.064)
+    }),
+  )
+}
+// One dynamic mesh for all glyphs. Each inset travels with its sector while remaining readable.
+function icons(group) {
+  const geo = new T.BufferGeometry()
+  const positions = new T.Float32BufferAttribute(new Float32Array(24 * 12), 3)
+  const uvs = new T.Float32BufferAttribute(new Float32Array(24 * 8), 2)
+  geo.setAttribute('position', positions)
+  geo.setAttribute('uv', uvs)
+  geo.setIndex(
+    Array.from({ length: 24 }, (_, i) =>
+      [0, 2, 1, 2, 3, 1].map((k) => 4 * i + k),
+    ).flat(),
+  )
+  const material = new T.MeshBasicMaterial({
+    map: iconAtlas(),
+    transparent: true,
+    depthWrite: false,
+  })
+  const obj = mesh(group, geo, material, 0.045)
+  obj.frustumCulled = false
+  obj.renderOrder = 3
+  const names = Object.keys(glyphs)
+  return (rings) => {
+    rings.forEach(({ labels, delta }, i) => {
+      const r = (bounds[i][0] + bounds[i][1]) / 2
+      const w = [0.575, 0.548, 0.459][i]
+      labels.forEach((name, j) => {
+        const id = names.indexOf(name)
+        const angle = j * step + delta
+        const x = r * Math.sin(angle),
+          z = -r * Math.cos(angle)
+        for (let k = 0; k < 4; k++) {
+          const idx = (i * 8 + j) * 4 + k
+          const a = k % 2 ? 1 : -1,
+            b = k >= 2 ? 1 : -1
+          positions.setXYZ(idx, x + w * a, 0, z + w * b * 1.065)
+          uvs.setXY(
+            idx,
+            ((id % 4) * 128 + 64 + a * 43) / 512,
+            1 - (Math.floor(id / 4) * 104 + 52 + b * 43) / 512,
+          )
+        }
+      })
+    })
+    positions.needsUpdate = uvs.needsUpdate = true
+  }
+}
+export function wheel() {
+  const group = new T.Group()
+  const brass = new T.MeshStandardMaterial({
+    color: 0xe6a45e,
+    metalness: 0.4,
+    roughness: 0.42,
+    emissive: 0x241409,
+  })
+  body(group, brass)
+  const spin = mechanism(group, brass)
+  const draw = icons(group)
+  const rings = bounds.map(([a, b], i) => {
+    const rim = flat(group, a, b, 0, face(a, b, i))
+    return { rim, labels: [], delta: 0, offset: 0, start: null }
+  })
+  const rays = alignment()
+  const lines = [4, 7, 1].map((slot) => {
+    const sectorGeometry = new T.RingGeometry(
+      0.85,
+      4.65,
+      24,
+      1,
+      1.5 * π - step / 2,
+      step,
+    )
+    const obj = mesh(
+      group,
+      sectorGeometry,
+      new T.MeshBasicMaterial({
+        map: rays,
+        transparent: true,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+      0.016,
+    )
+    obj.rotation.x = -π / 2
+    obj.rotation.z = (4 - slot) * step
+    obj.renderOrder = 1
+    return obj
+  })
+  const cursor = bounds.map(([, b]) =>
+    flat(group, b - 0.069, b - 0.008, 0.014, null, {
+      transparent: true,
+      color: 0xffdd87,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    }),
+  )
+  let last = 0,
+    motion = 0,
+    dirty = true,
+    lockedAt = -1
+  function update(labels, selected, alive = [true, true, true]) {
+    labels.forEach((row, i) => {
+      const r = rings[i]
+      const shift = [0, 1, -1, 2, -2, 3, -3, 4].find((n) =>
+        row.every((v, k) => v === r.labels[(k - n + 8) % 8]),
+      )
+      if (shift !== 0) {
+        r.offset = r.delta - (shift ?? 0) * step
+        if (r.labels.length) lockedAt = last + 0.22
+        r.delta = r.offset
+        r.start = null
+        r.labels = [...row]
+        dirty = true
+      }
+      cursor[i].visible = i === selected
+    })
+    lines.forEach((l, i) => (l.visible = alive[i]))
+  }
+  function tick(t, reduced = false) {
+    let energy = 0
+    rings.forEach((r) => {
+      if (r.delta !== 0) {
+        if (r.start === null) r.start = t
+        const f = reduced ? 1 : Math.min(1, Math.max(0, (t - r.start) / 0.315))
+        const delta = r.offset * (1 - f) ** 2 * (1 - 2 * f)
+        motion += delta - r.delta
+        r.delta = delta
+        r.rim.rotation.z = -delta
+        energy = Math.max(energy, Math.min(1, Math.abs(delta) * 2))
+        dirty = true
+      }
+    })
+    if (dirty) draw(rings)
+    dirty = false
+    spin(reduced ? 0 : t, motion)
+    const release = t - lockedAt
+    if (release >= 0 && release <= 0.46 && !reduced) {
+      const f = release / 0.46
+      lines.forEach((l) =>
+        l.material.color.setRGB(
+          1 + 0.9 * Math.sin(π * f),
+          1 + 0.9 * Math.sin(π * f),
+          1 + 0.5 * Math.sin(π * f),
+        ),
+      )
+    } else {
+      lines.forEach((l) => l.material.color.setRGB(1, 1, 1))
+    }
+    lines.forEach(
+      (l) =>
+        (l.material.opacity =
+          (1 - 0.84 * energy) *
+          (reduced ? 0.8 : 0.76 + 0.13 * Math.sin(2 * t))),
+    )
+    cursor.forEach(
+      (l) =>
+        (l.material.opacity = reduced ? 0.7 : 0.73 + 0.19 * Math.sin(3 * t)),
+    )
+    last = t
+  }
+  return { group, update, tick }
+}

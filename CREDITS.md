@@ -1,0 +1,20 @@
+# RINGFALL · Les anneaux du destin
+
+Jeu original pour MaDeC Games, version 1.0.0.
+
+## Son
+
+- **La crypte**, 75 secondes. Composition et enregistrement instrumentaux générés ensemble pour ce jeu avec OpenAI Sound. Cordes graves, piano et cloches. Le fichier WAV original a été converti en MP3 à 112 kbit/s avec fondus d’entrée et de sortie. Aucun extrait ni référence musicale tiers. Cette création originale n’est pas présentée comme une piste CC0. [Conditions OpenAI, propriété des sorties](https://openai.com/policies/terms-of-use/).
+- Effets mécaniques, coups, protection, soin, ambiance et fins de combat synthétisés en temps réel dans audio.js par oscillateurs, enveloppes et bruit filtré. Aucun échantillon externe.
+
+### Sources examinées et écartées
+
+- [Gothic Piano Atmosphere, Universfield](https://pixabay.com/music/mystery-gothic-piano-atmosphere-148280/) et [Forgotten Crypts, TrenoX8](https://pixabay.com/music/mystery-forgotten-crypts-gothic-dark-fantasy-haunting-316858/) relèvent de la licence Pixabay, distincte de CC0.
+- [Frost in the Northern Winter](https://getassetpack.com/asset/oga-frost-in-the-northern-winter) est répertorié sous CC0 par un agrégateur. Les crédits mentionnent The Oracle et Kaiser. La source primaire et les droits des deux composantes n’ont pas pu être confirmés. Aucun fichier de ces œuvres n’est inclus.
+
+## Images et code
+
+Les figurines, la mécanique, les textures du plateau et les glyphes sont construits dans figures.js et wheel.js. Icône vectorielle originale et ornements du jeu dessinés en code. Les illustrations de la crypte et des quatre cartes ont été générées pour ce projet avec OpenAI ImageGen puis converties en WebP.
+
+- [Three.js](https://threejs.org), auteurs de Three.js, licence MIT dans assets/three.txt.
+- [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel), Natanael Gama, et [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans), Juan Pablo del Peral et contributeurs, via Fontsource. Licences SIL Open Font License dans assets/cinzel.txt et assets/alegreya-sans.txt.
