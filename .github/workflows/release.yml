@@ -1,0 +1,27 @@
+name: Version téléchargeable
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test && npm run standalone
+      - run: cd dist && zip -qr ../ringfall-pwa.zip .
+      - name: Publier les fichiers du jeu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Ringfall.html ringfall-pwa.zip --verify-tag \
+            --title "RINGFALL $GITHUB_REF_NAME · Les anneaux du destin" \
+            --notes "Téléchargez Ringfall.html puis ouvrez-le dans un navigateur compatible WebGL 2. Le paquet ringfall-pwa.zip est prévu pour un hébergement HTTPS."
