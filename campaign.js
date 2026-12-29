@@ -68,10 +68,10 @@ export function banner(i, subtitle = '') {
   const [color, title] = realms[i]
   return `<div class="realm realm${i} panorama" style="--accent:${color}"><p>${subtitle || title}</p><h2>${boards[i].name}</h2></div>`
 }
-export function terrainGuide(i, s) {
+export function terrainGuide(i, s, next) {
   const [color, label, sign, tip] = realms[i]
   return (
     banner(i) +
-    `<div class="legend" style="--accent:${color}"><b>${label}</b> · ${boards[i].desc}<p>${sign}</p>${s ? `<p><b>Tour ${s.turn}</b> · ${forecast(s)}<br><b>Tour ${s.turn + 1}</b> · ${forecast({ ...s, turn: s.turn + 1 })}</p>` : ''}<p><b>Conseil</b> · ${tip}</p>${s?.boss ? `<p><b>${talents[i][0]}</b> · ${talents[i][2]}</p>` : ''}</div>`
+    `<div class="legend" style="--accent:${color}"><b>${label}</b> · ${boards[i].desc}<p>${sign}</p>${s ? `<p><b>Tour ${s.turn}</b> · ${forecast(s)}${next && !next.result ? '<br><b>Tour ' + next.turn + '</b> · ' + forecast(next) : ''}</p>` : ''}<p><b>Conseil</b> · ${tip}</p>${s?.boss ? `<p><b>${talents[i][0]}</b> · ${talents[i][2]}</p>` : ''}</div>`
   )
 }

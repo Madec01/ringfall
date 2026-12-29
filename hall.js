@@ -1,3 +1,4 @@
+import { forge } from './smith.js'
 import { chapters, banner, terrainGuide } from './campaign.js'
 import { install, atMenu } from './application.js'
 import { backup, restore, write, read } from './save.js'
@@ -123,7 +124,7 @@ export function hall({
     screen(
       'Les cinq sceaux',
       `<p>${cleared === 5 ? 'L’aube est revenue. Chaque chapitre peut être rejoué.' : 'Cinq combats pour délivrer l’aube. Chaque victoire ouvre un chapitre. Vous reprenez avec tous vos PV.'}</p>
-    <div class="route">${chapters.map(([name], i) => `<button data-chapter="${i}" ${i > cleared ? 'disabled' : ''}>${banner(i, i + 1 + ' · ' + name)}<p>${i < cleared ? '✓ Victoire · Rejouer' : i === cleared ? 'Entrer ›' : 'Terminez le chapitre ' + i}</p></button>`).join('')}</div>`,
+    <div class="route">${chapters.map(([name], i) => `<button data-chapter="${i}" ${i > cleared ? 'disabled' : ''}>${banner(i, i + 1 + ' · ' + name)}<p>${i < cleared ? '✓ Rejouer · XP réduite' : i === cleared ? 'Entrer ›' : 'Terminez le chapitre ' + i}</p></button>`).join('')}</div>`,
     )
     root
       .querySelectorAll('[data-chapter]')
@@ -247,7 +248,7 @@ export function hall({
       '<button class="primary" id="teach">Tutoriel interactif</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
         help +
         `<h3>La main</h3><p>Le deck contient 12 cartes. Jouez une carte par tour. Elle rejoint la défausse, ou le fond de la pioche si elle est persistante. Sans carte jouée, la première carte quitte la main. La défausse revient en fin de pioche quand il reste moins de quatre cartes.</p>
-  <h3>Progression</h3><p>Chaque combat terminé vaut 20 XP. Ajoutez 15 par élimination, 50 pour une victoire, 10 par nouvelle réaction et 25 pour une victoire sans blessure. Le boss accorde 60 XP supplémentaires. Chaque niveau rapporte un Ringpack.</p>
+  <h3>Progression</h3><p>Un chapitre déjà gagné rapporte 10 XP et 5 par élimination, plus les découvertes. Les autres combats valent 20 XP. Ajoutez 15 par élimination, 50 pour une victoire, 10 par nouvelle réaction et 25 pour une victoire sans blessure. Le boss accorde 60 XP supplémentaires. Chaque niveau rapporte un Ringpack.</p>
   <h3>Royaumes</h3>${boards.map((b, i) => `<details><summary>${b.name} · ${unlocks[i] <= p.wins ? 'Ouvert' : unlocks[i] + ' victoires'}</summary><p>${b.desc} Gardien · ${bosses[i]}. ${talents[i][2]}</p></details>`).join('')}`,
     )
     listen('#teach', () => {
@@ -326,7 +327,7 @@ export function hall({
     ]
     const rand = rng(run.seed + step * 738)
     const relic = choices[Math.floor(rand() * choices.length)]
-    const slot = Math.floor(rand() * 8)
+    rand() // Preserve event sequence for existing expeditions.
     const encounterChoices = [
       [
         'Le puits du veilleur',
@@ -348,12 +349,6 @@ export function hall({
       ],
     ]
     const event = encounterChoices[Math.floor(rand() * encounterChoices.length)]
-    const offer =
-      step === 1
-        ? [2, slot, 'Double']
-        : step === 3
-          ? [1, slot, 'Ombre']
-          : [0, slot, 'Marteau']
     const encounter = step % 2 === 0
     const cost = step === 3 ? 35 : 0
     screen(
@@ -365,18 +360,23 @@ export function hall({
   <p>${run.relics.join(' · ') || 'Aucune amélioration'}</p>
   ${
     encounter
-      ? `<p>Les anneaux conservent leurs positions entre les tours. Après chaque victoire, récupérez jusqu’à ${[35, 25, 15][run.difficulty]} PV et 25 or.</p><button id="enter" class="primary">Combattre</button>`
+      ? `<p>Les anneaux conservent leurs positions entre les tours. Après chaque victoire, récupérez jusqu’à ${[35, 25, 15][run.difficulty]} PV et 25 or.</p><button id="enter" class="primary">Combattre</button>${step === 2 || step === 4 ? '<button id="elite">Défi élite · +25 % de PV ennemis · 60 or et +2 attaque en cas de victoire</button>' : ''}`
       : `
   <h3>${step === 5 ? event[0] : step === 1 ? 'Le sanctuaire vous offre un don.' : 'Le marchand propose un échange.'}</h3>
   <div class="roles">
   ${step === 5 ? `<button id="bargain" ${run.hp <= 8 ? 'disabled' : ''}><b>Accepter le pacte</b><small>${event[1]}</small></button>` : ''}
   <button id="relic"><b>${relic[0]} ${cost ? '· 35 or' : ''}</b><small>${relic[1]}</small></button>
-  <button id="etch"><b>Graver · ${offer[2]} ${cost ? '· 35 or' : ''}</b><small>Secteur ${slot + 1} depuis le nord, dans le sens horaire. Remplace le glyphe au début des prochains combats.</small></button>
+  <button id="etch" ${run.gold < cost ? 'disabled' : ''}><b>Forge des anneaux ${cost ? '· 35 or' : ''}</b><small>Changer un glyphe, réorganiser ou renforcer un secteur. Vos ennemis en profitent aussi.</small></button>
   <button id="rest"><b>Repos gratuit</b><small>Récupérez jusqu’à 30 PV.</small></button></div>`
   }
   `,
     )
     listen('#tune', () => collection(run, camp))
+    listen('#elite', () => {
+      run.elite = step
+      run.camp = false
+      start(run)
+    })
     listen('#enter', () => {
       run.camp = false
       start(run)
@@ -396,12 +396,21 @@ export function hall({
       run.hp = Math.min(65, run.hp + 30)
       advance()
     })
-    listen('#etch', () => {
-      run.gold -= cost
-      run.upgrades.push(offer)
-      run.relics.push(offer[2])
-      advance()
-    })
+    listen('#etch', () =>
+      forge(
+        run,
+        p,
+        screen,
+        camp,
+        (entry, name) => {
+          run.gold -= cost
+          if (entry) run.upgrades.push(entry)
+          run.relics.push(name)
+          advance()
+        },
+        cost,
+      ),
+    )
     listen('#relic', () => {
       run.gold -= cost
       run.passives[relic[2]] = (run.passives[relic[2]] || 0) + relic[3]

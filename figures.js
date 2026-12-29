@@ -1070,6 +1070,65 @@ export function figure(i, look = {}, realm = 0, boss = false) {
     }
   }
 
+  // Riveted mantle, pauldrons and articulated gilt gorget.
+  head.scale.setScalar(i === 2 ? 0.86 : 0.89)
+  for (const d of sides) {
+    const mount = node(body, [0.415 * d, 1.15, 0.016], [0, 0, -0.18 * d])
+    const metal = i === 1 ? iron : i === 2 ? brass : steel
+    for (let k = 0; k < 3; k++) {
+      const radius = 0.245 - 0.025 * k
+      ell(
+        mount,
+        metal,
+        [d * k * 0.052, -k * 0.084, 0],
+        radius,
+        0.16,
+        radius * 1.12,
+      )
+      arc(
+        mount,
+        k === 0 ? gold : brass,
+        radius,
+        0.018 - k * 0.084,
+        0.019,
+        -1.62,
+        1.62,
+        0.015,
+        8,
+      )
+    }
+    for (let j = 0; j < 3; j++)
+      ell(
+        mount,
+        light,
+        [d * (j - 1) * 0.112, 0.067, 0.228 - 0.03 * Math.abs(j - 1)],
+        0.024,
+        0.028,
+        0.03,
+      )
+    if (i === 1 || boss)
+      bar(
+        mount,
+        ivory,
+        [0.06 * d, 0.09, 0],
+        [0.23 * d, 0.37, 0.025],
+        0.075,
+        0.005,
+        7,
+      )
+    line(
+      body,
+      brass,
+      [
+        [d * 0.39, 1.16, 0.19],
+        [d * 0.25, 1.06, 0.32],
+        [0, 0.99, 0.365],
+      ],
+      0.022,
+    )
+    jewel(body, gold, [d * 0.26, 1.06, 0.31], 0.055, 0.065, 0.037)
+  }
+  jewel(body, signs[i], [0, 0.98, 0.367], 0.071, 0.102, 0.049, 1)
   // Bake vertex colours, tiny paint variation and a contact gradient.
   pieces.updateMatrixWorld(true)
   const batches = [[], []]
@@ -1101,8 +1160,8 @@ export function figure(i, look = {}, realm = 0, boss = false) {
         ? new T.MeshBasicMaterial(attrs)
         : new T.MeshStandardMaterial({
             ...attrs,
-            metalness: 0.18,
-            roughness: 0.56,
+            metalness: 0.26,
+            roughness: 0.48,
           }),
     )
     mesh.castShadow = !j

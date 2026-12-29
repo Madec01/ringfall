@@ -1464,3 +1464,350 @@ main {
   background: linear-gradient(110deg, #352235, #0e0917);
   border-color: #d6ab67;
 }
+main {
+  --strip: 40px;
+  grid-template-rows: var(--head) var(--strip) minmax(0, 1fr) var(--foot);
+  --d: min(
+    94vw,
+    calc((100dvh - var(--foot) - var(--strip) - var(--head)) / 1.24)
+  );
+}
+main #forecast {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: min(94vw, 600px);
+  max-width: 100%;
+  margin: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #f3dec2;
+  font: 14px/1.1 ale;
+  padding: 0 3px;
+  background: linear-gradient(100deg, #18111ce8, #302232f5, #18111ce8);
+  border: 1px solid #977144;
+}
+#forecast b {
+  color: #ffdc94;
+  font-size: 15px;
+}
+#forecast[data-due='true'] {
+  border-color: #86e5e0;
+}
+#forecast[data-due='true'] b {
+  color: #a1fff1;
+}
+#forecast:after {
+  content: '›';
+  position: absolute;
+  right: 6px;
+  top: 15%;
+  font: 21px cin;
+}
+#ring:after {
+  content: attr(data-cost);
+  display: block;
+  font: 12px ale;
+  color: #94e5ff;
+}
+.unit[data-speed='fast'] i {
+  color: #ffa175;
+}
+.unit[data-speed='fast'] i:before {
+  content: '»';
+}
+#moment {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  top: 42%;
+  border: 1px solid #f3cb86;
+  border-radius: 20px;
+  box-shadow: 0 6px 26px #07020c;
+  background: #140e1bee;
+  padding: 7px 17px;
+  color: #ffe7b0;
+  font: 16px cin;
+  text-transform: capitalize;
+}
+#moment:empty {
+  display: none;
+}
+#moment[data-kind='lock'],
+#moment[data-kind='reaction'] {
+  color: #a8ffff;
+}
+#board[data-pulse='eclipse'] canvas {
+  animation: eclipse 0.9s;
+}
+#board[data-pulse='invert'] canvas,
+#board[data-pulse='swap'] canvas {
+  animation: swap 0.55s;
+}
+#board[data-pulse='mutation'] canvas {
+  animation: mutate 0.76s;
+}
+#board[data-pulse='lock'] canvas {
+  animation: lock 0.6s;
+}
+#board[data-pulse='align'] canvas,
+#board[data-pulse='phase'] canvas {
+  animation: flash 0.72s;
+}
+#board[data-pulse='resonate'] canvas {
+  animation: flash 0.4s 2;
+}
+#board[data-pulse='overload'] canvas {
+  animation: heat 0.6s;
+}
+@keyframes eclipse {
+  45% {
+    filter: brightness(0.34) saturate(0.4);
+  }
+}
+@keyframes lock {
+  35% {
+    filter: drop-shadow(0 0 10px #aafaff) hue-rotate(155deg);
+  }
+}
+@keyframes mutate {
+  45% {
+    filter: hue-rotate(82deg) brightness(1.3);
+  }
+}
+@keyframes swap {
+  35% {
+    filter: drop-shadow(6px 0 5px #85ffff) drop-shadow(-6px 0 5px #ff8761);
+  }
+}
+@keyframes flash {
+  45% {
+    filter: brightness(1.34) drop-shadow(0 0 9px #ebaeff);
+  }
+}
+@keyframes heat {
+  40% {
+    filter: sepia(0.4) saturate(1.8);
+  }
+}
+.nextBoard p {
+  margin: 6px 0;
+}
+.playCard .compare {
+  font-size: 16px;
+  line-height: 1.13;
+}
+.playCard #use {
+  position: sticky;
+  bottom: 0;
+}
+@media (max-width: 1000px), (max-aspect-ratio: 6/5) {
+  main {
+    --strip: 38px;
+    --head: clamp(46px, 7dvh, 68px);
+    --d: min(
+      97vw,
+      calc((100dvh - var(--foot) - var(--head) - var(--strip) - 62px) / 1.07)
+    );
+  }
+  #board {
+    top: calc(50% + 27px);
+    transform: translateY(-50%);
+  }
+  #u1,
+  #u2 {
+    top: -1%;
+    width: min(39vw, 158px);
+    padding: 3px;
+    white-space: nowrap;
+    line-height: 1.03;
+  }
+  #u1 {
+    left: 16%;
+  }
+  #u2 {
+    left: 84%;
+  }
+  .unit small {
+    position: absolute;
+    left: 1%;
+    width: 98%;
+    background: #090514ef;
+    border-radius: 4px;
+    padding: 2px;
+    white-space: normal;
+  }
+  #u0 {
+    width: 34vw;
+    max-width: 155px;
+  }
+  #controls {
+    top: 98%;
+    left: 17%;
+  }
+  #u0 {
+    top: 98%;
+    left: 84%;
+  }
+  #lesson {
+    padding: 3px 6px;
+    font-size: 13px;
+  }
+  #lesson button {
+    padding: 3px 5px;
+    margin: 1px;
+  }
+  #hand strong,
+  #hand small {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
+  }
+}
+@media (max-height: 740px) and (max-width: 1000px) {
+  main {
+    --foot: 194px;
+    --strip: 34px;
+  }
+  main #forecast,
+  #forecast b {
+    font-size: 12px;
+  }
+  #u1,
+  #u2 {
+    padding: 2px;
+    width: 40vw;
+    max-width: 138px;
+    font-size: 12px;
+  }
+  .unit strong,
+  .unit i,
+  #u0 strong {
+    font-size: 11px;
+  }
+  .unit .bar {
+    line-height: 13px;
+    font-size: 12px;
+    margin: 1px 0;
+  }
+  #u1 {
+    left: 15%;
+  }
+  #u2 {
+    left: 85%;
+  }
+  #controls {
+    left: 14%;
+    gap: 0;
+  }
+  #controls button:not(#ring) {
+    width: 29px;
+    height: 34px;
+  }
+  #u0 {
+    left: 87%;
+    font-size: 12px;
+  }
+  #hand .card {
+    height: 114px;
+  }
+  #hand .card span {
+    top: 30%;
+  }
+  #hand strong,
+  #hand small {
+    font-size: 11.5px;
+  }
+  #hand em {
+    font-size: 8px;
+  }
+  #go {
+    padding: 6px;
+  }
+}
+@media (max-height: 890px) {
+  dialog:has(.playCard) {
+    padding: 10px;
+    font-size: 15px;
+    max-height: 97dvh;
+  }
+  dialog:has(.playCard) h2 {
+    font-size: 16px;
+    margin: 3px 0 12px;
+  }
+  .playCard .tcg.full {
+    width: 100%;
+    margin: 4px auto;
+    padding: 6px 9px;
+  }
+  .playCard .full .art {
+    aspect-ratio: auto;
+    height: min(19dvh, 160px);
+  }
+  .playCard .full .art:before {
+    inset: auto 0;
+    aspect-ratio: 1;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .playCard .full .rules {
+    font-size: 15px;
+    padding: 4px;
+  }
+  .playCard .advice {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .playCard .full q {
+    font-size: 12px;
+  }
+  .playCard .compare {
+    font-size: 14px;
+  }
+  .playCard button:not(.primary) {
+    padding: 6px;
+    margin: 3px;
+  }
+  .playCard #use {
+    font-size: 17px;
+    padding: 9px;
+  }
+}
+@media (max-height: 665px) {
+  .playCard .full .art {
+    height: 75px;
+  }
+  .playCard .full .target {
+    margin: 2px;
+  }
+  .playCard .full strong {
+    min-height: 1.35em;
+  }
+  .playCard .full q {
+    margin-bottom: 1px;
+  }
+  .playCard .advice {
+    padding: 3px;
+  }
+}
+
+@media (max-width: 1000px), (max-aspect-ratio: 6/5) {
+  #u1 {
+    left: max(16%, calc(50% - 30vw + 4px));
+  }
+  #u2 {
+    left: min(84%, calc(50% + 30vw - 4px));
+  }
+  #controls {
+    left: max(14%, calc(50% - 41.5vw + 40px));
+  }
+  #u0 {
+    left: min(86%, calc(50% + 33vw - 4px));
+  }
+}
+.nextBoard > b {
+  text-wrap: balance;
+}

@@ -273,5 +273,29 @@ export function audio(opt) {
     if (id === 'Feu' || id === 'Eau')
       hit(22.02, 1.22, 0.6, id === 'Feu' ? 1.5 : 0.84)
   }
-  return { levels, play, realm, controls, score }
+  function accent(kind, label) {
+    const tones = {
+      fracture: [19.5, 1.43, 1.7],
+      invert: [3.65, 0.86, 0.75],
+      lock: [20.11, 0.8, 1.38],
+      overload: [13, 1.5, 0.58],
+      eclipse: [21.1, 1.55, 0.61],
+      mutation: [8.25, 0.84, 0.79],
+      align: [10.3, 1.8, 1.26],
+      resonate: [16.31, 1.45, 0.84],
+      swap: [0.5, 0.85, 1.3],
+      phase: [21, 1.6, 0.64],
+    }
+    const [offset, length, rate] =
+      tones[kind] ||
+      (/fracture|Fracasse/.test(label)
+        ? [21.05, 0.95, 1.22]
+        : /Parade|riposte/.test(label)
+          ? [14.76, 0.94, 0.75]
+          : [10.34, 1.32, 1.55])
+    hit(offset, length, 0.58, rate)
+    if (kind === 'align' || kind === 'resonate' || kind === 'invert')
+      hit(offset, length, 0.34, rate * 1.35, 0.14)
+  }
+  return { levels, play, realm, controls, score, accent }
 }

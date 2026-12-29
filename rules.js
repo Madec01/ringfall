@@ -1,3 +1,5 @@
+import { order, reflects, regroup } from './opponents.js'
+import { advance, price, visibleRings } from './events.js'
 import { playCard, modify } from './effects.js'
 import { bossBonus, boardBonus, endBoardTurn, spinBoard } from './boards.js'
 import { rings, cards, encounter, weapons, statuses } from './data.js'
@@ -53,12 +55,24 @@ export function aim(state, index) {
 export function move(state, index, dir) {
   if (
     state.result ||
-    state.ap < 1 ||
+    state.ap < price(state, index) ||
     ![0, 1, 2].includes(index) ||
     ![-1, 1].includes(dir)
   )
     return null
-  return spinBoard({ ...state, ap: state.ap - 1 }, index, dir)
+  const cost = price(state, index)
+  let q = spinBoard({ ...state, ap: state.ap - cost }, index, dir)
+  if (q && cost === 0) q.freeUsed = true
+  if (q && state.active?.kind === 'resonate' && !state.freeUsed) {
+    const other = (index + (state.board === 5 && state.phase !== 2 ? 2 : 1)) % 3
+    const extra = spinBoard({ ...q, board: 0 }, other, dir)
+    if (extra) {
+      q.rings = extra.rings
+      if (extra.marks) q.marks = extra.marks
+    }
+    q.freeUsed = true
+  }
+  return q
 }
 export function card(state, index, target) {
   const def = cards[index]
@@ -91,8 +105,16 @@ function describe(s) {
   })
 }
 function glyphs(s, i) {
-  const [action, element, property] = s.rings.map((r) => r[s.units[i].slot])
-  return { actor: i, order: i + 1, action, element, property }
+  const [action, element, property] = visibleRings(s).map(
+    (r) => r[s.units[i].slot],
+  )
+  return {
+    actor: i,
+    order: order(s).indexOf(i) + 1,
+    action,
+    element,
+    property: reflects(s, i) ? s.rings[2][4] : property,
+  }
 }
 function outcome(s) {
   if (!s.units[0].hp) return 'Défaite'
@@ -106,17 +128,26 @@ function act(s, i) {
     user = units[i]
   const attack = !!weapons[a],
     guard = a === 'Bouclier'
+  const tactical = s.seed != null
+  const tuning = s.tuning || { delay: 5, fatigue: 3, pressure: 4 }
   const target = attack
     ? i
       ? 0
       : s.target
-    : guard && i === 2 && live(s, s.target)
-      ? s.target
-      : i
+    : guard && user.trait === 'guard' && live(s, 3 - i)
+      ? 3 - i
+      : guard && !user.trait && i === 2 && live(s, s.target)
+        ? s.target
+        : i
   const victim = units[target]
-  const details = []
+  const details = reflects(s, i) ? ['Miroir · copie ' + p + '.'] : []
   const finish = (label) => ({
     ...event,
+    reaction:
+      details
+        .join(' ')
+        .match(/décharge|fracture|riposte|Parade|enchaînement|Fracasse/)?.[0] ||
+      (attack && e === 'Ombre' && p === 'Drain' ? 'Siphon' : ''),
     target,
     label,
     detail: details.join(' '),
@@ -124,6 +155,7 @@ function act(s, i) {
   })
   const repeat = user.last === a
   user.streak = repeat ? (user.streak || 0) + 1 : 0
+  user.previous = user.last
   user.last = a
 
   // A guard survives the intervening opposing actions, even across a round boundary.
@@ -155,6 +187,9 @@ function act(s, i) {
       reason +
       ')'
   }
+  if (s.marks)
+    for (const row of s.marks)
+      if (row[user.slot]) add(row[user.slot], 'gravure')
   const b = boardBonus(s, i)
   if (b.amount) add(b.amount, b.reason)
   modify(s, event, attack, add)
@@ -163,15 +198,34 @@ function act(s, i) {
   if (guard && e === 'Terre') add(5, 'terre')
   let chain = false
   if (attack) {
+    if (s.active?.kind === 'align' && s.active.element === e)
+      add(5, 'conjonction temporaire')
     if (s.boss && i === 1) {
       const extra = bossBonus(s, event)
       if (extra) add(...extra)
     }
-    if (repeat && !i) add(-5 * user.streak, 'arme répétée')
+    if (repeat && !i)
+      add(-(tactical ? tuning.fatigue : 5) * user.streak, 'arme répétée')
+    if (tactical) {
+      if (
+        a === 'Épée' &&
+        user.previous &&
+        user.previous !== 'Épée' &&
+        weapons[user.previous]
+      )
+        add(3, 'enchaînement')
+      if (i && user.previous === 'Vide') add(tuning.pressure, 'revanche')
+      if (a === 'Marteau' && victim.shield) {
+        const n = Math.min(8, victim.shield)
+        victim.shield -= n
+        details.push('Fracasse ' + n + ' de protection.')
+      }
+    }
     if ((i === 1 && s.turn % 2 === 1) || (i === 2 && s.turn % 2 === 0))
       add(4, 'fureur')
     if (s.used === 2 && !s.effects && s.cardTarget === i) add(-8, 'entrave')
-    if (user.frozen) add(-3, 'gel')
+    if (user.frozen) add(s.phase === 2 && s.board === 3 ? -6 : -3, 'gel')
+    if (s.phase === 2 && s.board === 1 && e === 'Feu') add(3, 'fournaise')
     if (e === 'Feu') add(2, 'brûlure')
     if (a === 'Marteau' && victim.frozen) {
       add(7, 'fracture')
@@ -219,7 +273,12 @@ function act(s, i) {
         (blocked ? ' (' + blocked + ' absorbés)' : '') +
         '.',
     )
-    if (primary && damage) {
+    if (tactical && i && id === 0 && blocked && u.owner === 0) {
+      const reflect = Math.min(6, Math.ceil(blocked / 2), user.hp)
+      user.hp -= reflect
+      details.push('Parade · renvoie ' + reflect + ' PV.')
+    }
+    if (primary && damage && user.hp) {
       if (e === 'Eau') {
         u.wet = statuses.wet.duration + (!i && s.role === 1 ? 1 : 0)
         details.push(statuses.wet.name + '.')
@@ -252,10 +311,12 @@ export function resolve(state) {
   if (state.result) return { next: state, events: [] }
   const next = { ...state, units: copy(state.units) }
   const events = []
-  for (let i = 0; i < next.units.length; i++) {
-    if (next.units[i].hp) events.push(act(next, i))
+  const sequence = order(state)
+  for (const i of sequence) {
+    if (next.units[i].hp)
+      events.push({ ...act(next, i), order: sequence.indexOf(i) + 1 })
     if (!i && next.effects?.rewind)
-      next.rings = spinBoard(next, next.cardTarget, -1).rings
+      Object.assign(next, spinBoard(next, next.cardTarget, -1))
     if ((next.result = outcome(next))) break
   }
   if (!next.result && next.curse > 0) {
@@ -274,8 +335,16 @@ export function resolve(state) {
     next.result = outcome(next)
   }
   if (!next.result) {
-    if (next.role === 0) next.riposte = Math.min(8, next.units[0].shield)
+    const me = next.units[0]
+    if (next.seed != null) {
+      const guard = events.find((e) => e.actor === 0 && e.action === 'Bouclier')
+      next.riposte = guard
+        ? (next.role === 0 ? 8 : 5) + Math.min(6, me.shield)
+        : 0
+    } else if (next.role === 0) next.riposte = Math.min(8, me.shield)
     endBoardTurn(next)
+    advance(next)
+    regroup(next)
     delete next.effects
     for (const u of next.units) {
       u.wet = Math.max(0, u.wet - 1)
@@ -287,7 +356,12 @@ export function resolve(state) {
     }
     if (!live(next, next.target)) next.target = 3 - next.target
     next.turn++
-    next.curse = Math.max(0, next.turn - 3 - (next.passives?.curseResist || 0))
+    next.curse = Math.max(
+      0,
+      next.turn -
+        (next.seed == null ? 3 : (next.tuning?.delay ?? 5)) -
+        (next.passives?.curseResist || 0),
+    )
     next.ap = next.role === 2 && next.turn % 3 === 0 ? 4 : 3
     next.used = next.cardTarget = null
     describe(next)

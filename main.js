@@ -1,3 +1,5 @@
+import { order, rule, phaseRules, exchange, byIdentity } from './opponents.js'
+import { announcement, price, visibleRings, explain } from './events.js'
 import { faces, bindDrop } from './hand.js'
 import { chapters, terrainGuide } from './campaign.js'
 import { applicationSettings, startUpdates } from './application.js'
@@ -124,7 +126,10 @@ function dropCard(el, id) {
                   ' · ' +
                   (s.ap - c.cost) +
                   ' PA restants'
-      $('#hero').dataset.hint = c.name + ' · ' + msg
+      $('#hero').dataset.hint =
+        c.name +
+        ' · ' +
+        (q && !changesOutcome(s, q) ? 'Aucun changement prévu' : msg)
       for (const i of [1, 2])
         $('#u' + i).classList.toggle('dropTarget', !!q && enemy && i === k)
       paint((q || s).units, q || s)
@@ -156,13 +161,20 @@ const bar = (u, after = u) =>
   '%;--forecast:' +
   (Math.min(u.hp, after.hp) * 100) / u.max +
   '%">' +
-  u.hp +
-  ' / ' +
-  u.max +
+  (u.hp === after.hp
+    ? u.hp + ' / ' + u.max
+    : u.hp +
+      ' → ' +
+      after.hp +
+      ' (' +
+      (after.hp > u.hp ? '+' : '') +
+      (after.hp - u.hp) +
+      ')') +
   (u.shield ? '  ◈ ' + u.shield : '') +
   '</span>'
 function paint(units = s.units, state = s) {
-  const after = busy ? units : resolve(state).next.units
+  const n = busy ? state : resolve(state).next
+  const after = busy ? units : units.map((u, i) => byIdentity(n, u, i))
   units.forEach((u, i) => {
     let el = $('#u' + i),
       e = intent(state, i)
@@ -170,7 +182,7 @@ function paint(units = s.units, state = s) {
     el.classList.toggle('mark', state.target === i)
     el.innerHTML =
       '<i>' +
-      (i + 1) +
+      e.order +
       '</i><strong>' +
       u.name +
       '</strong>' +
@@ -180,19 +192,46 @@ function paint(units = s.units, state = s) {
       (e.property === 'Zone' && e.action !== 'Vide' && e.label !== 'Éliminé'
         ? ' · Zone'
         : e.action === 'Bouclier' && e.target !== i
-          ? ' → ' + (e.target + 1)
+          ? ' → ' + (order(state).indexOf(e.target) + 1)
           : '') +
       '</em>' +
-      (u.status ? '<small>' + u.status + '</small>' : '')
-    el.title = e.detail
+      (u.status || after[i].status
+        ? '<small>' + (u.status || '→ ' + after[i].status) + '</small>'
+        : '')
+    el.title = rule(state, i) + ' ' + e.detail
+    el.dataset.speed = e.order < order(state).indexOf(0) + 1 ? 'fast' : 'normal'
   })
   $('#health').innerHTML = heart + bar(units[0], after[0])
+  if (!busy) $('#health').title = 'Fin du tour · ' + after[0].hp + ' PV'
+  if (!busy)
+    $('#go').title =
+      s.used == null ? 'Défausse · ' + cards[s.deck[0]].name : 'Résoudre'
 }
 function draw() {
   sound.score(s, busy)
   view.show(s, selected, p.look)
-  $('#forecast').textContent = s.board ? forecast(s) : 'La Crypte · Règle'
+  const banner = $('#forecast')
+  const compact = s.upcoming
+    ? announcement(s)
+        .replace('Fracture temporelle', 'Fracture')
+        .replace('Inversion des pôles', 'Inversion')
+        .replace('Engrenage grippé', 'Blocage')
+        .replace('Fin du tour', 'Ce tour')
+    : ''
+  const context = exchange(s)
+    ? 'Jumeaux ↔ · ' + forecast(s)
+    : s.active
+      ? s.active.title + ' · ' + s.active.label
+      : forecast(s)
+  banner.innerHTML = '<span>' + context + '</span><b>' + compact + '</b>'
+  banner.dataset.due = s.upcoming?.turn === s.turn
+  banner.title = 'Prévision du plateau'
+  banner.disabled = busy
   $('#forecast').hidden = false
+  $('#menu small').textContent = s.boss
+    ? '‹ Menu · Phase ' + (s.phase || 1)
+    : '‹ Menu principal'
+  $('#menu').title = 'Menu principal'
   $('#menu').disabled = busy
   paint()
   $('#turn').innerHTML =
@@ -206,10 +245,13 @@ function draw() {
     ' PA'
   renderHand()
   $('#ring').textContent = names[selected]
+  $('#ring').dataset.cost = legalRotation(s, selected)
+    ? price(s, selected) + ' PA'
+    : 'Gel'
   $('#settings').disabled = $('#info').disabled = $('#ring').disabled = busy
   $('#undo').disabled = busy || !history.length
   $('#prev').disabled = $('#next').disabled =
-    busy || !s.ap || !legalRotation(s, selected)
+    busy || s.ap < price(s, selected) || !legalRotation(s, selected)
   $('#go').textContent = busy ? 'Accélérer' : 'Résoudre'
   if (s.result) end()
 }
@@ -227,8 +269,7 @@ function apply(next, fx = 'move') {
     lesson(fx === 'card' ? 3 : Math.max(1, +$('main').dataset.lesson))
 }
 function turn(d) {
-  if (s.board === 3 && !legalRotation(s, selected))
-    return modal('Gel', forecast(s))
+  if (!legalRotation(s, selected)) return modal('Gel', forecast(s))
   apply(move(s, selected, d))
 }
 btn('#prev', () => turn(-1))
@@ -257,7 +298,8 @@ dialog.onclick = (e) => {
 function inspect(i) {
   if (busy) return
   let u = s.units[i],
-    e = intent(s, i)
+    e = intent(s, i),
+    final = byIdentity(resolve(s).next, u, i)
   modal(
     u.name,
     '<b>' +
@@ -275,9 +317,14 @@ function inspect(i) {
       ' · Soins ' +
       u.doses +
       '</p><p>Fin du tour · ' +
-      resolve(s).next.units[i].hp +
-      ' PV</p>' +
-      u.status +
+      final.hp +
+      ' PV · ' +
+      (final.status || 'aucun état') +
+      '</p>' +
+      (u.status ? 'Actuel · ' + u.status : '') +
+      '<p>' +
+      rule(s, i) +
+      '</p>' +
       (i === 1 && s.boss
         ? '<p>' + talents[s.board][0] + ' · ' + talents[s.board][2] + '</p>'
         : ''),
@@ -352,9 +399,11 @@ cv.onpointerdown = (e) => {
       modal(
         names[ring],
         ' <b>' +
-          s.rings[ring][k] +
+          visibleRings(s)[ring][k] +
           '</b><p>' +
-          s.rings.map((row) => row[k]).join(' · ') +
+          visibleRings(s)
+            .map((row) => row[k])
+            .join(' · ') +
           '</p>' +
           help,
       )
@@ -381,14 +430,40 @@ cv.onpointerup = cv.onpointercancel = (e) => {
     target(gesture.unit)
   gesture = null
 }
+function changesOutcome(a, b) {
+  const snapshot = (q) => {
+    const n = resolve(q).next
+    return JSON.stringify([
+      n.units.map((u) => [
+        u.hp,
+        u.shield,
+        u.wet,
+        u.frozen,
+        u.doses,
+        u.last,
+        u.streak,
+      ]),
+      n.rings,
+      n.marks,
+      n.curse,
+      n.upcoming,
+      n.active,
+      n.target,
+      n.riposte,
+    ])
+  }
+  return snapshot(a) !== snapshot(b)
+}
 function chooseCard(i) {
   if (s.result) return modal(cards[i].name, illustration(i, true))
   const c = cards[i],
     enemy = c.kind === 'enemy'
   function choose(k) {
     let q = card(s, i, k)
-    const before = resolve(s).next.units,
-      after = q && resolve(q).next.units
+    const endA = resolve(s).next,
+      endB = q && resolve(q).next
+    const before = s.units.map((u, j) => byIdentity(endA, u, j)),
+      after = q && s.units.map((u, j) => byIdentity(endB, u, j))
     let targets = enemy ? [1, 2].filter((j) => s.units[j].hp) : [0, 1, 2]
     let reason =
       s.used !== null
@@ -398,7 +473,8 @@ function chooseCard(i) {
           : 'Cette couronne est gelée.'
     modal(
       'Carte · ' + c.cost + ' PA',
-      illustration(i, true) +
+      '<div class="playCard">' +
+        illustration(i, true) +
         (c.persistent
           ? '<small>Persistante · Retourne sous la pioche.</small><br>'
           : '') +
@@ -410,6 +486,12 @@ function chooseCard(i) {
           .join('') +
         (q
           ? '<div class="compare">' +
+            (!changesOutcome(s, q)
+              ? '<b>Aucun changement prévu si vous résolvez maintenant.</b>'
+              : '') +
+            (announcement(s) !== announcement(q)
+              ? '<p>' + announcement(q) + '</p>'
+              : '') +
             s.units
               .map((u, j) =>
                 u.hp
@@ -418,7 +500,8 @@ function chooseCard(i) {
               )
               .join('') +
             '</div><button class="primary" id="use">Jouer la carte</button>'
-          : '<p>' + reason + '</p>'),
+          : '<p>' + reason + '</p>') +
+        '</div>',
     )
     targets.forEach((j) => btn('#pick' + j, () => choose(j)))
     if (q)
@@ -484,12 +567,24 @@ $('article').addEventListener('click', (e) => {
   if (e.target.id === 'deckNow')
     modal(
       'Pioche',
-      (s.deck || [0, 1, 2, 3])
-        .map(
-          (id, i) =>
-            '<p>' + (i < 4 ? 'Main' : i - 3) + ' · ' + cards[id].name + '</p>',
-        )
-        .join('') +
+      '<p>' +
+        (s.used == null
+          ? 'Sans carte jouée, ' + cards[s.deck[0]].name + ' sera défaussée.'
+          : cards[s.used].name +
+            (cards[s.used].persistent
+              ? ' ira sous la pioche.'
+              : ' sera défaussée.')) +
+        ' La défausse revient en fin de pioche quand il reste moins de quatre cartes.</p>' +
+        (s.deck || [0, 1, 2, 3])
+          .map(
+            (id, i) =>
+              '<p>' +
+              (i < 4 ? 'Main' : i - 3) +
+              ' · ' +
+              cards[id].name +
+              '</p>',
+          )
+          .join('') +
         'Défausse · ' +
         (s.discard || []).map((id) => cards[id].name).join(', '),
     )
@@ -628,6 +723,7 @@ function end() {
   ${
     reward
       ? `<h3>+${reward.xp} XP · Niveau ${p.level}</h3>
+  ${reward.replay ? '<p>Chapitre déjà gagné · XP réduite</p>' : ''}
   ${reward.count ? '<p>+' + reward.count + ' Ringpack' + (reward.count > 1 ? 's' : '') + '</p>' : ''}
   ${reward.discoveries.join(' · ')}`
       : ''
@@ -751,6 +847,19 @@ function burst(i, diff, c, d, element) {
     }
   $('#effect').insertAdjacentHTML('beforeend', html)
 }
+let momentTimer
+function moment(label, kind, ms) {
+  const el = $('#moment')
+  clearTimeout(momentTimer)
+  el.textContent = label
+  el.dataset.kind = kind
+  if (!opts.reduced) $('#board').dataset.pulse = kind
+  sound.accent(kind, label)
+  momentTimer = setTimeout(() => {
+    el.textContent = ''
+    delete $('#board').dataset.pulse
+  }, ms)
+}
 let skip = false
 btn('#go', async () => {
   if (busy) {
@@ -795,6 +904,15 @@ btn('#go', async () => {
         e.detail,
     ),
   })
+  const shift = next.lastEvent?.turn === s.turn ? next.lastEvent : null
+  const swap =
+    !next.result &&
+    exchange(s) &&
+    next.units[1].identity !== s.units[1].identity
+  const phase = next.phase === 2 && s.phase === 1
+  if (shift) log[0].lines.push(shift.title + ' · ' + shift.label)
+  if (swap) log[0].lines.push('Les jumeaux échangent leurs sièges.')
+  if (phase) log[0].lines.push('Phase II · ' + phaseRules[s.board])
   if (next.result) {
     reward = finish(p, next, run)
     if (run) {
@@ -813,6 +931,7 @@ btn('#go', async () => {
     trail(e, c, d)
     await new Promise((r) => setTimeout(r, d * 0.42))
     sound.play(hues[e.action] ? e.action : e.element, e)
+    if (e.reaction && !skip) moment(e.reaction, 'reaction', d)
     e.units.forEach((u, i) => {
       let diff = u.hp - units[i].hp,
         guard = u.shield - units[i].shield
@@ -828,6 +947,20 @@ btn('#go', async () => {
   s = next
   history = []
   draw()
+  if (!s.result && (shift || phase || swap)) {
+    const msg = [
+      phase && 'Phase II',
+      swap && 'Échange des jumeaux',
+      shift && shift.title,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    moment(
+      msg,
+      shift?.kind || (phase ? 'phase' : 'swap'),
+      skip ? 300 : opts.fast ? 600 : 1150,
+    )
+  }
   if (teaching && !s.result) lesson(4)
   if (s.result) sound.play(s.result)
 })
@@ -845,6 +978,61 @@ const ui = hall({
 btn('#menu', () => {
   if (!busy) ui.home()
 })
-btn('#forecast', () => modal(boards[s.board].name, terrainGuide(s.board, s)))
+function previewBoard(n) {
+  return `<div class="nextBoard"><b>${announcement(s)}</b><p>${explain(s.upcoming)}</p>
+ ${s.active ? '<p>Actif · ' + s.active.label + '. ' + explain(s.active) + '</p>' : ''}
+ <h3>Ordre de ce tour</h3>${order(s)
+   .filter((i) => s.units[i].hp)
+   .map((i) => s.units[i].name)
+   .join(' → ')}
+ ${s.units.map((u, i) => (u.hp && rule(s, i) ? '<p><b>' + u.name + '</b> · ' + rule(s, i) + '</p>' : '')).join('')}
+ ${
+   n.result
+     ? '<p>' + n.result + ' · aucun événement après le combat.</p>'
+     : '<h3>Tour ' +
+       n.turn +
+       ' · après résolution</h3>' +
+       (n.lastEvent?.turn === s.turn
+         ? '<p>' +
+           n.lastEvent.title +
+           ' · ' +
+           (n.lastEvent.kind === 'mutation'
+             ? 'Propriété ' +
+               (n.lastEvent.slot + 5) +
+               ' → ' +
+               n.rings[2][n.lastEvent.slot + 4]
+             : n.lastEvent.label) +
+           '</p>'
+         : '') +
+       (n.phase === 2 && s.phase === 1
+         ? '<p>Phase II · ' + phaseRules[n.board] + '</p>'
+         : '') +
+       n.units
+         .filter((u) => u.hp)
+         .map(
+           (u) =>
+             '<p><b>' +
+             u.name +
+             ' · ' +
+             u.hp +
+             ' PV</b><br>' +
+             visibleRings(n)
+               .map(
+                 (r, i) =>
+                   (i === 2
+                     ? intent(n, n.units.indexOf(u)).property
+                     : r[u.slot]) + (n.marks?.[i][u.slot] ? ' ✦' : ''),
+               )
+               .join(' · ') +
+             '</p>',
+         )
+         .join('')
+ }
+ </div>`
+}
+btn('#forecast', () => {
+  const n = resolve(s).next
+  modal(boards[s.board].name, previewBoard(n) + terrainGuide(s.board, s, n))
+})
 ui.home()
 startUpdates()

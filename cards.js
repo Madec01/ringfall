@@ -118,8 +118,8 @@ c(
   1,
   1,
   'La pierre garde la chaleur.',
-  'Remplace l’élément de la cible par Terre.',
-  'etch:1:Terre',
+  'Grave Terre sur la cible et réduit son attaque de 2 ce tour.',
+  'etch:1:Terre weak:2',
 )
 c(
   'Dague',
@@ -316,7 +316,7 @@ c(
 )
 c(
   'Dissolution',
-  2,
+  1,
   1,
   'La rouille chante sous la pluie.',
   'Détruit le bouclier ciblé et mouille son porteur.',
@@ -381,10 +381,10 @@ c(
 )
 c(
   'Fissure',
-  2,
+  3,
   3,
   'La pierre crie sous le poids.',
-  'Équipe le Marteau et gèle la cible.',
+  'Vise la cible, la gèle et grave Marteau devant vous.',
   'hero:0:Marteau ice aim',
 )
 c(
@@ -481,8 +481,8 @@ c(
   3,
   2,
   'Ses murs ont tenu mille ans.',
-  'Gagne 12 de protection et brise le bouclier ciblé.',
-  'ward:12 shatter',
+  'Gagne 12 de protection, brise le bouclier ciblé et annule l’événement prévu ce tour.',
+  'ward:12 shatter cancel',
 )
 c(
   'Noyade',
@@ -505,7 +505,7 @@ c(
   3,
   1,
   'Le gel réclame les vivants.',
-  'Gèle les deux ennemis et inscrit Vide sur la cible.',
+  'Gèle les ennemis et grave Vide sur la cible, même sur une couronne gelée.',
   'bothIce etch:0:Vide',
 )
 // Extension
@@ -973,8 +973,8 @@ c(
   3,
   5,
   'Le soleil refuse de mourir.',
-  'Réduit la malédiction de 9, gèle la cible et gagne 6 de protection.',
-  'curse:9 ice ward:6',
+  'Reporte le prochain événement d’un tour, réduit la malédiction de 9, gèle la cible et gagne 6 de protection.',
+  'curse:9 ice ward:6 delay',
 )
 c(
   'Garde noire',

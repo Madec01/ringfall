@@ -158,7 +158,7 @@ import { tactic } from './tactics.js'
 test('La campagne conserve ses cinq victoires et distingue les expéditions', () => {
   const p = profile()
   for (let i = 0; i < chapters.length; i++) {
-    let s = battle(p, null, i % 3, i)
+    let s = battle(p, null, i % 3, i, 711 + i * 3 + (i % 3))
     assert.equal(s.board, i)
     assert.equal(s.boss, i === 4)
     assert.equal(s.units[0].hp, 65)

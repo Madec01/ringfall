@@ -1,3 +1,4 @@
+import { visibleRings } from './events.js'
 import { spinBoard } from './boards.js'
 import * as T from 'three'
 import { wheel } from './wheel.js'
@@ -235,17 +236,24 @@ export function stage(canvas, options) {
       rim.color.setHex(board ? colors[board] : 0x9abaff)
       alive = s.units.map((u) => u.hp > 0)
       pieces.forEach((piece, i) => {
-        const key = JSON.stringify([i ? null : look, board, !!s.boss])
+        const identity = s.units[i].identity || i
+        const key = JSON.stringify([
+          i ? null : look,
+          board,
+          !!s.boss,
+          identity,
+          s.phase,
+        ])
         if (piece.key === key) return
         if (piece.m) {
           scene.remove(piece.m)
           disposeFigure(piece.m)
         }
         piece.key = key
-        piece.m = figure(i, look, board, !!s.boss)
+        piece.m = figure(identity, look, board, !!s.boss)
         scene.add(piece.m)
       })
-      w.update(s.rings, r, alive, s)
+      w.update(visibleRings(s), r, alive, s)
     },
     play(e, d, c) {
       dirty = true
@@ -257,7 +265,7 @@ export function stage(canvas, options) {
       if (event?.actor === 0 && preview?.effects?.rewind) {
         preview = spinBoard(preview, preview.cardTarget, -1)
       }
-      if (preview) w.update(preview.rings, selected, alive, preview)
+      if (preview) w.update(visibleRings(preview), selected, alive, preview)
       event = e
       duration = d
       start = performance.now()

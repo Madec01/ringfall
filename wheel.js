@@ -231,7 +231,7 @@ function iconAtlas() {
       c.translate(-256 + (i % 4) * 128, -256 + Math.floor(i / 4) * 104)
       c.translate(32, 20)
       c.shadowColor = color
-      c.shadowBlur = 22
+      c.shadowBlur = 8
       c.fillStyle = color
       const path = new Path2D(d)
       c.fill(path, 'evenodd')
@@ -419,7 +419,7 @@ function mechanism(group, brass) {
     })
     gears.instanceMatrix.needsUpdate = true
     gem.rotation.y = 0.27 * t
-    glow.material.opacity = 0.66 + 0.24 * Math.cos(3 * t)
+    glow.material.opacity = 0.45 + 0.13 * Math.cos(3 * t)
   }
 }
 function alignment() {
@@ -720,7 +720,14 @@ export function wheel() {
       )
       if (shift !== 0) {
         r.offset = r.delta - (shift ?? 0) * step
-        if (r.labels.length) lockedAt = last + 0.22
+        r.duration =
+          state?.lastEvent?.kind === 'fracture' &&
+          state.lastEvent.turn === state.turn - 1 &&
+          state.lastEvent !== r.lastEvent
+            ? 0.235
+            : 0.315
+        r.lastEvent = state?.lastEvent
+        if (r.labels.length) lockedAt = last + r.duration * 0.7
         r.delta = r.offset
         r.start = null
         r.labels = [...row]
@@ -749,7 +756,7 @@ export function wheel() {
                   ((t - assembling.begin) * assembling.speed - i * 0.18) / 0.78,
                 ),
               )
-            : Math.min(1, Math.max(0, (t - r.start) / 0.315))
+            : Math.min(1, Math.max(0, (t - r.start) / (r.duration || 0.315)))
         const delta = r.offset * (1 - f) ** 2 * (1 - 2 * f)
         motion += (delta - r.delta) * [1, -0.75, 0.58][i]
         r.delta = delta
@@ -827,11 +834,15 @@ function terrain(group) {
   }
   return {
     show(s, selected) {
-      obj.visible = !!s?.board
+      obj.visible = !!(s?.board || s?.marks || s?.active)
       if (!obj.visible) return
       const key = [
         s.board,
         s.turn,
+        s.phase,
+        s.marks?.join(),
+        s.active?.kind,
+        s.active?.ring,
         s.board === 5 ? selected : '',
         s.board === 4 ? s.rings.slice(1).join() : '',
       ].join(':')
@@ -861,7 +872,7 @@ function terrain(group) {
         c.shadowColor = '#00e3ff'
         c.shadowBlur = 8
         mark(ring, dir, '#5effed')
-      } else if (s.board === 3) {
+      } else if (frozen(s) >= 0) {
         const [a, b] = bounds[frozen(s)]
         line(c, (a + b) / 2, b - a, '#66cfff66')
         line(c, a + 0.06, 0.066, '#ddfcff')
@@ -912,9 +923,20 @@ function terrain(group) {
         })
       } else if (s.board === 5) {
         mark(selected, 1, '#ffe597')
-        mark((selected + 1) % 3, -1, '#ff8749')
+        mark((selected + (s.phase === 2 ? 2 : 1)) % 3, -1, '#ff8749')
       }
       c.restore()
+      if (s.marks)
+        s.marks.forEach((row, i) =>
+          row.forEach((n, j) => {
+            if (!n) return
+            c.save()
+            c.rotate(step * j + 0.24)
+            disc(c, 0, -bounds[i][1] + 0.17, 0.125, '#613813')
+            disc(c, 0, -bounds[i][1] + 0.17, 0.086, '#fff291')
+            c.restore()
+          }),
+        )
       map.needsUpdate = true
     },
     tick(t, energy) {

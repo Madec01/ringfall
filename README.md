@@ -6,6 +6,8 @@ Jeu tactique en français de MaDeC Games. Les deux camps partagent les mêmes tr
 
 <img src="screenshots/home.png" alt="Accueil de Ringfall" width="225"> <img src="screenshots/crypte.png" alt="Marteau de zone" width="225"> <img src="screenshots/horlogerie.png" alt="Le Pendule dans l’Horlogerie interdite" width="225">
 
+[Règles et mesures de la 3.3.0](BILAN.md)
+
 ## Les cinq sceaux
 
 <img src="screenshots/route.png" alt="Campagne" width="225"> <img src="screenshots/forge.png" alt="Forge" width="225"> <img src="screenshots/orion.png" alt="Orion" width="225">
@@ -28,7 +30,7 @@ Choisissez **Combat libre**, puis **Entrer dans la Crypte**. Glissez sur l’ann
 
 Pour neutraliser le squelette en deux gestes, tournez Action d’un cran antihoraire puis Propriété d’un cran horaire. Vous obtenez le marteau de zone et envoyez le squelette sur Vide. Il vous reste 1 PA.
 
-Le losange indique votre cible. Touchez l’autre ennemi pour le viser. Maintenez une intention pour lire les calculs. La partie sombre de la barre indique les pertes prévues. Le héros joue en premier. Une figurine éliminée perd son action. Annuler rend les PA de la dernière manipulation. Résoudre engage le tour, un second appui accélère.
+Le losange indique votre cible. Touchez l’autre ennemi pour le viser. Maintenez une intention pour lire les calculs. La partie sombre de la barre indique les pertes prévues. Les numéros indiquent l’ordre des actions. Les boucliers et les arcs passent en priorité. Une figurine éliminée perd son action. Annuler rend les PA de la dernière manipulation. Résoudre engage le tour, un second appui accélère.
 
 ## Collection et expéditions
 

@@ -21,9 +21,21 @@ export function playCard(state, def, target) {
   for (const instruction of def.ops) {
     const [op, arg, value] = instruction.split(':')
     const n = Number(arg)
-    if (['etch', 'hero', 'steal'].includes(op) && !legalRotation(s, n))
+    if (
+      def.id !== 59 &&
+      ['etch', 'hero', 'steal'].includes(op) &&
+      !legalRotation(s, n)
+    )
       return null
     switch (op) {
+      case 'cancel':
+        if (s.upcoming?.turn === s.turn)
+          s.upcoming = { ...s.upcoming, cancelled: true }
+        break
+      case 'delay':
+        if (s.upcoming)
+          s.upcoming = { ...s.upcoming, turn: s.upcoming.turn + 1 }
+        break
       case 'spin':
         s = spinBoard(s, target, n)
         break
@@ -131,7 +143,7 @@ export function modify(s, event, attack, add) {
   }
   bonus(pass[element[e]], e)
   if (p === 'Double') bonus(pass.crit, 'critique')
-  if (s.role === 0) bonus(s.riposte, 'riposte')
+  if (s.role === 0 || s.seed != null) bonus(s.riposte, 'riposte')
   if (s.role === 3 && !s.units[3 - s.target].hp) bonus(5, 'isolement')
   if (s.role === 4 && h.hp <= h.max / 2) bonus(6, 'malédiction')
   bonus(f.attack, 'carte')

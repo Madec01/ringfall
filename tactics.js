@@ -3,6 +3,13 @@ export function tactic(c) {
   const ops = c.ops.map((op) => op.split(':')[0])
   const has = (...keys) => keys.some((key) => ops.includes(key))
   const engraves = (value) => c.ops.some((op) => op.endsWith(':' + value))
+  if (has('delay'))
+    return ['Report', 'Gagnez un tour de préparation sans changer le tirage.']
+  if (has('cancel'))
+    return [
+      'Annulation',
+      'Jouez au tour annoncé pour annuler l’événement. La règle du plateau reste active.',
+    ]
   if (has('breach'))
     return [
       'Anti-garde',

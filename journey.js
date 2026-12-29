@@ -1,3 +1,5 @@
+import { cast } from './opponents.js'
+import { arm } from './events.js'
 import { bonus } from './wardrobe.js'
 import { chapters } from './campaign.js'
 import { create, cards } from './rules.js'
@@ -6,7 +8,7 @@ export const costs = [30, 65, 140, 300]
 export const roles = [
   [
     'Chevalier',
-    'Au tour suivant, ajoutez à votre attaque jusqu’à 8 points de bouclier inutilisés.',
+    'Après Bouclier, riposte de 8 au lieu de 5, plus jusqu’à 6 points de garde restante.',
   ],
   ['Alchimiste', 'Vos gels et vos effets Mouillé durent un tour de plus.'],
   ['Mécanicien', 'Gagnez 1 PA supplémentaire tous les trois tours.'],
@@ -27,7 +29,7 @@ export const stages = [
   'Sanctuaire',
   'Gardiens',
   'Marchand',
-  'Élite',
+  'Bastion',
   'Présage',
   'Boss',
 ]
@@ -157,7 +159,7 @@ export function expedition(
     relics: [],
   }
 }
-export function battle(p, run, variant = 0, chapter = null) {
+export function battle(p, run, variant = 0, chapter = null, seed = undefined) {
   const s = create(
     variant,
     chapter ?? run?.board ?? 0,
@@ -179,7 +181,20 @@ export function battle(p, run, variant = 0, chapter = null) {
       if (s.boss) u.name = i ? 'Vigile' : bosses[run.board]
       else if (run.step === 4) u.name = i ? 'Bastion' : 'Exécuteur'
     })
-    for (let [r, slot, value] of run.upgrades) s.rings[r][slot] = value
+    if (run.elite === run.step) {
+      s.elite = true
+      for (const u of s.units.slice(1)) u.hp = u.max = Math.round(u.max * 1.25)
+    }
+    for (let [r, slot, value] of run.upgrades) {
+      const row = s.rings[r]
+      if (value === 'mark') {
+        s.marks ??= Array.from({ length: 3 }, () => Array(8).fill(0))
+        s.marks[r][slot] = 3
+      } else if (value === 'swap') {
+        const j = (slot + 1) % 8
+        ;[row[slot], row[j]] = [row[j], row[slot]]
+      } else row[slot] = value
+    }
     s.deck = shuffle(run.deck, random)
   } else s.deck = p.decks[p.slot].slice()
   if (chapter != null) {
@@ -192,6 +207,14 @@ export function battle(p, run, variant = 0, chapter = null) {
       if (s.boss) u.name = i ? 'Vigile' : bosses[chapter]
     })
   }
+  arm(
+    s,
+    run
+      ? run.seed + run.step
+      : (seed ?? Math.floor(Math.random() * 4294967296)),
+    !!run,
+  )
+  cast(s)
   s.discard = []
   s.seen = []
   s.unhurt = true
@@ -221,14 +244,16 @@ export function finish(p, s, run) {
   const kills = s.units.slice(1).filter((x) => !x.hp).length
   const final = !!(win && run && s.boss)
   const challenge = final && run.day && p.daily !== run.day
-  const xp =
-    20 +
-    15 * kills +
-    (win ? 50 : 0) +
-    10 * discoveries.length +
-    (win && s.unhurt ? 25 : 0) +
-    (win && s.boss ? 60 : 0) +
-    (challenge ? 30 : 0)
+  const replay = s.chapter != null && s.chapter < (p.chapters || 0)
+  const xp = replay
+    ? 10 + 5 * kills + 10 * discoveries.length
+    : 20 +
+      15 * kills +
+      (win ? 50 : 0) +
+      10 * discoveries.length +
+      (win && s.unhurt ? 25 : 0) +
+      (win && s.boss ? 60 : 0) +
+      (challenge ? 30 : 0)
   if (challenge) p.daily = run.day
   if (win && s.chapter != null)
     p.chapters = Math.max(p.chapters || 0, s.chapter + 1)
@@ -240,7 +265,11 @@ export function finish(p, s, run) {
   }
   if (run && win) {
     run.hp = Math.min(65, s.units[0].hp + [35, 25, 15][run.difficulty])
-    run.gold += 25
+    run.gold += s.elite ? 60 : 25
+    if (s.elite) {
+      run.passives.attack = (run.passives.attack || 0) + 2
+      run.relics.push('Trophée d’élite · +2 attaque')
+    }
   }
   p.history.unshift({
     result: s.result,
@@ -250,5 +279,5 @@ export function finish(p, s, run) {
     final,
   })
   p.history.length = Math.min(30, p.history.length)
-  return { xp, count: award(p, xp), discoveries, final, challenge }
+  return { xp, replay, count: award(p, xp), discoveries, final, challenge }
 }

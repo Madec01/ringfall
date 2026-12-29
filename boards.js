@@ -44,8 +44,16 @@ export const hotSlots = (s) =>
   ][mod(s)]
 export const stars = (s) =>
   constellations[Math.floor((s.turn - 1) / 2) % constellations.length]
-export const tide = (s) => ({ ring: mod(s), dir: s.turn % 2 ? 1 : -1 })
-export const frozen = (s) => (s.board === 3 ? (mod(s) + 1) % 3 : -1)
+export const tide = (s) => ({
+  ring: mod(s),
+  dir: (s.turn % 2 ? 1 : -1) * (s.phase === 2 ? -1 : 1),
+})
+export const frozen = (s) =>
+  s.active?.kind === 'lock'
+    ? s.active.ring
+    : s.board === 3
+      ? (mod(s) + 1) % 3
+      : -1
 export function forecast(s) {
   switch (s.board) {
     case 1:
@@ -68,7 +76,9 @@ export function forecast(s) {
     case 4:
       return 'Conjonction +7 · ' + stars(s).join(' + ')
     case 5:
-      return 'Liaison inverse · Action → Élément → Propriété → Action'
+      return s.phase === 2
+        ? 'Action → Propriété → Élément → Action'
+        : 'Liaison inverse · Action → Élément → Propriété → Action'
     default:
       return 'Couronnes indépendantes'
   }
@@ -79,16 +89,19 @@ export function legalRotation(s, ring) {
 export function spinBoard(s, ring, steps) {
   if (!legalRotation(s, ring)) return null
   const rows = s.rings.slice()
-  const rotate = (i, n) =>
-    (rows[i] = rows[i].map((_, j) => rows[i][(j - n + 8) % 8]))
+  const marks = s.marks?.slice()
+  const rotate = (i, n) => {
+    rows[i] = rows[i].map((_, j) => rows[i][(j - n + 8) % 8])
+    if (marks) marks[i] = marks[i].map((_, j) => marks[i][(j - n + 8) % 8])
+  }
   rotate(ring, steps)
-  if (s.board === 5) rotate((ring + 1) % 3, -steps)
-  return { ...s, rings: rows }
+  if (s.board === 5) rotate((ring + (s.phase === 2 ? 2 : 1)) % 3, -steps)
+  return { ...s, rings: rows, ...(marks ? { marks } : {}) }
 }
 export function endBoardTurn(s) {
   if (s.board === 2) {
     const { ring, dir } = tide(s)
-    s.rings = spinBoard(s, ring, dir).rings
+    Object.assign(s, spinBoard(s, ring, dir))
   }
 }
 export function boardBonus(s, actor) {
