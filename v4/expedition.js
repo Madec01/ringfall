@@ -1,3 +1,4 @@
+import { awaken } from './instinct.js'
 import { arm } from './ascend.js'
 import { others, chart, depths } from './roads.js'
 import { prepare } from './passives.js'
@@ -110,6 +111,7 @@ export function voyage(
   return {
     ...startTrip(ids, gear, seed),
     oath,
+    instinct: true,
     hp: oath ? 20 : 30,
     max: oath ? 20 : 30,
     map: chart(seed, long, ascent),
@@ -278,9 +280,10 @@ export function embark(t, site, action) {
       ...base.units[1],
       name: 'Squelette',
       slot: 5,
-      hp: 12,
-      max: 12,
+      hp: t.instinct ? 7 : 12,
+      max: t.instinct ? 7 : 12,
     })
+  if (t.instinct && !base.boss) awaken(base)
   base.upcoming = eventFor(base, q.ascent === 10 && site === 'janus' ? 1 : 2)
   const gear = q.blessed ? ['jump', 'swap', 'wake'] : q.gear.slice()
   const fight = {

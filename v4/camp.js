@@ -1,3 +1,4 @@
+import { roster } from './instinct.js'
 import { heroes } from './magic.js'
 import { deadline } from './expedition.js'
 import { enchant, initBook } from './hand.js'
@@ -188,7 +189,7 @@ export function camp(data, go, leave, save, sound) {
  ${!n ? prepareMenu() : t.ascent ? '<button id="ascInfo" class="rankInfo">Ascension ' + t.ascent + ' · Règles ›</button>' : ''}
  <div class="roadStats"><span>♥ ${(q || t).hp} / ${(q || t).max} PV</span><span>◆ ${(q || t).embers} braises</span>${t.trail.length ? `<small>+${t.trail.at(-1).gain} gagnées</small>` : ''}</div>
  <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
- <h3>${block.goal} · ${deadline(block, t.ascent)} tours</h3><p>${block.rule}</p>
+ <h3>${block.goal} · ${deadline(block, t.ascent)} tours</h3><p>${t.instinct && roster(site) ? '<b>' + roster(site).join(' · ') + '</b><br>' : ''}${block.rule}</p>
  ${
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>

@@ -678,14 +678,14 @@ export function valid(ids) {
 export const encounters = [
   {
     name: 'Le veilleur',
-    desc: 'Le Squelette reste en haut. Touchez un siège voisin pour changer votre carte sans changer la sienne. Rotation tous les 3 tours.',
+    desc: 'Le Squelette se relève une fois avec 5 PV. Donnez le coup final avec un marteau pour l’en empêcher.',
     period: 3,
     life: 22,
     enemies: [['Squelette', 0, 27]],
   },
   {
     name: 'La patrouille',
-    desc: 'L’Assassin vous suit, le Vagabond avance ↺ ou rebrousse chemin. Après une dalle éteinte, priorité à une attaque voisine libre.',
+    desc: 'L’Assassin vous suit et frappe plus fort au contact (+3). Le Vagabond tourne autour de la roue.',
     period: 3,
     life: 23,
     enemies: [
@@ -695,7 +695,7 @@ export const encounters = [
   },
   {
     name: 'La garde de nuit',
-    desc: 'Le Gardien protège et suit l’Archer qui vous fuit. Après une dalle éteinte, priorité à une attaque voisine libre. Le fort absorbe 3 dégâts par coup.',
+    desc: 'L’Archer gagne 3 dégâts à trois sièges ou plus. Le Gardien le suit pour le protéger. Le fort absorbe 3 dégâts.',
     period: 2,
     life: 25,
     enemies: [
@@ -826,7 +826,18 @@ export function maneuver(s, op) {
 }
 const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
 function reposition(
-  { units, encounter, ids, spent, trip, title, enraged, ascent },
+  {
+    units,
+    encounter,
+    ids,
+    spent,
+    trip,
+    title,
+    enraged,
+    ascent,
+    instinct,
+    scorched,
+  },
   notes,
   events,
 ) {
@@ -901,6 +912,37 @@ function reposition(
       if (u.hp && free(units, (u.slot + 1) & 7)) move(u, 1)
     return
   }
+  if (instinct && encounter !== 3) {
+    for (const [i, u] of units.entries()) {
+      if (!i || i === 3 || !u.hp) continue
+      if (u.name === 'Assassin' && trip !== 'kiln' && !ascent) follow(u, hero)
+      else if (u.name === 'Archer') {
+        if (!ascent || !seek(i)) follow(u, hero, true)
+      } else if (u.name === 'Assassin') {
+        if (!seek(i)) follow(u, hero)
+      } else if (u.name === 'Colosse') follow(u, hero)
+      else if (u.name === 'Vampire' && !scorched) {
+        const choices = [1, -1].filter(
+          (d) => free(units, (u.slot + d) & 7) && ready((u.slot + d) & 7),
+        )
+        choices.sort(
+          (x, y) =>
+            cards[ids[(u.slot + y) & 7]].value -
+            cards[ids[(u.slot + x) & 7]].value,
+        )
+        move(u, choices[0])
+      } else if (u.name === 'Gardien') {
+        if (!seek(i)) follow(u, b)
+      } else if (u.name === 'Vagabond' && !seek(i))
+        move(
+          u,
+          [-1, 1].find((d) => free(units, (u.slot + d) & 7)),
+        )
+      else if (u.name === 'Parasite' || u.name === 'Mimique' || trip === 'kiln')
+        seek(i)
+    }
+    return
+  }
   if (encounter === 1) {
     if (!seek(1)) follow(a, hero)
     if (b.hp && !seek(2))
@@ -953,7 +995,8 @@ function reposition(
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
 import { triggers } from './passives.js'
-import { casting } from './magic.js'
+import { advantage, recall, imitate, corrupt } from './instinct.js'
+import { casting, spells, familyOf } from './magic.js'
 import { refill } from './hand.js'
 import { ascend } from './ascend.js'
 export function resolve(s, targetIndex = 1) {
@@ -972,7 +1015,24 @@ export function resolve(s, targetIndex = 1) {
       ? targetIndex
       : units.findIndex((u, i) => i && u.hp)
   const spell = s.magic ? casting(s, next, selected) : null
+  if (s.instinct) {
+    next.echo = spell?.id ?? null
+    next.rot = null
+    next.scorched = false
+    for (const u of units) {
+      delete u.copied
+      delete u.stunned
+      delete u.shattered
+    }
+  }
   function finish() {
+    if (s.instinct)
+      for (const [i, u] of units.entries()) {
+        delete u.stunned
+        delete u.shattered
+        delete u.copied
+        if (u.name === 'Mimique') u.originSlot = s.units[i].slot
+      }
     if (spell) {
       next.origin = hero.slot
       refill(spell.id === s.spell ? s : { ...s, spell: null }, next)
@@ -991,10 +1051,17 @@ export function resolve(s, targetIndex = 1) {
     const card = s.ids[user.slot],
       parts = []
     if (
+      user.stunned ||
       actor === spell?.muted ||
       (spent(s, card) && (actor !== 0 || !spell?.wake))
     ) {
-      parts.push(actor === spell?.muted ? 'Silence' : 'Dalle éteinte')
+      parts.push(
+        user.stunned
+          ? 'Revient au prochain tour'
+          : actor === spell?.muted
+            ? 'Silence'
+            : 'Dalle éteinte',
+      )
       if (!actor) perks?.rest(parts)
       events.push({
         actor,
@@ -1008,9 +1075,19 @@ export function resolve(s, targetIndex = 1) {
     }
     const baseCard = effective(s, card)
     const original = spell ? spell.modify(baseCard, actor, parts) : baseCard
-    const c = perks
+    let c = perks
       ? perks.modify(original, actor, selected, card, parts)
       : original
+    const family = (!actor && spells[spell?.id]?.tag) || familyOf(baseCard)
+    const boost =
+      s.instinct && actor && c.kind === 'attack' && advantage(user, hero)
+    if (boost) {
+      c = { ...c, value: c.value + 3 }
+      parts.push(user.name === 'Archer' ? 'Distance +3' : 'Embuscade +3')
+    }
+    if (s.instinct && user.name === 'Mimique')
+      c = imitate(s, next, actor, c, parts)
+    let drained = 0
     const guard = c.guard || (c.kind === 'guard' ? c.value : 0)
     const target =
       c.kind === 'attack'
@@ -1026,6 +1103,24 @@ export function resolve(s, targetIndex = 1) {
         const absorb = Math.min(3, budget)
         budget -= absorb
         parts.push('siège −' + absorb)
+      }
+      if (s.instinct && !actor) {
+        if (u.name === 'Squelette') u.shattered = family === 'Marteau'
+        if (u.name === 'Vampire' && family === 'Feu') {
+          next.scorched = true
+          parts.push('Vol bloqué')
+        }
+        if (u.armor) {
+          if (family === 'Marteau' || family === 'Percée' || c.pierce) {
+            u.armor = 0
+            parts.push('Armure brisée')
+          } else {
+            const absorb = Math.min(u.armor, budget)
+            u.armor -= absorb
+            budget -= absorb
+            parts.push('Armure −' + absorb)
+          }
+        }
       }
       const broken = Math.min(c.shatter || 0, u.shield)
       const blocked = c.pierce ? 0 : Math.min(budget, u.shield - broken)
@@ -1069,6 +1164,13 @@ export function resolve(s, targetIndex = 1) {
       }
       if (!actor) perks?.recover(target, loss, heal, parts)
       if (!actor && s.charm === 'fang' && loss && user.hp) heal(2)
+      if (s.instinct && user.name === 'Vampire' && !next.scorched && user.hp) {
+        drained = Math.min(loss, 3, user.max - user.hp)
+        if (drained) {
+          parts.push('Vol de vie')
+          heal(drained)
+        }
+      }
       if (c.drain && user.hp) {
         parts.push(user.name)
         heal(Math.min(loss, c.drain))
@@ -1085,7 +1187,10 @@ export function resolve(s, targetIndex = 1) {
     if (c.kind === 'heal') heal(c.value)
     if ((guard || c.selfGuard) && user.hp) {
       const protectedUnit = c.selfGuard ? user : units[target]
-      protectedUnit.shield = guard || c.selfGuard
+      protectedUnit.shield =
+        c.selfGuard && user.name === 'Mimique'
+          ? c.selfGuard
+          : guard || c.selfGuard
       protectedUnit.owner = actor
       if (c.thorns) protectedUnit.thorns = c.thorns
       else delete protectedUnit.thorns
@@ -1120,10 +1225,19 @@ export function resolve(s, targetIndex = 1) {
           delete u.thorns
         }
     }
+    if (s.instinct) recall(s, units, parts)
     events.push({
       actor,
       target,
       card,
+      ...(s.instinct
+        ? {
+            family,
+            ...(boost ? { boost: 3 } : {}),
+            ...(drained ? { drained } : {}),
+            ...(user.copied != null ? { copy: user.copied } : {}),
+          }
+        : {}),
       ...(!actor && c.kind === 'attack' ? { power: c.value } : {}),
       label: parts.join(' · '),
       units: copy(units),
@@ -1149,6 +1263,10 @@ export function resolve(s, targetIndex = 1) {
       const loss = Math.min(7, u.hp)
       u.hp -= loss
       if (s.encounter === 3 && actor) units[3 - actor].hp = u.hp
+      if (s.instinct) {
+        delete u.shattered
+        recall(s, units, notes)
+      }
       notes.push(u.name + ' −' + loss + ' PV')
       events.push({
         actor,
@@ -1226,6 +1344,7 @@ export function resolve(s, targetIndex = 1) {
     notes.push('Roue ' + sign(steps))
   }
   reposition(next, notes, events)
+  if (s.instinct && s.turn % 2 === 0) corrupt(next, notes)
   next.turn++
   finish()
   return { next, events, steps, notes }

@@ -1,3 +1,4 @@
+import { traitText } from './instinct.js'
 import { cards, effective } from './engine.js'
 import { affinity, affinityBonus, spells, bestiary, familyOf } from './magic.js'
 import { art, atlasArt, modal, sign } from './cards.js'
@@ -158,7 +159,8 @@ export function codex(back) {
        v.weak +
        '</span><small>−3 ' +
        v.strong +
-       '</small></div>',
+       '</small></div>' +
+       traitText(name),
    )
    .join('')}
  <details><summary>Familles des 60 dalles</summary>${cards.map((c) => '<p>' + c.name + ' · ' + familyOf(c) + '</p>').join('')}</details>`,

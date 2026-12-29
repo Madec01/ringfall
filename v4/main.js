@@ -1,3 +1,4 @@
+import { hunts, awaken, intention, traitText } from './instinct.js'
 import { archive, paintHand } from './grimoire.js'
 import { enchant, manage } from './hand.js'
 import { heroes, spells, affinity, affinityBonus, usable } from './magic.js'
@@ -36,6 +37,8 @@ import {
 } from './engine.js'
 import { detail, modal, sign } from './cards.js'
 import { builder } from './builder.js'
+const fights = [...encounters, ...hunts]
+const encounterOf = (s) => fights[s.duel ?? s.encounter]
 const metrics = tracker(4)
 const $ = (q) => document.querySelector(q),
   btn = (q, f) => ($(q).onclick = f)
@@ -153,16 +156,20 @@ function menu() {
       : 'Partir en expédition')
 
   atMenu()
-  const e = encounters[data.encounter],
+  const e = fights[data.encounter],
     r = currentRun(),
     active = r && !r.base.result
   $('#resume').hidden = !active
   $('#portal').classList.toggle('hasRun', !!active)
   if (active) $('#resume').textContent = 'Reprendre · Tour ' + r.base.turn
-  $('#start').textContent = active ? 'Nouveau combat' : 'Entrer dans la Crypte'
+  $('#start').textContent = active
+    ? 'Nouveau combat'
+    : data.encounter >= 4
+      ? 'Affronter · ' + e.name
+      : 'Entrer dans la Crypte'
   $('#start').classList.remove('primary')
   $('#choose').innerHTML =
-    `<small>Rencontre 0${data.encounter + 1} / 04</small>${e.name}`
+    `<small>Rencontre 0${data.encounter + 1} / 08</small>${e.name}`
   $('#story').textContent = e.desc
   $('#options').textContent =
     data.sets[data.index].name +
@@ -175,7 +182,7 @@ function menu() {
     ' · Reliques ›'
 }
 function select(n) {
-  data.encounter = (n + encounters.length) % encounters.length
+  data.encounter = (n + fights.length) % fights.length
   save()
   menu()
   sound.play('tap')
@@ -428,11 +435,12 @@ function begin(replay = false, trial = null) {
     : (trial?.base ??
       create(
         data.sets[data.index].ids,
-        data.encounter,
+        fights[data.encounter].mode ?? data.encounter,
         seed,
         data.shift === -1 ? seed % 8 : data.shift,
       ))
-  if (!trial && !replay && !challenge) enchant(base, data)
+  if (!trial && !replay && !challenge)
+    enchant(awaken(base, data.encounter), data)
   data[challenge ? 'challenge' : 'run'] = {
     day: replay ? currentRun().day : trial?.day,
     gear: replay ? currentRun().gear : data.gear.slice(),
@@ -517,8 +525,18 @@ function guide() {
       ? lessons[base.lesson][0]
       : travelling
         ? sites[base.trip].name
-        : 'La Crypte',
-    `<button id="codex">Codex illustré</button>${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Après une action non offensive, les ennemis cherchent une attaque voisine.' : encounters[base.encounter].desc}</p>
+        : challenge
+          ? 'Défi du jour'
+          : encounterOf(base).name,
+    `<button id="codex">Codex illustré</button>${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+    ${
+      base.instinct
+        ? base.units
+            .slice(1)
+            .map((u) => traitText(u.name))
+            .join('')
+        : ''
+    }
     ${base.magic ? '<p>' + heroes[base.heroClass].name + ' · ' + heroes[base.heroClass].desc + '</p><p>+3 faiblesse · −3 résistance. Contact à un siège, distance à partir de trois. Un sort et une défausse par tour.</p>' : ''}
     ${
       base.ascent
@@ -608,7 +626,7 @@ btn('#forecast', () =>
   $('#fight').classList.contains('guided') ? report() : preview(),
 )
 
-function info(s, next, i, current = null, acted = false) {
+function info(s, next, i, current = null, acted = false, event = null) {
   const u = s.units[i],
     v = next.units[i],
     id = s.ids[u.slot],
@@ -633,6 +651,7 @@ function info(s, next, i, current = null, acted = false) {
           f.strong +
           '</span></span>'
         : ''
+  const power = current ? '' : intention(s, i, next, event)
   const life = current || u
   const shield = life.shield
   const delta = v.hp - u.hp
@@ -641,7 +660,7 @@ function info(s, next, i, current = null, acted = false) {
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
  <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous'} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
- <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}</button>`
+ <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
 function showStats(s, next, snapshot, events = []) {
   $('#rivals').innerHTML = s.units
@@ -653,6 +672,7 @@ function showStats(s, next, snapshot, events = []) {
             i,
             snapshot?.[i],
             events.some((e) => e.actor === i),
+            events.find((e) => e.actor === i && !e.blast),
           )
         : '',
     )
@@ -684,17 +704,25 @@ function showStats(s, next, snapshot, events = []) {
           sound.play('tap')
           save()
           paint()
-        } else detail(s.ids[s.units[i].slot], s)
+        } else {
+          detail(s.ids[s.units[i].slot], s)
+          if (i && s.instinct)
+            $('#overlay .relic h2').insertAdjacentHTML(
+              'afterend',
+              traitText(s.units[i].name),
+            )
+        }
       }),
   )
 }
 function instructions(s, next, notes) {
   const r = currentRun()
   const scheduled = s.upcoming
-  const suffix = notes.join(' · ')
+  const suffix = notes.filter((n) => !n.startsWith('Corruption · ')).join(' · ')
   const first =
     !s.result &&
     data.tutorial &&
+    s.duel == null &&
     s.encounter === 0 &&
     s.turn === 1 &&
     r.base.ids.every((id, i) => id === wheels[0][i])
@@ -744,6 +772,7 @@ function instructions(s, next, notes) {
         next.upcoming.turn
   }
   if (next.result) line = next.result + ' prévue'
+
   if (s.result) line = s.result
   if (first && !ghost && !travelling)
     line = r.history.length
@@ -793,7 +822,9 @@ function paint(delta = 0) {
         ? sites[s.trip].name
         : challenge
           ? 'Défi'
-          : 'La Crypte') +
+          : s.duel != null
+            ? encounterOf(s).name
+            : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
     (tip ? '' : ' / ' + s.limit) +
@@ -891,8 +922,10 @@ function paint(delta = 0) {
   if (power != null && s.magic) {
     const action = $('#player .what')
     const shield = action.querySelector('small')?.outerHTML || ''
+    const victim = events[0].target
     const net =
-      s.units[events[0].target].hp - events[0].units[events[0].target].hp
+      s.units[victim].hp -
+      (events[0].units[victim].stunned ? 0 : events[0].units[victim].hp)
     action.innerHTML =
       (shield || s.units.length > 3 ? '' : cards[events[0].card].name + ' · ') +
       '<b>' +
@@ -1180,7 +1213,11 @@ async function play() {
   quick = false
   $('#fight').classList.add('busy')
   $('#go').textContent = 'Accélérer'
-  if (s.encounter === 0 && r.start.ids.every((id, i) => id === wheels[0][i]))
+  if (
+    s.duel == null &&
+    s.encounter === 0 &&
+    r.start.ids.every((id, i) => id === wheels[0][i])
+  )
     data.tutorial = false
   if (challenge && next.result === 'Victoire') {
     const best = data.best,
@@ -1210,7 +1247,7 @@ async function play() {
   } else if (next.result && !r.reward) {
     r.reward = award(data, {
       mode: travelling ? 'trip' : challenge ? 'daily' : 'free',
-      site: s.trip || String(s.encounter),
+      site: s.trip || String(s.duel ?? s.encounter),
       elite: sites[s.trip]?.elite,
       won: next.result === 'Victoire',
       step: travelling ? data.trip.trail.length + 1 : 1,
@@ -1255,7 +1292,14 @@ async function play() {
       const c = e.blast
         ? { kind: 'attack', name: 'Déflagration' }
         : e.paused
-          ? { kind: 'skip', name: 'Carte éteinte' }
+          ? {
+              kind: 'skip',
+              name: e.units[e.actor].stunned
+                ? 'Retour à la vie'
+                : e.label === 'Silence'
+                  ? 'Silence'
+                  : 'Carte éteinte',
+            }
           : cards[e.card]
       const duration = quick
         ? 40
@@ -1274,22 +1318,18 @@ async function play() {
         c.kind,
         duration,
         e.units,
-        !e.actor && !e.blast && s.spell != null ? spells[s.spell] : null,
+        e.copy != null
+          ? spells[e.copy]
+          : !e.actor && !e.blast && s.spell != null
+            ? spells[s.spell]
+            : null,
+        e,
       )
-      await pause(duration * 0.34)
+      await pause(duration * 0.42)
       $('#strike').textContent = e.label
-      sound.play(
-        {
-          heal: 'Soin',
-          guard: 'Bouclier',
-          move: 'move',
-          skip: 'Vide',
-          attack: e.card === 0 ? 'Feu' : 'Terre',
-        }[c.kind],
-        { action: c.shatter ? 'Marteau' : 'Épée' },
-      )
+      sound.impact(s, e, c, duration)
       showStats(s, next, e.units)
-      await pause(quick ? 20 : duration * 0.66)
+      await pause(quick ? 20 : duration * 0.58)
       $('#strike').textContent = ''
     }
     if (
@@ -1330,6 +1370,12 @@ async function play() {
       await pause(quick ? 20 : opts.fast ? 270 : 650)
       $('#strike').textContent = ''
     } else if (steps) sound.accent('fracture')
+    if (next.result && next.result !== 'Égalité' && !quick && !opts.reduced) {
+      const duration = opts.fast ? 365 : 740
+      $('#forecast').textContent = next.result
+      view.finale(next.result, duration)
+      await pause(duration)
+    }
   } finally {
     busy = false
     $('#fight').classList.remove('busy', 'detonate')
@@ -1386,7 +1432,7 @@ function result() {
         : 'Défi manqué'
       : s.result,
     (currentRun().record ? '<p>Nouveau record du jour !</p>' : '') +
-      `<p>${currentRun().reward || ''}</p><p>${encounters[s.encounter].name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
+      `<p>${currentRun().reward || ''}</p><p>${encounterOf(s).name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
   )
   btn('#restart', () => begin(true))
   if (challenge) $('#another').textContent = 'Menu'

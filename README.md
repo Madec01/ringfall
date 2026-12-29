@@ -4,11 +4,26 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 5.0.2 · Le grimoire**. Commencez par **Campagne · Apprendre à jouer**. Les quinze combats vont du premier cran de roue au duel contre Janus. En leçon 4, glissez Braise sur la roue et regardez la prévision du Vampire. En leçon 7, préparez Marée puis Foudre sur la même cible.
+**Version 5.2.0 · Les adversaires de la roue**
+
+Depuis le menu, utilisez les flèches autour du nom de la rencontre. Les numéros 5 à 8 ouvrent quatre combats libres, accessibles dès le départ. Sélectionnez le nom d’un ennemi pour le viser et touchez-le de nouveau pour inspecter sa carte. Le bouton **?** détaille les pouvoirs en jeu.
+
+| Rencontre | À essayer |
+| --- | --- |
+| 05 · Le festin | Enflammez votre arme pour empêcher le Vampire de se soigner et de se déplacer. |
+| 06 · Le dernier rite | Éliminez le Nécromancien en premier, puis achevez le Squelette au marteau. |
+| 07 · Le reflet | Après avoir lancé un sort offensif, évitez de donner une attaque à la Mimique. Le Parasite éteint une attaque libre les tours pairs. |
+| 08 · Le bastion | Approchez-vous de l’Archer ou attaquez le Colosse avec un marteau pour briser son armure. |
+
+Les nouvelles règles s’appliquent aux nouveaux combats libres, aux nouvelles expéditions et à certaines épreuves du dernier chapitre. Les parties en cours et les défis quotidiens conservent leurs règles. Les options **Mouvements réduits** et **Animations rapides** restent dans les réglages.
+
+[Voir les figurines et les captures](screenshots/v52)
+
+**Le grimoire**. Commencez par **Campagne · Apprendre à jouer**. Les quinze combats vont du premier cran de roue au duel contre Janus. En leçon 4, glissez Braise sur la roue et regardez la prévision du Vampire. En leçon 7, préparez Marée puis Foudre sur la même cible.
 
 <img src="screenshots/v5/braise.png" width="216" alt="Braise contre le Vampire"> <img src="screenshots/v5/library.png" width="216" alt="Grimoire"> <img src="screenshots/v5/nox412.png" width="216" alt="Nox">
 
-Dans **Grimoire**, choisissez le héros et ses douze sorts. Consultez le bestiaire pour repérer les faiblesses et résistances. Dans **Atelier**, agencez huit dalles. Les deux camps utilisent vos dalles. Seul le héros utilise vos sorts.
+Dans **Grimoire**, choisissez le héros et ses douze sorts. Consultez le bestiaire pour repérer les faiblesses et résistances. Dans **Atelier**, agencez huit dalles. Les deux camps utilisent vos dalles. La Mimique peut reproduire un sort offensif compatible pendant le tour suivant.
 
 Dans **Collection**, ouvrez les Ringpacks, fabriquez des cartes parmi les 60 dalles et 60 sorts ou essayez les tenues en 3D. Chaque niveau rapporte un coffre. Les douze premiers sorts sont acquis. Votre collection et vos roues restent sur votre appareil.
 

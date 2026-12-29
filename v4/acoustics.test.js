@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cards, create } from './engine.js'
+import { strike, tension } from './acoustics.js'
+test('La tension dépend des PV relatifs et des phases, même avec un petit maximum', () => {
+  const s = create()
+  s.units[0].hp = s.units[0].max = 18
+  s.limit = 8
+  assert.equal(tension(s), 1)
+  assert.equal(tension(s, true), 2)
+  s.boss = true
+  assert.equal(tension(s), 3)
+  s.enraged = true
+  assert.equal(tension(s), 4)
+  s.result = 'Victoire'
+  assert.equal(tension(s), 0)
+})
+test('Les 60 dalles ont des sons dans la banque et les dix attaques ont des prises distinctes', () => {
+  const samples = (id, spell = null, duration = 740, label = '') => {
+    const events = []
+    strike(
+      (...args) => events.push(args),
+      { spell },
+      { actor: 0, label },
+      cards[id],
+      duration,
+    )
+    return events
+  }
+  for (const card of cards) {
+    const layers = samples(card.id)
+    assert.ok(layers.length)
+    for (const [offset, len, volume, rate] of layers) {
+      assert.ok(offset > 0 && len > 0 && offset + len <= 24)
+      assert.ok(volume > 0 && rate > 0)
+    }
+    assert.equal(samples(card.id, null, 40).length, 1)
+  }
+  assert.equal(
+    new Set(
+      [0, 1, 3, 5, 9, 11, 12, 15, 43, 50].map((id) =>
+        JSON.stringify(samples(id)),
+      ),
+    ).size,
+    10,
+  )
+  assert.deepEqual(samples(3, 0), samples(0))
+  assert.ok(samples(1, null, 740, 'Faiblesse +3').length > samples(1).length)
+})

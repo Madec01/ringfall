@@ -7,7 +7,7 @@ export const ascentRules = [
   'Égide · Les élites commencent avec 4 de garde. Deux tours de moins contre les boss, qui protègent une face à tour de rôle avec 4 de garde.',
   'Sorcellerie · À la fin des tours pairs, un ennemi vivant reçoit au moins 4 de garde.',
   'Fissure · Votre attaque la plus puissante commence en recharge, pour les deux camps.',
-  'Renfort · Un Squelette de 12 PV rejoint chaque rencontre hors boss.',
+  'Renfort · Un Squelette rejoint chaque rencontre hors boss. En nouvelle expédition, il a 7 PV et revient une fois avec 5 PV.',
   'Agonie · Au quart de sa vie, le boss entre en phase III. Trois sièges explosent pour 7 PV à chaque tour.',
   'Horlogerie interdite · Janus clôt le voyage. Son mécanisme frappe dès le premier tour et à chaque tour.',
 ]

@@ -1,3 +1,4 @@
+import { traitText } from './instinct.js'
 import { atlasArt, modal, ranks } from './cards.js'
 import { spells, heroes, bestiary, usable, familyOf } from './magic.js'
 import { resolve, cards } from './engine.js'
@@ -63,7 +64,7 @@ export function archive(data, save, leave, sound, inventory, tab = 0) {
       )
         .map(
           ([name, v]) =>
-            `<div class="folio"><b>${name}</b><span>+3 ${v.weak}</span><small>−3 ${v.strong}</small></div>`,
+            `<div class="folio"><b>${name}</b><span>+3 ${v.weak}</span><small>−3 ${v.strong}</small></div>${traitText(name)}`,
         )
         .join(
           '',

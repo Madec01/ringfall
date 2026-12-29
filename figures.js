@@ -1,3 +1,4 @@
+import { familiar } from './familiars.js'
 // Painted miniatures. The facing axis is +Z, the pivot is the underside of the coin.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -33,9 +34,12 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     alchemist = calling === 2,
     engineer = calling === 3,
     cursed = calling === 4
+  const necro = role === 'Nécromancien',
+    colossus = role === 'Colosse',
+    revenant = role === 'Squelette'
   const ghost = role === 'Spectre',
     construct = role === 'Automate',
-    golem = role === 'Golem',
+    golem = role === 'Golem' || colossus,
     vampire = role === 'Vampire',
     mage = role === 'Mage'
   const drowned = role.startsWith('Nérée'),
@@ -49,7 +53,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     guard = role === 'Gardien'
   const second = role.endsWith('II')
   const knight = !i
-  const mantle = nox || assassin || archer || mage || ghost || reaper
+  const mantle = nox || assassin || archer || mage || ghost || reaper || necro
   const furnace = forge || guard || construct || golem
   boss = !!boss && i === 1
   look = i ? {} : look || {}
@@ -63,6 +67,10 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   ][look.armor] || [0x8397b3, 0xb3cad7]
   const signs = [dye[2], world[3], world[4]]
   if (calling) signs[0] = [0, 0x68ffcf, 0xabff43, 0xff8829, 0xec6fe6][calling]
+  if (necro) signs[i] = 0x70ff88
+  if (colossus) signs[i] = 0xff8c24
+  if (archer) signs[i] = 0xcef775
+  if (assassin) signs[i] = 0x44f7e9
   if (vampire) signs[i] = 0xff1543
   if (reaper) signs[i] = 0x72ffbc
   if (nox) signs[i] = second ? 0x9cebff : 0xf9a8ff
@@ -76,16 +84,28 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     light = 0xffe399,
     blue = dye[0],
     navy = dye[1],
-    red = nox ? 0x8838db : furnace ? 0xc42219 : world[2],
-    wine = nox
-      ? 0x320a58
-      : furnace
-        ? 0x611115
-        : realm && i
-          ? world[2]
-          : 0x4c1021,
+    red = archer
+      ? 0x426541
+      : necro
+        ? 0x431869
+        : nox
+          ? 0x8838db
+          : furnace
+            ? 0xc42219
+            : world[2],
+    wine = archer
+      ? 0x193827
+      : necro
+        ? 0x281638
+        : nox
+          ? 0x320a58
+          : furnace
+            ? 0x611115
+            : realm && i
+              ? world[2]
+              : 0x4c1021,
     hide = 0x47291e,
-    skin = world[1],
+    skin = archer ? 0x745943 : world[1],
     mint = realm && i ? world[1] : 0x919957,
     pine = 0x335025,
     bone = construct
@@ -325,8 +345,17 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   )
   head.scale.set(i === 2 ? 0.595 : 0.47, i === 2 ? 0.645 : 0.53, 0.52)
   if (golem || winter) body.scale.set(1.13, 0.96, 1.08)
+  if (role === 'Mimique' || role === 'Parasite') {
+    familiar({ role, chest, node, bar, line, ell, loft, facet, jewel })
+    body.rotation.x = -0.36
+    return bind()
+  }
   if (rogue || vampire) body.rotation.z = 0.105
-  if (archer) head.scale.multiplyScalar(0.9)
+  if (archer) head.scale.multiplyScalar(0.715)
+  else if (i === 1 || !i) head.scale.multiplyScalar(0.87)
+  if (colossus) body.scale.set(1.19, 1.015, 1.15)
+  if (assassin) body.rotation.z = -0.19
+  if (necro) body.rotation.z = -0.049
   head.joint = 2
   // Feet turned out with separate sabatons, ankle wraps, knee plates and cuisses.
   for (const s of sides) {
@@ -813,7 +842,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         -s * (i === 1 ? 0.834 : i === 2 ? 0.699 : 0.579),
       ])
       const length = [1.39, 1.302, 1.06][i]
-      const width = i === 1 ? 0.121 : knight ? 0.106 : 0.077
+      const width = i === 1 ? 0.1 : knight ? 0.106 : 0.077
       bar(handle, hide, [0, -0.31, 0], [0, 0.25, 0], 0.059)
       jewel(handle, gold, [0, -0.303, 0], 0.099, 0.123, 0.099)
       for (let k = -1; k <= 1; k++)
@@ -840,7 +869,23 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
                     : i && realm === 4
                       ? 3
                       : 0)
-      if (reaper || cursed) {
+      if (necro) {
+        handle.rotation.z = -0.292
+        bar(handle, ebony, [0, -1.03, 0], [0, 1.145, 0], 0.065)
+        for (let l = 0; l < 5; l++)
+          cyl(handle, brass, [0, l * 0.2 + 0.18, 0], 0.078, 0.078, 0.062)
+        for (const d of sides) {
+          const crook = [
+            [0, 0.794, 0],
+            [d * 0.3, 1.035, -0.028],
+            [d * 0.357, 1.27, 0],
+            [d * 0.318, 1.352, 0],
+          ]
+          line(handle, ivory, crook, 0.061)
+          bar(handle, tooth, crook[3], [d * 0.194, 1.445, 0], 0.067, 0)
+        }
+        jewel(handle, signs[i], [0, 1.165, 0.03], 0.196, 0.274, 0.196, 1)
+      } else if (reaper || cursed) {
         bar(handle, ebony, [0, -0.52, 0], [0, 1.03, 0], 0.057)
         for (let j = 0; j < 7; j++) {
           const at = (k, dr) => [
@@ -863,7 +908,8 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         jewel(handle, signs[i], [0, 1, 0.117], 0.072, 0.154, 0.069, 1)
       } else if (archer) {
         // The entire recurve and string are bound to the weapon hand.
-        const bow = node(handle, [0, 0, 0.032], [0.23, 0, -0.81])
+        const bow = node(handle, [-0.16, 0.032, 0.052], [0.23, 0, -0.97])
+        bow.scale.x = 1.25
         for (const d of sides) {
           const tip = [0.12, d * 0.952, 0.04]
           const limb = [
@@ -880,7 +926,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
             limb.map(([x, y, z]) => [x - 0.032, y, z + 0.03]),
             0.016,
           )
-          bar(bow, tooth, tip, [0.465, 0, 0.01], 0.011)
+          bar(bow, tooth, tip, [0.465, 0, 0.01], 0.016)
           jewel(
             bow,
             signs[i],
@@ -919,7 +965,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
           cyl(handle, gold, [0, h - 0.305 + k * 0.11, 0], 0.079, 0.079, 0.046)
         if (weapon === 1) {
           const hammer = node(handle, [0, h, 0], [0, 0, Math.PI / 2])
-          if (forge) {
+          if (forge || colossus) {
             hammer.scale.setScalar(1.34)
             for (const d of sides) {
               cyl(
@@ -1852,18 +1898,30 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
   if (i || rogue) {
     if (mantle) {
       // A folded pointed cowl with a deep recess and a luminous eye slit.
-      const cloth = reaper
-        ? 0x151f26
-        : ghost
-          ? 0x277274
-          : rogue
-            ? navy
-            : nox
-              ? 0x351354
-              : assassin
-                ? 0x123443
-                : 0x50244e
-      const piping = nox ? 0xb992ef : assassin ? 0x52d4c3 : 0xffbf73
+      const cloth = necro
+        ? 0x271933
+        : archer
+          ? 0x243b20
+          : reaper
+            ? 0x151f26
+            : ghost
+              ? 0x277274
+              : rogue
+                ? navy
+                : nox
+                  ? 0x351354
+                  : assassin
+                    ? 0x123443
+                    : 0x50244e
+      const piping = archer
+        ? 0x9daa63
+        : necro
+          ? 0xab9a73
+          : nox
+            ? 0xb992ef
+            : assassin
+              ? 0x52d4c3
+              : 0xffbf73
       loft(
         head,
         cloth,
@@ -2014,6 +2072,176 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
       6,
       1,
     )
+  }
+  if (necro || vampire || assassin) {
+    const cloth = necro ? 0x2d183c : vampire ? 0x5e102a : 0x142232
+    loft(
+      chest,
+      cloth,
+      [
+        [0.17, 0.54, 0.32, -0.06],
+        [0.78, 0.311, 0.257],
+        [1.28, 0.25, 0.195],
+        [1.637, 0.364, 0.24],
+      ],
+      12,
+      0.053,
+    )
+    for (const s of sides) {
+      const fold = [
+        [s * 0.09, 1.56, 0.252],
+        [s * 0.14, 0.787, 0.269],
+        [s * 0.39, 0.168, 0.294],
+      ]
+      line(chest, necro ? ivory : assassin ? 0x428285 : 0xb47952, fold, 0.022)
+      if (necro)
+        for (let k = 0; k < 3; k++) {
+          const point = [s * (0.22 + 0.147 * k), 1.56 + 0.087 * k, 0.103]
+          bar(
+            chest,
+            bone,
+            point,
+            [s * (0.57 + 0.207 * k), 1.09 + 0.1 * k, 0.208],
+            0.081,
+            0.002,
+          )
+          bar(
+            head,
+            ivory,
+            [s * 0.452, 0.233, -0.06],
+            [s * (0.79 + 0.15 * k), 1.032 - k * 0.283, -0.198],
+            0.079,
+            0.001,
+          )
+        }
+      if (vampire) {
+        facet(
+          chest,
+          wine,
+          [
+            [0, 1.38, 0.238],
+            [s * 0.645, 2.126, -0.13],
+            [s * 0.385, 1.309, 0.04],
+          ],
+          [s * 0.29, 1.658, 0.269],
+        )
+        line(
+          chest,
+          gold,
+          [
+            [0, 1.38, 0.261],
+            [s * 0.282, 1.666, 0.296],
+            [s * 0.645, 2.126, -0.13],
+          ],
+          0.022,
+        )
+      }
+    }
+    if (vampire)
+      loft(
+        head,
+        ebony,
+        [
+          [0.15, 0.473, 0.416, -0.052],
+          [0.412, 0.482, 0.455, -0.047],
+          [0.65, 0.298, 0.42, -0.19],
+          [0.751, 0, 0, -0.469],
+        ],
+        12,
+        0.041,
+      )
+    if (necro) {
+      const book = node(chest, [-0.62, 1.193, 0.544], [-0.83, -0.2, 0.09])
+      for (const d of sides) {
+        const edge = [
+          [0, 0.275, 0],
+          [d * 0.308, 0.327, 0.122],
+          [d * 0.312, -0.143, 0.106],
+          [0, -0.207, 0],
+        ]
+        facet(book, ivory, edge, [d * 0.15, 0.073, 0.015])
+        line(book, gold, edge, 0.035)
+        for (let k = 0; k < 4; k++)
+          bar(
+            book,
+            ebony,
+            [d * 0.091, k * 0.064 - 0.031, 0.045],
+            [d * 0.254, k * 0.064, 0.106],
+            0.012,
+          )
+      }
+    }
+  }
+  if (archer) {
+    const quiver = node(chest, [0.38, 1.31, -0.23], [0.13, 0, -0.44])
+    cyl(quiver, hide, [0, 0, 0], 0.124, 0.197, 1.021)
+    for (const y of [0.48, 0.36, -0.352])
+      cyl(quiver, brass, [0, y, 0], 0.205, 0.205, 0.048)
+    for (let k = -1; k <= 1; k++) {
+      const arrow = node(quiver, [k * 0.091, 0.49, 0], [0, 0, -k * 0.087])
+      bar(arrow, ivory, [0, 0, 0], [0, 0.57 + 0.043 * k, 0], 0.022)
+      jewel(arrow, 0x9cb748, [0, 0.411 + 0.043 * k, 0], 0.064, 0.164, 0.043)
+    }
+  }
+  if (revenant) {
+    const helm = node(head, [0, 0.313, -0.05], [-0.136, 0, 0.146])
+    loft(helm, iron, [
+      [0, 0.503, 0.479],
+      [0.213, 0.511, 0.453],
+      [0.415, 0.316, 0.376],
+      [0.526, 0, 0],
+    ])
+    cyl(helm, brass, [0, 0, 0], 0.536, 0.548, 0.083, 12)
+    line(
+      helm,
+      gold,
+      [
+        [0, 0.028, 0.469],
+        [0, 0.313, 0.455],
+        [0, 0.542, 0],
+        [0, 0.25, -0.46],
+      ],
+      0.033,
+    )
+    for (let k = -2; k <= 2; k++)
+      bar(
+        helm,
+        wine,
+        [0, 0.323, -0.104 * k],
+        [0, 0.83 - 0.111 * k * k, -0.316 * k],
+        0.129,
+        0.085,
+      )
+  }
+  if (colossus) {
+    for (const s of sides) {
+      const wall = node(chest, [s * 0.558, 1.449, -0.03], [0, 0, -s * 0.134])
+      for (let j = 0; j < 3; j++) {
+        const y = 0.21 * j - 0.327
+        loft(
+          wall,
+          iron,
+          [
+            [y, 0.342, 0.402],
+            [y + 0.168, 0.326, 0.403],
+            [y + 0.29, 0, 0],
+          ],
+          8,
+        )
+        line(
+          wall,
+          brass,
+          [
+            [-0.298, y, 0.243],
+            [0, y, 0.411],
+            [0.301, y, 0.231],
+          ],
+          0.041,
+        )
+      }
+    }
+    jewel(chest, brass, [0, 1.291, 0.454], 0.261, 0.324, 0.086)
+    jewel(chest, signs[i], [0, 1.291, 0.52], 0.171, 0.21, 0.076, 1)
   }
   if (mage) {
     cyl(head, wine, [0, 0.5, -0.05], 0.81, 0.754, 0.119)
@@ -2229,126 +2457,131 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     jewel(chest, gold, [0, 1.364, 0.365], 0.144, 0.228, 0.057)
     jewel(chest, signs[i], [0, 1.364, 0.419], 0.077, 0.163, 0.039, 1)
   }
-  // Parent-relative pivots bind the rigid armour and cloth sections to one skeleton.
-  pieces.updateMatrixWorld(true)
-  const pivots = [
-    [pieces, [0, 0, 0], -1],
-    [body, [0, 0.944, 0], 0],
-    [chest, [0, 1.71, 0.017], 1],
-    [chest, [i === 1 ? 0.36 : -0.36, 1.53, 0], 1],
-    [chest, [i === 1 ? -0.36 : 0.36, 1.53, 0], 1],
-    [chest, [0, 1.59, -0.094], 1],
-  ]
-  const bones = pivots.map(() => new T.Bone())
-  const points = pivots.map(([n, p]) => n.localToWorld(V(p)))
-  pivots.forEach(([, , parent], j) => {
-    bones[j].position.copy(points[j])
-    if (parent >= 0) {
-      bones[parent].add(bones[j])
-      bones[j].position.sub(points[parent])
-    }
-  })
-  bones[0].updateMatrixWorld(true)
-  const skeleton = new T.Skeleton(bones)
-  const batches = [[], []]
-  pieces.traverse((obj) => {
-    if (!obj.geo) return
-    const g = obj.geo.index ? obj.geo.toNonIndexed() : obj.geo
-    g.deleteAttribute('uv')
-    g.applyMatrix4(obj.matrixWorld)
-    const p = g.attributes.position
-    let owner = obj
-    while (owner.parent && owner.joint == null) owner = owner.parent
-    const index = new Uint16Array(p.count * 4)
-    const weights = new Float32Array(p.count * 4)
-    for (let k = 0; k < p.count; k++) {
-      index[4 * k] = owner.joint || 0
-      weights[4 * k] = 1
-    }
-    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(index, 4))
-    g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
-    const cols = []
-    const c = new T.Color(obj.paint)
-    const metal = [
-      iron,
-      steel,
-      silver,
-      gold,
-      brass,
-      light,
-      patina,
-      edge,
-    ].includes(obj.paint)
-    g.setAttribute(
-      'metalPart',
-      new T.Float32BufferAttribute(
-        new Float32Array(p.count).fill(metal ? 1 : 0),
-        1,
-      ),
-    )
-    for (let k = 0; k < p.count; k++) {
-      const v = obj.layer
-        ? 1
-        : Math.min(1.09, 0.55 + 0.22 * p.getY(k) + 0.11 * p.getZ(k)) *
-          (0.94 + 0.12 * Math.cos(p.getX(k) * 71 + p.getY(k) * 156))
-      cols.push(c.r * v, c.g * v, c.b * v)
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
-    batches[obj.layer].push(g)
-  })
-  const result = new T.Group()
-  batches.forEach((batch, j) => {
-    const g = mergeGeometries(batch)
-    const attrs = { vertexColors: true, side: T.DoubleSide }
-    const mesh = new T.SkinnedMesh(
-      g,
-      j
-        ? new T.MeshBasicMaterial(attrs)
-        : new T.MeshStandardMaterial({
-            ...attrs,
-            metalness: 0.26,
-            roughness: 0.48,
-          }),
-    )
-    if (!j) {
-      mesh.add(bones[0])
-      mesh.material.onBeforeCompile = weather
-    }
-    mesh.bind(skeleton, new T.Matrix4())
-    mesh.frustumCulled = false
-    mesh.castShadow = !j
-    mesh.receiveShadow = !j
-    result.add(mesh)
-  })
-  if ((!i && look.aura) || boss) {
-    const aura = boss ? 3 : look.aura
-    const auraPieces = []
-    const color = [0, 0xffae51, 0x8cecff, signs[i]][aura]
-    for (let k = 0; k < 21; k++) {
-      const a = k * 2.4,
-        r = 0.84 + 0.148 * Math.sin(a * 3),
-        size = k % 3 === 0 ? 0.05 : 0.028
-      const g = new T.OctahedronGeometry(size)
-      g.scale(1, aura === 1 ? 2.4 : 1.33, 1).translate(
-        Math.cos(a) * r,
-        0.21 + (k % 7) * 0.119,
-        Math.sin(a) * r,
+  return bind()
+  function bind() {
+    // Parent-relative pivots bind the rigid armour and cloth sections to one skeleton.
+    pieces.updateMatrixWorld(true)
+    const pivots = [
+      [pieces, [0, 0, 0], -1],
+      [body, [0, 0.944, 0], 0],
+      [chest, [0, 1.71, 0.017], 1],
+      [chest, [i === 1 ? 0.36 : -0.36, 1.53, 0], 1],
+      [chest, [i === 1 ? -0.36 : 0.36, 1.53, 0], 1],
+      [chest, [0, 1.59, -0.094], 1],
+    ]
+    const bones = pivots.map(() => new T.Bone())
+    const points = pivots.map(([n, p]) => n.localToWorld(V(p)))
+    pivots.forEach(([, , parent], j) => {
+      bones[j].position.copy(points[j])
+      if (parent >= 0) {
+        bones[parent].add(bones[j])
+        bones[j].position.sub(points[parent])
+      }
+    })
+    bones[0].updateMatrixWorld(true)
+    const skeleton = new T.Skeleton(bones)
+    const batches = [[], []]
+    pieces.traverse((obj) => {
+      if (!obj.geo) return
+      const g = obj.geo.index ? obj.geo.toNonIndexed() : obj.geo
+      g.deleteAttribute('uv')
+      g.applyMatrix4(obj.matrixWorld)
+      const p = g.attributes.position
+      let owner = obj
+      while (owner.parent && owner.joint == null) owner = owner.parent
+      const index = new Uint16Array(p.count * 4)
+      const weights = new Float32Array(p.count * 4)
+      for (let k = 0; k < p.count; k++) {
+        index[4 * k] = owner.joint || 0
+        weights[4 * k] = 1
+      }
+      g.setAttribute('skinIndex', new T.Uint16BufferAttribute(index, 4))
+      g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
+      const cols = []
+      const c = new T.Color(obj.paint)
+      const metal = [
+        iron,
+        steel,
+        silver,
+        gold,
+        brass,
+        light,
+        patina,
+        edge,
+      ].includes(obj.paint)
+      g.setAttribute(
+        'metalPart',
+        new T.Float32BufferAttribute(
+          new Float32Array(p.count).fill(metal ? 1 : 0),
+          1,
+        ),
       )
-      auraPieces.push(g)
+      for (let k = 0; k < p.count; k++) {
+        const v = obj.layer
+          ? 1
+          : Math.min(1.09, 0.55 + 0.22 * p.getY(k) + 0.11 * p.getZ(k)) *
+            (0.94 + 0.12 * Math.cos(p.getX(k) * 71 + p.getY(k) * 156))
+        cols.push(c.r * v, c.g * v, c.b * v)
+      }
+      g.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
+      batches[obj.layer].push(g)
+    })
+    const result = new T.Group()
+    batches.forEach((batch, j) => {
+      const g = mergeGeometries(batch)
+      const attrs = { vertexColors: true, side: T.DoubleSide }
+      const mesh = new T.SkinnedMesh(
+        g,
+        j
+          ? new T.MeshBasicMaterial(attrs)
+          : new T.MeshStandardMaterial({
+              ...attrs,
+              metalness: 0.26,
+              roughness: 0.48,
+            }),
+      )
+      if (!j) {
+        mesh.add(bones[0])
+        mesh.material.onBeforeCompile = weather
+      }
+      mesh.bind(skeleton, new T.Matrix4())
+      mesh.frustumCulled = false
+      mesh.castShadow = !j
+      mesh.receiveShadow = !j
+      result.add(mesh)
+    })
+    if ((!i && look.aura) || boss) {
+      const aura = boss ? 3 : look.aura
+      const auraPieces = []
+      const color = [0, 0xffae51, 0x8cecff, signs[i]][aura]
+      for (let k = 0; k < 21; k++) {
+        const a = k * 2.4,
+          r = 0.84 + 0.148 * Math.sin(a * 3),
+          size = k % 3 === 0 ? 0.05 : 0.028
+        const g = new T.OctahedronGeometry(size)
+        g.scale(1, aura === 1 ? 2.4 : 1.33, 1).translate(
+          Math.cos(a) * r,
+          0.21 + (k % 7) * 0.119,
+          Math.sin(a) * r,
+        )
+        auraPieces.push(g)
+      }
+      const fx = new T.Mesh(
+        mergeGeometries(auraPieces),
+        new T.MeshBasicMaterial({ color }),
+      )
+      fx.name = 'aura'
+      fx.userData.type = aura
+      result.add(fx)
     }
-    const fx = new T.Mesh(
-      mergeGeometries(auraPieces),
-      new T.MeshBasicMaterial({ color }),
-    )
-    fx.name = 'aura'
-    fx.userData.type = aura
-    result.add(fx)
+    result.userData.side = i === 1 ? 1 : -1
+    result.userData.role = role
+    return result
   }
-  result.userData.side = i === 1 ? 1 : -1
-  return result
 }
 export function updateFigure(m, t, pose = {}) {
   const {
+    victory = 0,
     wind = 0,
     strike = 0,
     block = 0,
@@ -2409,6 +2642,20 @@ export function updateFigure(m, t, pose = {}) {
     -side * (0.051 * breath + 0.25 * wind),
   )
 
+  const role = m.userData.role
+  chest.rotation.x -= 0.22 * victory
+  head.rotation.x -= 0.14 * victory
+  arm.rotation.z += side * 1.14 * victory
+  arm.rotation.x -= 0.62 * victory
+  if (role === 'Mimique') {
+    head.rotation.x +=
+      0.107 * breath + 0.55 * strike - 0.37 * wind - 0.36 * victory
+    cape.rotation.x -= 0.07 * breath
+  } else if (role === 'Parasite') {
+    arm.rotation.z += 0.122 * breath
+    shield.rotation.z -= 0.122 * breath
+    cape.rotation.x += 0.105 * breath
+  }
   const fx = m.getObjectByName('aura')
   if (!fx) return
   fx.rotation.y = t * (fx.userData.type === 2 ? -0.69 : 1)

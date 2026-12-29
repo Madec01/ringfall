@@ -26,6 +26,10 @@ function affinities(weak, strong) {
   return { weak, strong }
 }
 export const bestiary = {
+  Nécromancien: affinities('Lumière', 'Ombre'),
+  Mimique: affinities('Glace', 'Feu'),
+  Parasite: affinities('Feu', 'Eau'),
+  Colosse: affinities('Marteau', 'Lame'),
   Squelette: affinities('Marteau', 'Arc'),
   Gobelin: affinities('Glace', 'Distance'),
   Gardien: affinities('Marteau', 'Lame'),
@@ -633,6 +637,7 @@ export const spells = rows.map(
     desc,
     quote: quotes[id],
     tag: effect.tag,
+    attackSpell: effect.attack != null,
     rarity: legendary.has(id) ? 3 : epic.has(id) ? 2 : rare.has(id) ? 1 : 0,
   }),
 )

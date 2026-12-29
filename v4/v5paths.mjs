@@ -3,7 +3,7 @@ import { wheels } from './engine.js'
 import { enchant, starter } from './hand.js'
 import { voyage, embark, conclude } from './expedition.js'
 import { loot, claim } from './roads.js'
-for (const rank of [0, 5, 10])
+for (const rank of process.env.RANK ? [Number(process.env.RANK)] : [0, 5, 10])
   for (const style of ['balance', 'plain']) {
     let wins = 0,
       count = 0,

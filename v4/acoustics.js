@@ -1,0 +1,140 @@
+import { familyOf, spells } from './magic.js'
+
+// A low-health Assassin should not start every duel in the final crescendo.
+export function tension(s, resolving = false) {
+  if (!s || s.result) return 0
+  const hero = s.units[0]
+  if (
+    s.lastStand ||
+    s.enraged ||
+    hero.hp <= hero.max * 0.32 ||
+    s.limit - s.turn <= 1
+  )
+    return 4
+  const foes = s.units.slice(1).filter((u) => u.hp)
+  const pressure =
+    s.boss ||
+    s.encounter === 3 ||
+    foes.length >= 3 ||
+    hero.hp <= hero.max * 0.58
+  return Math.min(
+    4,
+    (pressure ? 3 : s.turn >= 4 || foes.length > 1 ? 2 : 1) +
+      (resolving ? 1 : 0),
+  )
+}
+
+// Start slightly before the transient. Keep the low body and the metallic
+// attack separate so a parry or a weakness can be heard over the weapon.
+const sounds = {
+  clack: [3.708, 0.31, 0.36],
+  wood: [19.844, 0.41, 0.69],
+  rock: [20.432, 0.42, 0.71],
+  weight: [21.167, 0.66, 0.54],
+  gravel: [21.895, 0.93, 0.49],
+  leather: [1.103, 0.28, 1.08],
+  hiss: [10.426, 1.1, 0.81],
+  string: [8.329, 0.24, 1.51],
+  hinge: [4.255, 0.29, 0.88],
+  steel: [13.094, 0.93, 0.56],
+  rim: [14.767, 0.85, 0.58],
+  blade: [16.339, 0.83, 0.57],
+}
+export function strike(hit, s, e, c, duration) {
+  const burst = duration < 100
+  const play = (name, speed = 1, delay = 0, level = 1) => {
+    if (burst && delay) return
+    const [offset, length, volume] = sounds[name]
+    hit(
+      offset,
+      burst ? Math.min(0.22, length) : length,
+      volume * level * (burst ? 0.45 : 1),
+      speed,
+      delay,
+    )
+  }
+  if (e.paused) return play('hinge', 0.76, 0, 0.54)
+  if (e.blast) {
+    play('weight', 0.76)
+    play('gravel', 1.31, 0.04)
+    return
+  }
+  const tag =
+    spells[e.copy]?.tag ||
+    e.family ||
+    (!e.actor && spells[s.spell]?.tag) ||
+    familyOf(c)
+  const blocked = /bloqués/.test(e.label)
+  const broken = /−\d+ garde|Armure brisée/.test(e.label)
+  const weak = e.label.includes('Faiblesse')
+  switch (tag) {
+    case 'Arc':
+      play('string', 1.1)
+      play('leather', 1.67, 0.028)
+      play('wood', 1.37, 0.102)
+      break
+    case 'Marteau':
+      play('rock', 0.84)
+      play('weight', 0.76, 0.018)
+      play('rim', 0.55, 0.045, 0.58)
+      break
+    case 'Percée':
+      play('blade', 1.3)
+      play('clack', 0.85, 0.052)
+      break
+    case 'Feu':
+      play('wood', 0.84)
+      play('gravel', 1.21, 0.015)
+      play('hiss', 0.69, 0.035)
+      break
+    case 'Eau':
+      play('gravel', 1.52)
+      play('leather', 0.54, 0.065)
+      break
+    case 'Glace':
+      play('rim', 1.45)
+      play('hinge', 1.86, 0.059)
+      play('steel', 1.7, 0.1, 0.4)
+      break
+    case 'Foudre':
+      play('clack', 1.52)
+      play('clack', 1.09, 0.06)
+      play('weight', 0.72, 0.082)
+      break
+    case 'Ombre':
+      play('hiss', 0.48)
+      play('wood', 0.64, 0.01)
+      break
+    case 'Lumière':
+      play('blade', 1.29)
+      play('hiss', 1.54, 0.06)
+      break
+    case 'Garde':
+      play('rock', 0.91)
+      play('rim', 0.76, 0.058)
+      break
+    case 'Soin':
+      play('hiss', 0.89)
+      play('hiss', 1.32, 0.14, 0.67)
+      break
+    case 'Rouage':
+      play('hinge', 0.83)
+      play('clack', 1.11, 0.12)
+      break
+    case 'Repos':
+      play('leather', 0.7)
+      break
+    default:
+      play(Math.random() < 0.5 ? 'steel' : 'blade', blocked ? 0.79 : 0.96)
+      play('wood', 1.21, 0.023, 0.82)
+  }
+  if (e.drained || e.label.includes('revient')) play('hiss', 0.53, 0.125, 0.79)
+  if (broken) {
+    play('rim', 1.19, 0.07)
+    play('gravel', 1.51, 0.13)
+  } else if (blocked) play('rim', 0.65, 0.044)
+  if (weak || e.label.includes('Décharge')) {
+    play('steel', 1.34, 0.079, 0.72)
+    play('rock', 0.89, 0.049, 0.79)
+  }
+}

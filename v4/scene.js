@@ -1,3 +1,5 @@
+import { duel } from './duel.js'
+import { familyOf } from './magic.js'
 import * as T from 'three'
 import { impact, ashes, pedestals, smooth, impulse } from '../scene.js'
 import { figure, disposeFigure, updateFigure } from '../figures.js'
@@ -88,6 +90,8 @@ export function stage(canvas, opts = {}) {
     )
   camera.position.set(0, 15, 10)
   camera.lookAt(0, 0, 0)
+  const choreography = duel(world, camera)
+  let finaleClip = null
   let dirty = true,
     last = -100,
     entry = -2000,
@@ -160,6 +164,7 @@ export function stage(canvas, opts = {}) {
     trail = tracer(world)
   function show(s, delta = 0) {
     playing = null
+    finaleClip = null
     rim.color.setHex(
       [
         0x9abaff,
@@ -247,35 +252,49 @@ export function stage(canvas, opts = {}) {
     wheel.show(s, delta, opts.reduced)
     dirty = true
   }
-  function act(actor, target, kind, duration, after, spell = null) {
+  function act(actor, target, kind, duration, after, spell = null, event = {}) {
     previous = playing?.units || units
     const card = pieces[actor]?.card
+    const family = spell?.tag || event.family || familyOf(card)
+    const attack = (kind === 'attack' || event.power != null) && !event.blast
+    const action = attack
+      ? family === 'Arc'
+        ? 'Arc'
+        : family === 'Marteau'
+          ? 'Marteau'
+          : 'Épée'
+      : weapons[kind]
+    const element =
+      spell?.tag || (attack ? (family === 'Marteau' ? 'Terre' : family) : '')
+    const blocked =
+      attack &&
+      (previous[target]?.shield > (after?.[target]?.shield || 0) ||
+        previous[target]?.armor > (after?.[target]?.armor || 0))
     playing = {
       actor,
       spell,
       target,
-      action:
-        kind === 'skip'
-          ? 'Vide'
-          : kind === 'attack' && units[actor].name === 'Archer'
-            ? 'Arc'
-            : card?.shatter
-              ? 'Marteau'
-              : weapons[kind],
-      element:
-        spell?.tag ||
-        (/feu|braise|flamme|fournaise/i.test(card?.name)
-          ? 'Feu'
-          : card?.shatter
-            ? 'Terre'
-            : /glac|givre/i.test(card?.name)
-              ? 'Glace'
-              : ''),
+      action,
+      element,
+      weak: /Faiblesse/.test(event.label),
+      blocked,
+      shattered:
+        blocked &&
+        ((!after?.[target]?.shield && !after?.[target]?.armor) ||
+          (previous[target]?.armor > 0 && !after?.[target]?.armor)),
       start: performance.now(),
       duration: Math.max(duration, 1),
       units: after || previous,
     }
-    lit.color.setHex(spell ? hue(spell) : colors[kind] || 0xffdca9)
+    lit.color.setHex(
+      spell
+        ? hue(spell)
+        : ['Feu', 'Eau', 'Glace', 'Lumière', 'Ombre', 'Foudre'].includes(
+              element,
+            )
+          ? hue({ tag: element })
+          : colors[kind] || 0xffdca9,
+    )
     entry = -2000
     dirty = true
   }
@@ -303,9 +322,17 @@ export function stage(canvas, opts = {}) {
     dirty = false
     const t = opts.reduced ? 0 : ms * 0.001
     const p =
-      !playing || opts.reduced
+      !playing || opts.reduced || finaleClip
         ? 1
         : Math.max(0, Math.min(1, (ms - playing.start) / playing.duration))
+    const finish =
+      finaleClip && !opts.reduced
+        ? {
+            won: finaleClip.won,
+            u: smooth(0, finaleClip.duration, ms - finaleClip.start),
+          }
+        : null
+    choreography(playing, p, spots, finish)
     const age = opts.reduced ? 2 : (ms - entry) * 0.001
     const pulse = impulse(0.08, 0.27, 0.87, age)
     amber.intensity = 2.14 + 0.09 * Math.sin(t * 5) + 0.06 * Math.cos(t * 13)
@@ -323,7 +350,7 @@ export function stage(canvas, opts = {}) {
     ground.tick(t, angle)
     invoke(playing, p, units[playing?.actor]?.slot, lit.color)
     magic.tick(playing, p, t, spots)
-    trail(playing, p, spots, lit.color)
+    trail(playing?.action === 'Arc' ? null : playing, p, spots, lit.color)
     effect(playing, p, lit.color)
     burn(
       playing,
@@ -337,7 +364,13 @@ export function stage(canvas, opts = {}) {
         m.visible = shadow.visible = sigil.visible = false
         return
       }
-      const death = playing?.units[i].hp === 0 ? smooth(0.5, 0.99, p) : 0
+      const recalled = playing?.units[i].stunned && !previous[i].stunned
+      const death =
+        playing?.units[i].hp === 0
+          ? smooth(0.5, 0.99, p)
+          : recalled
+            ? 0.93 * impulse(0.42, 0.64, 0.98, p)
+            : 0
       const time = age - 0.1 * i
       const arrival = 1 - smooth(0, 0.5, time)
       const scale =
@@ -371,18 +404,25 @@ export function stage(canvas, opts = {}) {
         z =
           v + (b - v) * travel + (jumpSeats ? curve * (u - a) : 0.064 * b * hop)
       m.visible = shadow.visible = scale > 0.001
-      sigil.visible = time > 0 && time < 0.8
+      const sealAge = recalled ? (p - 0.43) * 1.48 : time
+      sigil.visible = sealAge > 0 && sealAge < 0.8
       if (sigil.visible) {
         sigil.position.set(x, -0.1, z)
-        sigil.scale.setScalar(0.05 + smooth(0, 0.5, time))
-        sigil.rotation.z = time * 3
-        sigil.material.opacity = impulse(0, 0.24, 0.8, time)
+        sigil.scale.setScalar(0.05 + smooth(0, 0.5, sealAge))
+        sigil.rotation.z = sealAge * 3
+        sigil.material.opacity = impulse(0, 0.24, 0.8, sealAge)
       }
       if (!m.visible) return
       const weapon = playing?.actor === i && p < 1 ? playing.action : ''
+      const victory =
+        finish && ((finish.won && !i) || (!finish.won && i))
+          ? impulse(0, 0.35, 1, finish.u)
+          : 0
       const attack =
         weapon === 'Épée' || weapon === 'Marteau' || weapon === 'Arc'
-      const wind = attack ? impulse(0, 0.2, 0.37, p) : 0
+      const wind = attack
+        ? impulse(0, weapon === 'Marteau' ? 0.266 : 0.2, 0.37, p)
+        : 0
       const strike = attack ? impulse(0.18, 0.42, 0.9, p) : 0
       const damage =
         playing?.units[i].hp < previous[i].hp ? impulse(0.41, 0.54, 0.91, p) : 0
@@ -393,7 +433,10 @@ export function stage(canvas, opts = {}) {
       const heal = weapon === 'Soin' ? impulse(0.06, 0.4, 0.92, p) : 0
       const [tx, tz] = spots[playing?.target] || spots[i]
       const jump =
-        attack && weapon !== 'Arc' ? impulse(0.15, 0.31, 0.52, p) * 0.58 : 0
+        attack && weapon !== 'Arc'
+          ? impulse(0.13, 0.294, 0.437, p) *
+            (weapon === 'Marteau' ? 1.32 : 0.67)
+          : 0
       const leap =
         weapon === 'Arc'
           ? 0
@@ -403,10 +446,15 @@ export function stage(canvas, opts = {}) {
                 1 - 2.17 / Math.max(0.1, Math.hypot(tx - x, tz - z)),
               ) -
             wind * 0.026
-      const bx = x + (tx - x) * leap + 0.02 * damage * x
+      const [ax, az] = spots[playing?.actor] || spots[i]
+      const push =
+        (damage * (playing?.weak ? 0.63 : 0.36)) /
+        Math.max(0.5, Math.hypot(x - ax, z - az))
+      const bx = x + (tx - x) * leap + push * (x - ax)
       const bz =
-        z + (tz - z) * leap + (i ? -1 : 1) * (0.18 * damage + 0.38 * arrival)
+        z + (tz - z) * leap + push * (z - az) + (i ? -1 : 1) * 0.38 * arrival
       const rise =
+        0.19 * victory +
         arrival * 1.05 +
         heal * 0.25 +
         jump +
@@ -440,6 +488,7 @@ export function stage(canvas, opts = {}) {
       )
       Object.assign(pose, {
         wind,
+        victory,
         cast:
           playing?.spell && playing.actor === i ? impulse(0, 0.19, 0.63, p) : 0,
         strike,
@@ -484,6 +533,15 @@ export function stage(canvas, opts = {}) {
     forecast,
     show,
     act,
+    finale(result, duration) {
+      if (opts.reduced || result === 'Égalité') return
+      finaleClip = {
+        won: result === 'Victoire',
+        duration,
+        start: performance.now(),
+      }
+      dirty = true
+    },
     hit(x, y) {
       const b = canvas.getBoundingClientRect()
       const dx = ((x - b.left) / b.width - 0.5) * span

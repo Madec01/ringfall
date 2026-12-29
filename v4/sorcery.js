@@ -141,7 +141,8 @@ export function sorcery(world) {
     },
     tick(event, p, t, spots) {
       const spell = event?.spell
-      seal.visible = (!!prepared && !event) || (!!spell && p < 0.45)
+      seal.visible =
+        (!!prepared && !event) || (!!spell && !event.actor && p < 0.45)
       if (seal.visible) {
         seal.rotation.z = t * 0.84 + p * 2
         seal.scale.setScalar(event ? 1.13 + 0.4 * Math.sin(p * 7) : 1.074)
@@ -154,8 +155,9 @@ export function sorcery(world) {
       const target = spots[event?.target] || spots[0]
       const lightning =
         spell?.tag === 'Foudre' || /foudre|éclair/i.test(spell?.name)
-      rays(spots[0], target, visible ? p : 0, color, lightning)
-      filament(spots[0], target, visible ? p : 0, color, lightning)
+      const source = spots[event?.actor] || spots[0]
+      rays(source, target, visible ? p : 0, color, lightning)
+      filament(source, target, visible ? p : 0, color, lightning)
       rune.visible = shards.visible = visible && p > 0.27
       if (!rune.visible) return
       const u = smooth(0.27, 1, p),

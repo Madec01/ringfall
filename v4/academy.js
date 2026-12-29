@@ -1,3 +1,4 @@
+import { awaken } from './instinct.js'
 import { create, wheels } from './engine.js'
 import { enchant, starter } from './hand.js'
 export const chapters = ['L’éveil', 'La maîtrise', 'Les épreuves']
@@ -149,6 +150,7 @@ export function school(i, data) {
     s.book.draw = starter().filter((n) => !hand.includes(n))
   }
   if (i === 7) s.passives = ['riposte']
+  if (i >= 10 && i < 14) awaken(s)
   if (i === 10) {
     s.hunt = 2
     s.limit = 5

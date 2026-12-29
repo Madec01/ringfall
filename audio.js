@@ -1,3 +1,4 @@
+import { tension, strike } from './v4/acoustics.js'
 import { write } from './save.js'
 // A shared score bus keeps the volume independent from Foley and room tone.
 export function audio(opt, prefix = '') {
@@ -10,6 +11,8 @@ export function audio(opt, prefix = '') {
     duelMix,
     menuMix,
     filter,
+    bass,
+    duck,
     intensity = 0,
     zone = 0
   let music,
@@ -64,25 +67,19 @@ export function audio(opt, prefix = '') {
     const combat = duel && intensity > 0
     menuMix.gain.setTargetAtTime(combat ? 0 : 1, t, 0.38)
     duelMix.gain.setTargetAtTime(
-      combat ? [0, 0.68, 0.94, 1.14][intensity] : 0,
+      combat ? [0, 0.69, 0.83, 0.97, 1.07][intensity] : 0,
       t,
-      combat ? 0.16 : 0.45,
+      combat ? 0.36 : 0.5,
     )
+    bass.gain.setTargetAtTime([-1, -1.5, 0, 1.2, 2.4][intensity], t, 0.4)
     filter.frequency.setTargetAtTime(
-      [950, 1850, 7400, 14000][intensity],
+      [950, 2400, 4600, 8700, 15500][intensity],
       t,
       0.22,
     )
   }
   function score(state, resolving = false) {
-    const level =
-      !state || state.result
-        ? 0
-        : state.boss || state.units[0].hp <= 22
-          ? 3
-          : resolving || state.turn >= 5
-            ? 2
-            : 1
+    const level = tension(state, resolving)
     if (level === intensity) return
     intensity = level
     arrange()
@@ -150,7 +147,15 @@ export function audio(opt, prefix = '') {
     ctx = new AudioContext()
     music = ctx.createGain()
     music.gain.value = opt.music / 100
-    music.connect(ctx.destination)
+    const master = ctx.createDynamicsCompressor()
+    master.threshold.value = -6
+    master.knee.value = 6
+    master.ratio.value = 8
+    master.attack.value = 0.003
+    master.release.value = 0.14
+    master.connect(ctx.destination)
+    duck = ctx.createGain()
+    music.connect(duck).connect(master)
     menuMix = ctx.createGain()
     menuMix.connect(music)
     filter = ctx.createBiquadFilter()
@@ -158,13 +163,31 @@ export function audio(opt, prefix = '') {
     filter.Q.value = 0.45
     duelMix = ctx.createGain()
     duelMix.gain.value = 0
-    duelMix.connect(filter).connect(music)
+    bass = ctx.createBiquadFilter()
+    bass.type = 'lowshelf'
+    bass.frequency.value = 185
+    duelMix.connect(filter).connect(bass).connect(music)
     ctx.onstatechange = controls
     wake()
     fx = ctx.createGain()
     air = ctx.createGain()
-    fx.connect(ctx.destination)
-    air.connect(ctx.destination)
+    fx.connect(master)
+    air.connect(master)
+    // Two short, damped reflections, no feedback loop or generated noise.
+    const wall = ctx.createBiquadFilter()
+    wall.frequency.value = 3100
+    wall.Q.value = 0.4
+    fx.connect(wall)
+    for (const [seconds, level] of [
+      [0.039, 0.137],
+      [0.084, 0.078],
+    ]) {
+      const echo = ctx.createDelay(0.1)
+      echo.delayTime.value = seconds
+      const amount = ctx.createGain()
+      amount.gain.value = level
+      wall.connect(echo).connect(amount).connect(master)
+    }
     ambience()
     levels()
   }
@@ -209,6 +232,20 @@ export function audio(opt, prefix = '') {
     voice.start(t, offset, duration)
     voice.stop(end + 0.01)
   }
+  function impact(s, e, card, duration) {
+    init()
+    if (document.hidden) return
+    if (opt.buzz && duration > 100 && !e.paused)
+      navigator.vibrate?.(e.label.includes('Faiblesse') ? 23 : 9)
+    if (!opt.sound || !bank) return
+    if (!e.paused && duration > 100) {
+      const t = ctx.currentTime
+      duck.gain.cancelScheduledValues(t)
+      duck.gain.setTargetAtTime(0.77, t, 0.016)
+      duck.gain.setTargetAtTime(1, t + 0.14, 0.12)
+    }
+    strike(hit, s, e, card, duration)
+  }
   function play(id, e) {
     init()
     if (opt.buzz && id !== 'tap') navigator.vibrate?.(12)
@@ -238,12 +275,15 @@ export function audio(opt, prefix = '') {
       return
     }
     if (id === 'Défaite') {
-      hit(21, 2.4, 0.95, 0.72)
+      hit(14.765, 1.1, 0.51, 0.51)
+      hit(21.15, 2.25, 0.78, 0.74, 0.1)
       return
     }
     if (id === 'Soin' || id === 'Victoire') {
       hit(10.31, 2.6, 0.94, 0.85)
       if (id === 'Victoire') {
+        hit(16.34, 0.98, 0.46, 0.95)
+        hit(19.84, 0.43, 0.48, 0.86, 0.032)
         hit(10.31, 2.5, 0.7, 1.27, 0.28)
         hit(10.31, 2.5, 0.66, 1.7, 0.53)
       }
@@ -297,5 +337,5 @@ export function audio(opt, prefix = '') {
     if (kind === 'align' || kind === 'resonate' || kind === 'invert')
       hit(offset, length, 0.34, rate * 1.35, 0.14)
   }
-  return { levels, play, realm, controls, score, accent }
+  return { levels, play, realm, controls, score, accent, impact }
 }
