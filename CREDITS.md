@@ -18,3 +18,7 @@ Les figurines, la mécanique, les textures du plateau et les glyphes sont constr
 
 - [Three.js](https://threejs.org), auteurs de Three.js, licence MIT dans assets/three.txt.
 - [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel), Natanael Gama, et [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans), Juan Pablo del Peral et contributeurs, via Fontsource. Licences SIL Open Font License dans assets/cinzel.txt et assets/alegreya-sans.txt.
+
+## Édition 3.0
+
+Illustration d’accueil, coffret, décors des royaumes et huit planches originales de cartes générés avec OpenAI ImageGen pour RINGFALL. Chaque entrée du Codex sélectionne sa propre illustration. Encadrements, animations du verrou, atelier, sculptures des gardiens et personnalisations sont réalisés en code. Les six ambiances sonores sont synthétisées en temps réel sur la même composition originale.

@@ -1,10 +1,17 @@
+import { playCard, modify } from './effects.js'
+import { bossBonus, boardBonus, endBoardTurn, spinBoard } from './boards.js'
 import { rings, cards, encounter, weapons, statuses } from './data.js'
 export { cards, help } from './data.js'
 
 function shift(row, steps) {
   return row.map((_, i) => row[(i - steps + 8) % 8])
 }
-export function create(variant = 0) {
+export function create(
+  variant = 0,
+  board = 0,
+  passives = {},
+  role = undefined,
+) {
   const offset = [
     [0, 0, 0],
     [2, 1, -2],
@@ -12,6 +19,9 @@ export function create(variant = 0) {
   ][variant % 3]
   return {
     variant,
+    board,
+    passives,
+    ...(role === undefined ? {} : { role }),
     turn: 1,
     ap: 3,
     used: null,
@@ -40,11 +50,6 @@ export function aim(state, index) {
     ? { ...state, target: index }
     : null
 }
-function rotate(state, index, steps) {
-  const rows = state.rings.slice()
-  rows[index] = shift(rows[index], steps)
-  return { ...state, rings: rows }
-}
 export function move(state, index, dir) {
   if (
     state.result ||
@@ -53,7 +58,7 @@ export function move(state, index, dir) {
     ![-1, 1].includes(dir)
   )
     return null
-  return rotate({ ...state, ap: state.ap - 1 }, index, dir)
+  return spinBoard({ ...state, ap: state.ap - 1 }, index, dir)
 }
 export function card(state, index, target) {
   const def = cards[index]
@@ -61,31 +66,15 @@ export function card(state, index, target) {
     !def ||
     state.result ||
     state.used !== null ||
+    (state.deck && !state.deck.slice(0, 4).includes(index)) ||
     state.ap < def.cost ||
     !Number.isInteger(index)
   )
     return null
   if (def.kind === 'enemy' ? !live(state, target) : ![0, 1, 2].includes(target))
     return null
-  const next = {
-    ...state,
-    used: index,
-    cardTarget: target,
-    ap: state.ap - def.cost,
-  }
-  if (index === 3) return rotate(next, target, 2)
-  if (index === 1) {
-    const rows = state.rings.slice()
-    const row = (rows[target] = rows[target].slice())
-    const i = state.units[0].slot,
-      j = (i + 1) % 8
-    ;[row[i], row[j]] = [row[j], row[i]]
-    next.rings = rows
-  } else {
-    next.units = copy(state.units)
-    if (index === 0) next.units[target].shield = 0
-    describe(next)
-  }
+  const next = playCard(state, def, target)
+  if (next) describe(next)
   return next
 }
 const copy = (units) => units.map((u) => ({ ...u }))
@@ -166,15 +155,22 @@ function act(s, i) {
       reason +
       ')'
   }
+  const b = boardBonus(s, i)
+  if (b.amount) add(b.amount, b.reason)
+  modify(s, event, attack, add)
   if (p === 'Double') add(Math.floor(base / 2), 'double')
   if (p === 'Écho' && repeat) add(8, 'écho')
   if (guard && e === 'Terre') add(5, 'terre')
   let chain = false
   if (attack) {
+    if (s.boss && i === 1) {
+      const extra = bossBonus(s, event)
+      if (extra) add(...extra)
+    }
     if (repeat && !i) add(-5 * user.streak, 'arme répétée')
     if ((i === 1 && s.turn % 2 === 1) || (i === 2 && s.turn % 2 === 0))
       add(4, 'fureur')
-    if (s.used === 2 && s.cardTarget === i) add(-8, 'entrave')
+    if (s.used === 2 && !s.effects && s.cardTarget === i) add(-8, 'entrave')
     if (user.frozen) add(-3, 'gel')
     if (e === 'Feu') add(2, 'brûlure')
     if (a === 'Marteau' && victim.frozen) {
@@ -225,14 +221,17 @@ function act(s, i) {
     )
     if (primary && damage) {
       if (e === 'Eau') {
-        u.wet = statuses.wet.duration
+        u.wet = statuses.wet.duration + (!i && s.role === 1 ? 1 : 0)
         details.push(statuses.wet.name + '.')
       }
       if (e === 'Glace') {
-        u.frozen = statuses.frozen.duration
+        u.frozen = statuses.frozen.duration + (!i && s.role === 1 ? 1 : 0)
         details.push(statuses.frozen.name + '.')
       }
-      const leech = (e === 'Ombre' ? 2 : 0) + (p === 'Drain' ? 3 : 0)
+      const leech =
+        (e === 'Ombre' ? 2 : 0) +
+        (p === 'Drain' ? 3 : 0) +
+        (!i ? s.passives?.leech || 0 : 0)
       if (leech) heal(user, Math.min(damage, leech))
     }
     return damage
@@ -255,6 +254,8 @@ export function resolve(state) {
   const events = []
   for (let i = 0; i < next.units.length; i++) {
     if (next.units[i].hp) events.push(act(next, i))
+    if (!i && next.effects?.rewind)
+      next.rings = spinBoard(next, next.cardTarget, -1).rings
     if ((next.result = outcome(next))) break
   }
   if (!next.result && next.curse > 0) {
@@ -273,6 +274,9 @@ export function resolve(state) {
     next.result = outcome(next)
   }
   if (!next.result) {
+    if (next.role === 0) next.riposte = Math.min(8, next.units[0].shield)
+    endBoardTurn(next)
+    delete next.effects
     for (const u of next.units) {
       u.wet = Math.max(0, u.wet - 1)
       u.frozen = Math.max(0, u.frozen - 1)
@@ -283,8 +287,8 @@ export function resolve(state) {
     }
     if (!live(next, next.target)) next.target = 3 - next.target
     next.turn++
-    next.curse = Math.max(0, next.turn - 3)
-    next.ap = 3
+    next.curse = Math.max(0, next.turn - 3 - (next.passives?.curseResist || 0))
+    next.ap = next.role === 2 && next.turn % 3 === 0 ? 4 : 3
     next.used = next.cardTarget = null
     describe(next)
   }

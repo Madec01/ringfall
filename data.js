@@ -8,32 +8,7 @@ export const encounter = [
   { name: 'Squelette', slot: 7, max: 92, doses: 1 },
   { name: 'Gobelin', slot: 1, max: 79, doses: 1 },
 ]
-export const cards = [
-  {
-    name: 'Brèche',
-    cost: 1,
-    kind: 'enemy',
-    desc: 'Dissipe la protection de la cible et bloque tout nouveau bouclier sur elle ce tour.',
-  },
-  {
-    name: 'Inversion',
-    cost: 1,
-    kind: 'ring',
-    desc: 'Échange votre glyphe avec son voisin dans le sens horaire. L’échange est permanent.',
-  },
-  {
-    name: 'Entrave',
-    cost: 2,
-    kind: 'enemy',
-    desc: 'Réduit de 8 la puissance d’attaque de la cible pour ce tour.',
-  },
-  {
-    name: 'Élan',
-    cost: 1,
-    kind: 'ring',
-    desc: 'Avance la couronne de deux crans dans le sens horaire pour 1 PA.',
-  },
-]
+export { cards } from './cards.js'
 export const statuses = {
   wet: { name: 'Mouillé', duration: 2 },
   frozen: { name: 'Gelé', duration: 2 },

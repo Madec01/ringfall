@@ -1,16 +1,11 @@
+import { hall } from './hall.js'
+import { profile, battle, cycle, finish, roles } from './journey.js'
+import { illustration, imageStyle } from './codex.js'
+import { boards, forecast, legalRotation, talents } from './boards.js'
 import { stage } from './scene.js'
 import { audio } from './audio.js'
 import { read, write } from './save.js'
-import {
-  create,
-  move,
-  card,
-  cards,
-  aim,
-  intent,
-  resolve,
-  help,
-} from './rules.js'
+import { move, card, cards, aim, intent, resolve, help } from './rules.js'
 const $ = (s) => document.querySelector(s),
   btn = (s, f) => ($(s).onclick = f)
 const opts = {
@@ -23,12 +18,33 @@ const opts = {
   fast: false,
   ...read('options', {}),
 }
+document.body.classList.toggle('calm', opts.reduced)
 const sound = audio(opts),
-  view = stage($('canvas'), opts),
   dialog = $('dialog')
-let { s, history } = read('state', { s: create(), history: [] }),
+let view
+const old = read('state', {})
+let {
+    s = null,
+    history = [],
+    p = profile(),
+    run = null,
+    log = [],
+    reward = null,
+  } = old,
   selected = 0,
   busy = false
+// Upgrade a 1.0 game in place, keeping all offsets and undo snapshots.
+for (const q of [s, ...history]) {
+  if (q && !q.deck) {
+    q.role = 0
+    q.board = 0
+    q.deck = p.decks[0].slice()
+    q.discard = []
+    q.seen = []
+    q.unhurt = q.units[0].hp === q.units[0].max
+    if (q.used === 2) q.effects = { weak: 8 }
+  }
+}
 const names = ['Action', 'Élément', 'Propriété']
 const icon = (d) => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'
 $('#settings').innerHTML = icon(
@@ -42,25 +58,18 @@ $('#next').innerHTML = $('#prev').innerHTML = icon(
 )
 $('#undo').innerHTML = icon('M9 5l-6 6 6 6M4 11h10q7 0 7 8') + ' Annuler'
 const heart = icon('M12 21 3 12C-3 3 8 0 12 7c4-7 15-4 9 5Z')
-$('#hand').innerHTML = cards
-  .map(
-    (c, i) =>
-      '<button class="card" style="--pos:' +
-      (i % 2) * 100 +
-      '% ' +
-      (i > 1 ? 100 : 0) +
-      '%" aria-label="' +
-      c.name +
-      ', ' +
-      c.cost +
-      ' PA"><b>' +
-      c.cost +
-      '</b><span>' +
-      c.name +
-      '</span></button>',
-  )
-  .join('')
-const hand = [...document.querySelectorAll('.card')]
+function renderHand() {
+  const ids = s.deck?.slice(0, 4) || [0, 1, 2, 3]
+  $('#hand').innerHTML = ids
+    .map((i) => {
+      let c = cards[i]
+      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span>${c.name}</span></button>`
+    })
+    .join('')
+  document
+    .querySelectorAll('.card')
+    .forEach((el, k) => (el.onclick = () => chooseCard(ids[k])))
+}
 const bar = (u, after = u) =>
   '<span class="bar" style="--life:' +
   (u.hp * 100) / u.max +
@@ -100,30 +109,31 @@ function paint(units = s.units) {
   $('#health').innerHTML = heart + bar(units[0], after[0])
 }
 function draw() {
-  view.show(s, selected)
+  view.show(s, selected, p.look)
+  $('#forecast').textContent = s.board ? forecast(s) : ''
+  $('#forecast').hidden = !s.board
+  $('#menu').disabled = busy
   paint()
   $('#turn').innerHTML =
     s.turn +
     (s.curse ? '<span id="curse">Malédiction −' + s.curse + '</span>' : '')
   $('#ap').innerHTML =
-    [1, 2, 3]
+    (s.role === 2 && s.turn % 3 === 0 ? [1, 2, 3, 4] : [1, 2, 3])
       .map((n) => '<i class="' + (s.ap < n ? 'empty' : '') + '"></i>')
       .join('') +
     s.ap +
     ' PA'
-  hand.forEach((el, i) => {
-    el.classList.toggle('active', s.used === i)
-    el.disabled = busy || s.used !== null || s.ap < cards[i].cost
-  })
+  renderHand()
   $('#ring').textContent = names[selected]
   $('#settings').disabled = $('#info').disabled = $('#ring').disabled = busy
   $('#undo').disabled = busy || !history.length
-  $('#prev').disabled = $('#next').disabled = busy || !s.ap
+  $('#prev').disabled = $('#next').disabled =
+    busy || !s.ap || !legalRotation(s, selected)
   $('#go').textContent = busy ? 'Accélérer' : 'Résoudre'
   if (s.result) end()
 }
 function save() {
-  write('state', { s, history })
+  write('state', { s, history, p, run, log, reward, ack: true })
 }
 function apply(next, fx = 'move') {
   if (!next || busy) return
@@ -135,6 +145,8 @@ function apply(next, fx = 'move') {
   if (!$('#lesson').hidden) lesson(1)
 }
 function turn(d) {
+  if (s.board === 3 && !legalRotation(s, selected))
+    return modal('Gel', forecast(s))
   apply(move(s, selected, d))
 }
 btn('#prev', () => turn(-1))
@@ -183,7 +195,10 @@ function inspect(i) {
       '</p><p>Fin du tour · ' +
       resolve(s).next.units[i].hp +
       ' PV</p>' +
-      u.status,
+      u.status +
+      (i === 1 && s.boss
+        ? '<p>' + talents[s.board][0] + ' · ' + talents[s.board][2] + '</p>'
+        : ''),
   )
 }
 function target(i) {
@@ -280,59 +295,53 @@ cv.onpointerup = cv.onpointercancel = (e) => {
     target(gesture.unit)
   gesture = null
 }
-hand.forEach(
-  (el, i) =>
-    (el.onclick = () => {
-      const c = cards[i],
-        enemy = c.kind === 'enemy'
-      function choose(k) {
-        let q = card(s, i, k)
-        let targets = enemy ? [1, 2].filter((j) => s.units[j].hp) : [0, 1, 2]
-        modal(
-          c.name + ' · ' + c.cost + ' PA',
-          '<p>' +
-            c.desc +
-            '</p>' +
-            targets
-              .map(
-                (j) =>
-                  '<button id="pick' +
-                  j +
-                  '" ' +
-                  (k === j
-                    ? 'style="border-color:white;background:#583d2b"'
-                    : '') +
-                  '>' +
-                  (enemy ? s.units[j].name : names[j]) +
-                  '</button>',
-              )
-              .join('') +
-            '<p>' +
+function chooseCard(i) {
+  if (s.result) return modal(cards[i].name, illustration(i, true))
+  const c = cards[i],
+    enemy = c.kind === 'enemy'
+  function choose(k) {
+    let q = card(s, i, k)
+    let targets = enemy ? [1, 2].filter((j) => s.units[j].hp) : [0, 1, 2]
+    let reason =
+      s.used !== null
+        ? 'Une seule carte par tour.'
+        : s.ap < c.cost
+          ? 'PA insuffisants.'
+          : 'Cette couronne est gelée.'
+    modal(
+      'Carte · ' + c.cost + ' PA',
+      illustration(i, true) +
+        (c.persistent
+          ? '<small>Persistante · Retourne sous la pioche.</small><br>'
+          : '') +
+        targets
+          .map(
+            (j) =>
+              `<button id="pick${j}" class="${k === j ? 'chosen' : ''}">${enemy ? s.units[j].name : names[j]}</button>`,
+          )
+          .join('') +
+        (q
+          ? '<div class="compare">' +
             s.units
               .map((u, j) =>
                 u.hp
-                  ? u.name +
-                    ' · ' +
-                    intent(s, j).label +
-                    ' → <b>' +
-                    intent(q, j).label +
-                    '</b>'
+                  ? `<div>${u.name} · ${intent(s, j).label} → <b>${intent(q, j).label}</b></div>`
                   : '',
               )
-              .filter(Boolean)
-              .join('<br>') +
-            '</p><button class="primary" id="use">Jouer la carte</button>',
-        )
-        targets.forEach((j) => btn('#pick' + j, () => choose(j)))
-        btn('#use', () => {
-          dialog.close()
-          if (!enemy) selected = k
-          apply(q, 'move')
-        })
-      }
-      choose(enemy ? s.target : selected)
-    }),
-)
+              .join('') +
+            '</div><button class="primary" id="use">Jouer la carte</button>'
+          : '<p>' + reason + '</p>'),
+    )
+    targets.forEach((j) => btn('#pick' + j, () => choose(j)))
+    if (q)
+      btn('#use', () => {
+        dialog.close()
+        if (!enemy) selected = k
+        apply(q)
+      })
+  }
+  choose(enemy ? s.target : selected)
+}
 function lesson(n) {
   const box = $('#lesson')
   box.hidden = n > 1
@@ -340,7 +349,7 @@ function lesson(n) {
   box.innerHTML =
     (n
       ? '<b>Visez une figurine.</b> Maintenez son intention pour voir le calcul. Vous jouez en premier.'
-      : '<b>Tournez un anneau.</b> Un cran coûte 1 PA et change les actions des deux camps.') +
+      : '<b>Glissez sur un anneau.</b> Un cran coûte 1 PA. Les ennemis utilisent les mêmes anneaux.') +
     '<br>' +
     (n ? '' : '<button id="skip">Passer</button>') +
     '<button id="learn">' +
@@ -350,22 +359,84 @@ function lesson(n) {
   btn('#learn', () => lesson(n + 1))
 }
 btn('#info', () =>
-  modal('Les anneaux', help + '<button id="guide">Revoir le tutoriel</button>'),
+  modal(
+    'Les anneaux',
+    '<button id="logView">Journal</button><button id="deckNow">Pioche</button><h3>' +
+      boards[s.board || 0].name +
+      '</h3>' +
+      boards[s.board || 0].desc +
+      '<p>' +
+      roles[s.role || 0].join(' · ') +
+      '</p>' +
+      help +
+      '<button id="guide">Revoir le tutoriel</button>',
+  ),
 )
 $('article').addEventListener('click', (e) => {
+  if (e.target.id === 'logView') showLog()
+  if (e.target.id === 'deckNow')
+    modal(
+      'Pioche',
+      (s.deck || [0, 1, 2, 3])
+        .map(
+          (id, i) =>
+            '<p>' + (i < 4 ? 'Main' : i - 3) + ' · ' + cards[id].name + '</p>',
+        )
+        .join('') +
+        'Défausse · ' +
+        (s.discard || []).map((id) => cards[id].name).join(', '),
+    )
   if (e.target.id === 'guide') {
     dialog.close()
     lesson(0)
   }
 })
+function showLog() {
+  modal(
+    'Journal',
+    log
+      .map(
+        ({ turn, lines }) =>
+          '<details><summary>Tour ' +
+          turn +
+          '</summary>' +
+          lines.map((x) => '<p>' + x + '</p>').join('') +
+          '</details>',
+      )
+      .join('') || 'Aucune action résolue.',
+  )
+}
+function resume() {
+  dialog.close()
+  $('#hall').hidden = true
+  $('main').hidden = false
+  document.body.dataset.realm = s.board || 0
+  sound.realm(s.board || 0)
+  if (!view) view = stage($('main canvas'), opts)
+  draw()
+  if (!read('intro', false) && !s.result) lesson(0)
+  else $('#lesson').hidden = true
+}
+function start(journey, variant = 0) {
+  run = journey
+  reward = null
+  log = []
+  selected = 0
+  history = []
+  s = run?.camp
+    ? null
+    : battle(p, run, run ? (run.code + run.step) % 3 : variant)
+  save()
+  if (s) resume()
+}
 function restart(variant) {
   if (busy) return
-  dialog.close()
-  s = create(variant)
-  history = []
-  selected = 0
-  save()
-  draw()
+  if (run)
+    return modal(
+      'Expédition',
+      'Revenez au menu pour commencer une autre partie.',
+    )
+  start(null, variant)
 }
 const again =
   '<button class="primary" id="again">Recommencer</button><button id="variant">Autre configuration</button>'
@@ -373,7 +444,8 @@ function wire() {
   btn('#again', () => restart(s.variant))
   btn('#variant', () => restart((s.variant + 1) % 3))
 }
-btn('#settings', () => {
+btn('#settings', () => options(false))
+function options(fromHome) {
   if (busy) return
   modal(
     'Réglages',
@@ -399,23 +471,49 @@ btn('#settings', () => {
           '></label>',
       )
       .join('') +
-      again +
-      '<p>MaDeC Games · 1.0.0</p>',
+      (fromHome
+        ? ''
+        : (run ? '' : '<p>' + again + '</p>') +
+          '<button id="exit">Menu principal</button>') +
+      '<p>MaDeC Games · 3.0.0</p>',
   )
-  wire()
-  for (let el of document.querySelectorAll('input'))
+  if (!fromHome) {
+    if (!run) wire()
+    btn('#exit', () => {
+      save()
+      ui.home()
+    })
+  }
+  for (let el of document.querySelectorAll('article input'))
     el.oninput = () => {
       opts[el.id] = el.type === 'range' ? +el.value : el.checked
       write('options', opts)
+      document.body.classList.toggle('calm', opts.reduced)
       sound.levels()
     }
-})
+}
 function end() {
+  let proceed = run?.camp
   modal(
-    s.result,
-    '<p>Tour ' + s.turn + ' · ' + s.units[0].hp + ' PV restants</p>' + again,
+    reward?.final ? 'Expédition réussie' : s.result,
+    `<p>Tour ${s.turn} · ${s.units[0].hp} PV restants</p>
+  ${
+    reward
+      ? `<h3>+${reward.xp} XP · Niveau ${p.level}</h3>
+  ${reward.count ? '<p>+' + reward.count + ' Ringpack' + (reward.count > 1 ? 's' : '') + '</p>' : ''}
+  ${reward.discoveries.join(' · ')}`
+      : ''
+  }
+  ${proceed ? '<button id="continue" class="primary">Étape suivante</button>' : !run ? again : ''}
+  <button id="exit">Menu principal</button><button id="logView">Journal</button>${p.packs || p.pack ? '<button id="openPacks">Ringpacks</button>' : ''}`,
   )
-  wire()
+  if (!run) wire()
+  if (proceed) btn('#continue', ui.camp)
+  btn('#exit', () => {
+    save()
+    ui.home()
+  })
+  if ($('#openPacks')) btn('#openPacks', () => ui.packs())
 }
 const hues = {
   Feu: '#ff7328',
@@ -530,7 +628,46 @@ btn('#go', async () => {
   draw()
   let { next, events } = resolve(s),
     units = s.units
-  write('state', { s: next, history: [] })
+  cycle(s, next)
+  const seen = new Set(s.seen || [])
+  let hp = s.units[0].hp
+  next.unhurt = s.unhurt !== false
+  for (let e of events) {
+    if (e.units[0].hp < hp) next.unhurt = false
+    hp = e.units[0].hp
+    if (!e.actor)
+      for (let f of [
+        'fracture',
+        'décharge',
+        'brûlure',
+        'double',
+        'écho',
+        'terre',
+      ])
+        if (e.detail.includes('(' + f + ')')) seen.add(f)
+  }
+  next.seen = [...seen]
+  log.unshift({
+    turn: s.turn,
+    lines: events.map(
+      (e) =>
+        (s.units[e.actor]?.name || 'Crypte') +
+        ' · ' +
+        e.label +
+        ' · ' +
+        e.detail,
+    ),
+  })
+  if (next.result) {
+    reward = finish(p, next, run)
+    if (run) {
+      if (next.result === 'Victoire' && !next.boss) {
+        run.step++
+        run.camp = true
+      } else run.finished = true
+    }
+  }
+  write('state', { s: next, history: [], p, run, log, reward })
   sound.play('go')
   for (let e of events) {
     let d = skip ? 70 : opts.fast || opts.reduced ? 285 : 730,
@@ -538,7 +675,7 @@ btn('#go', async () => {
     view.play(e, d, c)
     trail(e, c, d)
     await new Promise((r) => setTimeout(r, d * 0.42))
-    sound.play(hues[e.action] ? e.action : e.element)
+    sound.play(hues[e.action] ? e.action : e.element, e)
     e.units.forEach((u, i) => {
       let diff = u.hp - units[i].hp,
         guard = u.shield - units[i].shield
@@ -556,7 +693,29 @@ btn('#go', async () => {
   draw()
   if (s.result) sound.play(s.result)
 })
-draw()
-if (!read('intro', false) && !s.result) lesson(0)
+const ui = hall({
+  p,
+  session: () => ({ s, run: run?.finished ? null : run }),
+  save,
+  start,
+  resume,
+  modal,
+  sound,
+  options,
+  log: showLog,
+})
+btn('#menu', () => {
+  if (!busy) ui.home()
+})
+btn('#forecast', () =>
+  modal(
+    boards[s.board].name,
+    boards[s.board].desc + '<p>' + forecast(s) + '</p>',
+  ),
+)
+if (s && !s.result) resume()
+else if (s?.result && reward && !old.ack) {
+  resume()
+} else ui.home()
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js').catch(console.warn)

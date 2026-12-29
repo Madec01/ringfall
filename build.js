@@ -10,6 +10,12 @@ import { createHash } from 'node:crypto'
 mkdirSync('dist', { recursive: true })
 for (const f of ['index.html', 'assets', 'style.css', 'game.webmanifest'])
   cpSync(f, 'dist/' + f, { recursive: true })
+writeFileSync(
+  'dist/style.css',
+  ['style.css', 'hall.css', 'workshop.css']
+    .map((f) => readFileSync(f, 'utf8'))
+    .join('\n'),
+)
 await build({
   entryPoints: ['main.js'],
   outfile: 'dist/game.js',

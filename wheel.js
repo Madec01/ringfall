@@ -1,3 +1,4 @@
+import { hotSlots, stars, tide, frozen } from './boards.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -567,6 +568,7 @@ export function wheel() {
   })
   body(group, brass)
   const spin = mechanism(group, brass)
+  const overlay = terrain(group)
   const draw = icons(group)
   const rings = bounds.map(([a, b], i) => {
     const rim = flat(group, a, b, 0, face(a, b, i))
@@ -610,9 +612,17 @@ export function wheel() {
     motion = 0,
     dirty = true,
     lockedAt = -1
-  function update(labels, selected, alive = [true, true, true]) {
+  function update(labels, selected, alive = [true, true, true], state) {
+    const board = state?.board || 0
+    overlay.show(state, [0, 1, 2].includes(selected) ? selected : 0)
+    brass.color.setHex(
+      [0xe6a45e, 0xff7243, 0x6bc9ad, 0xb7cde6, 0xbc8cf5, 0xffc05f][board],
+    )
     labels.forEach((row, i) => {
       const r = rings[i]
+      r.rim.material.color.setHex(
+        [0xffffff, 0xffb299, 0x8cfff1, 0xc0dcff, 0xdac2ff, 0xffdb9f][board],
+      )
       const shift = [0, 1, -1, 2, -2, 3, -3, 4].find((n) =>
         row.every((v, k) => v === r.labels[(k - n + 8) % 8]),
       )
@@ -630,12 +640,12 @@ export function wheel() {
   }
   function tick(t, reduced = false) {
     let energy = 0
-    rings.forEach((r) => {
+    rings.forEach((r, i) => {
       if (r.delta !== 0) {
         if (r.start === null) r.start = t
         const f = reduced ? 1 : Math.min(1, Math.max(0, (t - r.start) / 0.315))
         const delta = r.offset * (1 - f) ** 2 * (1 - 2 * f)
-        motion += delta - r.delta
+        motion += (delta - r.delta) * [1, -0.75, 0.58][i]
         r.delta = delta
         r.rim.rotation.z = -delta
         energy = Math.max(energy, Math.min(1, Math.abs(delta) * 2))
@@ -645,6 +655,7 @@ export function wheel() {
     if (dirty) draw(rings)
     dirty = false
     spin(reduced ? 0 : t, motion)
+    overlay.tick(reduced ? 0 : t, energy)
     const release = t - lockedAt
     if (release >= 0 && release <= 0.46 && !reduced) {
       const f = release / 0.46
@@ -671,4 +682,137 @@ export function wheel() {
     last = t
   }
   return { group, update, tick }
+}
+
+// Painted in world space so terrain stays still while the sectors travel.
+function terrain(group) {
+  const map = paint(768, 4.68, () => {})
+  const c = map.image.getContext('2d')
+  const obj = flat(group, 0.96, 4.68, 0.024, map, {
+    transparent: true,
+    depthWrite: false,
+  })
+  obj.renderOrder = 2
+  let previous
+  function mark(ring, dir, color) {
+    const [a, b] = bounds[ring]
+    const m = (a + b) / 2
+    line(c, b - 0.09, 0.052, color)
+    line(c, a + 0.09, 0.052, color)
+    c.save()
+    c.rotate(step / 2)
+    c.scale(dir, 1)
+    for (let j = 0; j < 8; j++) {
+      c.fillStyle = color
+      c.strokeStyle = '#090b18'
+      c.lineWidth = 0.043
+      c.beginPath()
+      c.moveTo(0.22, -m)
+      c.lineTo(-0.18, -m + 0.24)
+      c.lineTo(-0.09, -m)
+      c.lineTo(-0.18, -m - 0.24)
+      c.closePath()
+      c.stroke()
+      c.fill()
+      c.rotate(step)
+    }
+    c.restore()
+  }
+  return {
+    show(s, selected) {
+      obj.visible = !!s?.board
+      if (!obj.visible) return
+      const key = [
+        s.board,
+        s.turn,
+        s.board === 5 ? selected : '',
+        s.board === 4 ? s.rings.slice(1).join() : '',
+      ].join(':')
+      if (previous === key) return
+      previous = key
+      c.clearRect(-5, -5, 10, 10)
+      c.save()
+      if (s.board === 1) {
+        for (const j of hotSlots(s)) {
+          c.save()
+          c.rotate(j * step)
+          sector(c, 1.01, 4.63, step / 2 - 0.015)
+          c.shadowColor = '#ff4900'
+          c.shadowBlur = 18
+          c.fillStyle = '#f63d0059'
+          c.fill()
+          c.strokeStyle = '#ff9a38'
+          c.lineWidth = 0.073
+          c.stroke()
+          c.strokeStyle = '#fff6a4'
+          c.lineWidth = 0.025
+          c.stroke()
+          c.restore()
+        }
+      } else if (s.board === 2) {
+        const { ring, dir } = tide(s)
+        c.shadowColor = '#00e3ff'
+        c.shadowBlur = 8
+        mark(ring, dir, '#5effed')
+      } else if (s.board === 3) {
+        const [a, b] = bounds[frozen(s)]
+        line(c, (a + b) / 2, b - a, '#66cfff66')
+        line(c, a + 0.06, 0.066, '#ddfcff')
+        line(c, b - 0.06, 0.066, '#ddfcff')
+        c.rotate(step / 2)
+        for (let j = 0; j < 8; j++) {
+          c.save()
+          c.translate(0, -(a + b) / 2)
+          c.rotate(-step * (j + 0.5))
+          c.fillStyle = '#09284b'
+          c.beginPath()
+          c.arc(0, -0.055, 0.131, π, τ)
+          c.strokeStyle = '#a6faff'
+          c.lineWidth = 0.072
+          c.stroke()
+          c.fillRect(-0.2, -0.07, 0.4, 0.305)
+          c.strokeRect(-0.2, -0.07, 0.4, 0.305)
+          disc(c, 0, 0.07, 0.055, '#cefaff')
+          c.restore()
+          c.rotate(step)
+        }
+      } else if (s.board === 4) {
+        stars(s).forEach((name, i) => {
+          const [a, b] = bounds[i + 1]
+          s.rings[i + 1].forEach((symbol, j) => {
+            if (symbol !== name) return
+            c.save()
+            c.rotate(step * j)
+            sector(c, a + 0.05, b - 0.05, step / 2 - 0.03)
+            c.fillStyle = '#da7cff70'
+            c.strokeStyle = '#ecb5ff'
+            c.shadowColor = '#e43cff'
+            c.shadowBlur = 13
+            c.lineWidth = 0.055
+            c.stroke()
+            c.fill()
+            c.translate(0, -b + 0.06)
+            c.fillStyle = '#fffbc1'
+            c.beginPath()
+            for (let k = 0; k < 8; k++) {
+              c.lineTo(0, k % 2 ? 0.074 : 0.24)
+              c.rotate(step)
+            }
+            c.closePath()
+            c.fill()
+            c.restore()
+          })
+        })
+      } else if (s.board === 5) {
+        mark(selected, 1, '#ffe597')
+        mark((selected + 1) % 3, -1, '#ff8749')
+      }
+      c.restore()
+      map.needsUpdate = true
+    },
+    tick(t, energy) {
+      obj.material.opacity =
+        (0.87 + 0.12 * Math.sin(3 * t)) * (1 - 0.67 * energy)
+    },
+  }
 }

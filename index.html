@@ -13,18 +13,22 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main>
+    <div id="hall"></div>
+    <main hidden>
       <header>
         <div id="round">
           <i id="hour"></i><span>Tour <b id="turn">1</b></span>
         </div>
-        <div class="logo">Ringfall<small>Les anneaux du destin</small></div>
+        <button id="menu" class="logo">
+          Ringfall<small>‹ Menu principal</small>
+        </button>
         <nav>
           <button id="info" aria-label="Guide">?</button
           ><button id="settings" aria-label="Réglages"></button>
         </nav>
       </header>
       <section id="field">
+        <button id="forecast" hidden></button>
         <div id="board">
           <canvas></canvas> <button class="unit" id="u1"></button
           ><button class="unit" id="u2"></button>

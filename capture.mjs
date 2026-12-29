@@ -10,6 +10,8 @@ page.on('console', (m) => {
 })
 await page.goto('http://localhost:3000')
 await page.waitForTimeout(650)
+await page.click('#free')
+await page.click('#begin')
 await page.click('#skip')
 for (let [width, height] of [
   [1440, 900],

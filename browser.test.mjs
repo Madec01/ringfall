@@ -1,62 +1,33 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { create, move, card, resolve, aim, intent } from './rules.js'
+import { move, aim, resolve, intent } from './rules.js'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
 })
 try {
-  const ctx = await browser.newContext({
-    reducedMotion: 'reduce',
-    hasTouch: true,
-    isMobile: true,
+  const page = await browser.newPage({
     viewport: { width: 360, height: 800 },
+    reducedMotion: 'reduce',
+    isMobile: true,
+    hasTouch: true,
   })
-  await ctx.addInitScript(() => {
-    let Original = Audio
-    window.Audio = class extends Original {
-      constructor(src) {
-        super(src)
-        window.track = this
-      }
-    }
-  })
-  const page = await ctx.newPage(),
-    errors = []
+  const errors = []
   page.on('pageerror', (e) => {
     errors.push(e.message)
     console.log(e)
   })
-  page.on('response', (r) => {
-    if (r.status() >= 400) console.log(r.status(), r.url())
-  })
-  const base = process.env.URL || 'http://localhost:3000/'
-  await page.goto(base)
-  await page.waitForSelector('#skip', { timeout: 10000 })
-  const tap = async (sel) => {
-    await page.locator(sel).tap({ timeout: 15000 })
-    await page.waitForTimeout(140)
-  }
-  await tap('#skip')
-  console.log(
-    'worker',
-    await page.evaluate(async () => [
-      navigator.serviceWorker?.controller?.state,
-      (await navigator.serviceWorker?.getRegistrations())?.length,
-    ]),
-  )
-  await page.waitForFunction(
-    () => navigator.serviceWorker.controller,
-    {},
-    { timeout: 12000 },
-  )
-  await tap('#settings')
-  await tap('#fast')
-  await tap('#low')
-  await tap('#close')
+  page.setDefaultTimeout(15500)
+  const click = (q) =>
+    page.evaluate((q) => document.querySelector(q).click(), q)
+  const tap = (q) => page.tap(q)
   const state = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem('ringfall1.state'))?.s)
-  const cdp = await ctx.newCDPSession(page)
+    page.evaluate(() => JSON.parse(localStorage.getItem('ringfall1.state')))
+  const snap = async (id) => {
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + '/' + id + '.png' })
+  }
+  const cdp = await page.context().newCDPSession(page)
   async function swipe(r, dir) {
     let { x, y, width: w } = await page.locator('#board').boundingBox()
     const fire = (type, d) =>
@@ -76,8 +47,26 @@ try {
     await fire('touchMove', dir * 0.054)
     await fire('touchMove', dir * 0.09)
     await fire('touchEnd', 0)
-    await page.waitForTimeout(360)
+    await page.waitForFunction(() => !document.querySelector('#undo').disabled)
   }
+  const url = process.env.URL || 'http://localhost:3000/'
+  await page.goto(url)
+  await page.waitForSelector('#free')
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await snap('accueil')
+  await tap('#dock0')
+  await snap('codex')
+  await tap('[data-id="12"]')
+  await tap('#swap')
+  await tap('[data-out="11"]')
+  assert.equal((await state()).p.decks[0][11], 12)
+  await tap('#back')
+  await tap('#run')
+  await tap('[data-mode="0"]')
+  await tap('#begin')
+  await snap('expedition')
+  await tap('#enter')
+  await tap('#skip')
   for (let [width, height] of [
     [360, 800],
     [412, 915],
@@ -85,49 +74,22 @@ try {
     await page.setViewportSize({ width, height })
     for (let r = 0; r < 3; r++)
       for (let d of [-1, 1]) {
-        console.log('swipe', r, d)
+        const { s } = await state()
         await swipe(r, d)
-        assert.deepEqual(await state(), move(create(), r, d))
-        await tap('#undo')
-        await page.waitForFunction(
-          () => document.querySelector('#undo').disabled,
-          null,
-          { timeout: 3500 },
-        )
-        assert.deepEqual(await state(), create())
+        assert.deepEqual((await state()).s, move(s, r, d))
+        await click('#undo')
+        assert.deepEqual((await state()).s, s)
       }
-    console.log('touch', width, height)
+    console.log('Rotations OK', width, height)
   }
-  for (let i = 0; i < 4; i++) {
-    await tap('.card:nth-child(' + (i + 1) + ')')
-    await tap('#pick1')
-    await tap('#use')
-    assert.deepEqual(await state(), card(create(), i, 1))
-    await tap('#undo')
-  }
-  console.log(
-    'music',
-    await page.evaluate(() => [track.currentTime, track.readyState]),
-    'cards OK',
-  )
-  await swipe(0, -1)
-  await swipe(2, 1)
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: process.env.SHOTS || 'captures/combo.png' })
-  await tap('#go')
-  let next = resolve(move(move(create(), 0, -1), 2, 1)).next
-  await ctx.setOffline(true)
-  await page.reload()
-  await page.waitForSelector('#go')
-  assert.deepEqual(await state(), next)
-  assert.equal(await page.locator('#turn').innerText(), '2')
-  console.log('offline reload OK')
-  await ctx.setOffline(false)
-  await tap('#settings')
-  await tap('#again')
+  await tap('.card:first-child')
+  await snap('carte')
+  await tap('#use')
+  assert.notEqual((await state()).s.used, null)
+  await click('#undo')
   function choices(s, r = 0, path = []) {
     if (r === 3) return [{ s, path }]
-    let a = choices(s, r + 1, path)
+    const a = choices(s, r + 1, path)
     for (let d of [-1, 1]) {
       let q = s,
         p = path
@@ -144,27 +106,40 @@ try {
     b.hp -
     (a.shield + b.shield) / 4 -
     (result === 'Défaite' ? 1000 : 0)
-  for (let game = 0; game < 2; game++) {
-    let q = await state()
-    while (!q.result && q.turn < 25) {
-      if (game) {
-        let best = [1, 2]
-          .map((t) => aim(q, t))
-          .filter(Boolean)
-          .flatMap((s) => choices(s))
-          .sort(
-            (a, b) => score(resolve(b.s).next) - score(resolve(a.s).next),
-          )[0]
-        if (q.target !== best.s.target) await tap('#u' + best.s.target)
-        for (let [r, d] of best.path) await swipe(r, d)
-        assert.deepEqual(await state(), best.s)
-        q = best.s
-      }
+  for (let stage = 0; stage < 4; stage++) {
+    let { s } = await state()
+    await snap('combat' + stage)
+    while (!s.result && s.turn < 30) {
+      const best = [1, 2]
+        .map((t) => aim(s, t))
+        .filter(Boolean)
+        .flatMap((q) => choices(q))
+        .sort((a, b) => score(resolve(b.s).next) - score(resolve(a.s).next))[0]
+      await page.evaluate(
+        ({ target, path }) => {
+          if (target) document.querySelector('#u' + target).click()
+          for (let [r, d] of path) {
+            for (
+              let j = 0;
+              j < 3 &&
+              document.querySelector('#ring').textContent !==
+                ['Action', 'Élément', 'Propriété'][r];
+              j++
+            )
+              document.querySelector('#ring').click()
+            document.querySelector(d === 1 ? '#next' : '#prev').click()
+          }
+        },
+        {
+          target: s.target !== best.s.target ? best.s.target : 0,
+          path: best.path,
+        },
+      )
       for (let i = 0; i < 3; i++)
-        if (q.units[i].hp)
+        if (s.units[i].hp)
           assert.ok(
             (await page.locator('#u' + i + ' em').textContent()).startsWith(
-              intent(q, i).label,
+              intent(best.s, i).label,
             ),
           )
       await page.evaluate(() => {
@@ -175,19 +150,43 @@ try {
       await page.waitForFunction(
         () => document.querySelector('#go').textContent === 'Résoudre',
       )
-      q = resolve(q).next
-      assert.deepEqual(await state(), q)
-      console.log(
-        game,
-        q.turn,
-        q.units.map((u) => u.hp),
-        q.result,
-      )
+      s = (await state()).s
+      assert.deepEqual(s.units, resolve(best.s).next.units)
     }
-    assert.equal(q.result, game ? 'Victoire' : 'Défaite')
-    await tap('#variant')
+    console.log(stage, s.result, s.turn, s.units[0].hp)
+    assert.equal(s.result, 'Victoire')
+    if (!stage) {
+      const before = await state()
+      await page.context().setOffline(true)
+      await page.reload()
+      await page.waitForSelector('#continue')
+      assert.deepEqual((await state()).p, before.p)
+      await page.context().setOffline(false)
+      console.log('Reprise hors ligne OK')
+    }
+    if (stage < 3) {
+      await click('#continue')
+      await click('#rest')
+      await click('#enter')
+    }
   }
+  await snap('victoire')
+  assert.equal((await state()).p.completed, 1)
+  await click('#openPacks')
+  await snap('coffret')
+  await tap('#box')
+  await page.waitForSelector('[data-reveal]')
+  let pack = (await state()).p.pack
+  assert.equal(pack.length, 3)
+  for (let i = 0; i < 3; i++) {
+    await click('[data-reveal="' + i + '"]')
+    await click('#close')
+  }
+  await snap('tirage')
+  await click('#done')
+  assert.equal((await state()).p.pack, null)
   assert.deepEqual(errors, [])
+  console.log('Ringpack OK')
 } finally {
   await browser.close()
 }

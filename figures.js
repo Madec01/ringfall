@@ -2,29 +2,61 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-const iron = 0x455577,
-  steel = 0x9caec6,
-  silver = 0xd4e8f4,
-  ebony = 0x16121f,
-  gold = 0xf5b64a,
-  brass = 0x996028,
-  light = 0xffe399,
-  blue = 0x184cd3,
-  navy = 0x132858,
-  red = 0xc52526,
-  wine = 0x621731,
-  hide = 0x613426,
-  skin = 0x71ae43,
-  mint = 0x96cb54,
-  pine = 0x335025,
-  bone = 0xffe6bf,
-  tooth = 0xfff4da,
-  ivory = 0xc6a67d
-const signs = [0x4cdfff, 0xff5338, 0xa4eb42]
 const V = (p) => new T.Vector3(...p)
-const cache = []
-export function figure(i) {
-  if (cache[i]) return cache[i].clone()
+// Cloth (light and shade), soul, crest.
+export const dyes = [
+  [0x184cd3, 0x132858, 0x4cdfff, 0x6399ff],
+  [0xba2439, 0x5c001e, 0xff9754, 0xff4b63],
+  [0x008260, 0x064238, 0x9cffbb, 0x34d992],
+  [0x8f48cd, 0x3b184e, 0xf998ff, 0xcf8cff],
+  [0x282134, 0x160e24, 0xffeb94, 0x777083],
+  [0xffedd1, 0x975945, 0xffcd72, 0xfffbeb],
+]
+export const faces = [
+  0xf4c9a1, 0xb37753, 0x633932, 0xd8916a, 0xc39bb4, 0x6f98b6,
+]
+export const locks = [
+  0x382433, 0xb04423, 0xf3b34c, 0xeeeeff, 0x1b1523, 0x3b788d,
+]
+// Each realm changes both the silhouettes and pigments of its inhabitants.
+const realms = [
+  [0xffe6bf, 0x71ae43, 0xc52526, 0xff5338, 0xa4eb42],
+  [0xb34b2c, 0xc85b29, 0x4b242d, 0xffb42d, 0xffb42d],
+  [0x8cc9af, 0x1c918a, 0x286784, 0x75ffe5, 0x75ffe5],
+  [0x9cd3ff, 0x6491d5, 0x4b6cb9, 0xbbfaff, 0xbbfaff],
+  [0xc0a4f9, 0x9062af, 0x9c43bc, 0xff9ffc, 0xff9ffc],
+  [0xf5bd5e, 0xbe8644, 0x553633, 0xffda65, 0xffda65],
+]
+export function figure(i, look = {}, realm = 0, boss = false) {
+  boss = !!boss && i === 1
+  look = i ? {} : look || {}
+  const dye = dyes[look.dye] || dyes[0]
+  const world = realms[realm] || realms[0]
+  const plate = [
+    [0x9caec6, 0xd4e8f4],
+    [0x8e4b23, 0xe69951],
+    [0x254150, 0x4c697d],
+    [0xe7b444, 0xffdf88],
+  ][look.armor] || [0x9caec6, 0xd4e8f4]
+  const signs = [dye[2], world[3], world[4]]
+  const iron = 0x455577,
+    steel = plate[0],
+    silver = plate[1],
+    ebony = 0x16121f,
+    gold = 0xf5b64a,
+    brass = 0x996028,
+    light = 0xffe399,
+    blue = dye[0],
+    navy = dye[1],
+    red = world[2],
+    wine = realm && i ? world[2] : 0x621731,
+    hide = 0x613426,
+    skin = world[1],
+    mint = realm && i ? world[1] : 0x96cb54,
+    pine = 0x335025,
+    bone = world[0],
+    tooth = 0xfff4da,
+    ivory = 0xc6a67d
   const pieces = new T.Group()
   const sides = [-1, 1]
   function node(parent, p, rot = [0, 0, 0]) {
@@ -129,6 +161,32 @@ export function figure(i) {
       0.041,
     )
   }
+  if (look.plinth === 1) {
+    cyl(rim, steel, [0, 0.057, 0], 0.87, 0.87, 0.096, 8)
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4
+      const n = node(
+        rim,
+        [0.778 * Math.sin(a), 0.145, 0.778 * Math.cos(a)],
+        [0, a, 0],
+      )
+      jewel(n, signs[0], [0, 0.02, 0], 0.096, 0.063, 0.098, 1)
+      for (const d of sides)
+        jewel(n, gold, [d * 0.122, 0, 0], 0.047, 0.035, 0.045)
+    }
+  } else if (look.plinth === 2 || boss) {
+    for (let k = 0; k < 18; k++) {
+      const a = (k * Math.PI) / 9
+      const n = node(
+        rim,
+        [0.824 * Math.sin(a), 0.098, 0.824 * Math.cos(a)],
+        [0, a, 0],
+      )
+      cyl(n, gold, [0, 0, 0], 0.126, 0.126, 0.115, 5)
+      cyl(n, brass, [0, 0.06, 0], 0.082, 0.079, 0.021, 5)
+      cyl(n, signs[i], [0, 0.071, 0], 0.038, 0.038, 0.012, 6, undefined, 1)
+    }
+  }
   const body = node(pieces, [0, 0.23, 0.33], [-0.37, 0, 0])
   const head = node(body, [0, 1.43, 0], [-0.49, 0, 0])
   for (const s of sides) {
@@ -164,12 +222,24 @@ export function figure(i) {
     }
   }
   // Pleated cloak and scarf
-  if (i < 2) {
+  if (i < 2 && look.cape !== 1) {
     const cloth = node(body, [0, 1.19, -0.165], [0.15, 0, -0.07])
+    if (look.cape === 2) {
+      cloth.scale.set(1.28, 1.035, 1.14)
+      for (const d of sides) {
+        const q = [d * 0.786, -0.74, -0.11]
+        line(cloth, gold, [[0, 0, 0], q, [d * 0.973, -1.12, -0.021]], 0.021)
+        jewel(cloth, signs[i], q, 0.063, 0.099, 0.055, 1)
+      }
+    }
+    if (look.cape === 3) {
+      cloth.rotation.z = 0.28
+      cloth.scale.set(1.29, 0.88, 1)
+    }
     for (let k = -3; k <= 3; k++) {
       const hem = (t) => [
         t * 0.225,
-        -1.03 + (i ? 0.16 * Math.sin(5 * t) : 0.022 * t * t),
+        -1.03 + (i || look.cape === 3 ? 0.16 * Math.sin(5 * t) : 0.022 * t * t),
         -0.35 + 0.02 * t * t,
       ]
       const a = hem(k - 0.5),
@@ -182,7 +252,16 @@ export function figure(i) {
         [[k * 0.08, 0, 0], a, mid, b, [(k + 1) * 0.08, 0, 0]],
         [k * 0.165, -0.55, 0.02],
       )
-      if (!i) line(cloth, gold, [a, mid, b], 0.025)
+      if (look.cape === 2) {
+        line(
+          cloth,
+          gold,
+          [[k * 0.079, 0, -0.04], [k * 0.165, -0.55, -0.012], a],
+          0.012,
+        )
+        jewel(cloth, light, [k * 0.173, -0.671, -0.118], 0.048, 0.093, 0.048)
+      }
+      if (!i && look.cape !== 3) line(cloth, gold, [a, mid, b], 0.025)
     }
   }
   if (i === 1) {
@@ -285,7 +364,30 @@ export function figure(i) {
     if (i === 0 || i === 2 || s === 1) {
       ell(shoulder, i === 0 ? steel : iron, [0, 0.01, 0], 0.251, 0.211, 0.23)
       cyl(shoulder, i === 0 ? gold : brass, [0, -0.045, 0], 0.25, 0.25, 0.06)
-      if (i)
+      if (look.armor === 1 || look.armor === 3) {
+        for (let k = 0; k < 3; k++) {
+          cyl(
+            shoulder,
+            plate[0],
+            [0, 0.035 + k * 0.073, 0],
+            0.274 - k * 0.043,
+            0.222 - k * 0.039,
+            0.073,
+            10,
+          )
+          cyl(
+            shoulder,
+            gold,
+            [0, 0.035 + k * 0.073, 0],
+            0.282 - k * 0.043,
+            0.282 - k * 0.043,
+            0.019,
+            10,
+          )
+        }
+        jewel(shoulder, signs[0], [0, 0.018, 0.25], 0.066, 0.084, 0.042, 1)
+      }
+      if (i || look.armor === 2 || look.armor === 3)
         for (let k = -1; k <= 1; k++)
           bar(
             shoulder,
@@ -317,41 +419,96 @@ export function figure(i) {
           0.039,
           0.08,
         )
-      line(
-        handle,
-        gold,
-        [
-          [-0.273, 0.323, 0],
-          [-0.202, 0.22, 0],
-          [0, 0.254, 0],
-          [0.202, 0.22, 0],
-          [0.273, 0.323, 0],
-        ],
-        0.045,
-      )
-      const tip = [i === 1 ? 0.185 : 0, length, 0]
-      const blade = [
-        [0, 0.22, 0],
-        [-width, 0.39, 0],
-        [-width * 0.774, length - 0.31, 0],
-        tip,
-        [width, length - 0.3, 0],
-        [width, 0.44, 0],
-      ]
-      facet(handle, i === 1 ? steel : silver, blade, [0, 0.46, 0.085])
-      line(handle, i === 1 ? gold : tooth, blade.slice(0, 4), 0.012)
-      line(
-        handle,
-        [blue, wine, brass][i],
-        [
-          [0, 0.462, 0.093],
-          [tip[0] * 0.78, length - 0.22, 0.026],
-        ],
-        0.017,
-      )
-      jewel(handle, gold, [0, 0.262, 0.074], 0.114, 0.136, 0.07)
-      jewel(handle, signs[i], [0, 0.26, 0.139], 0.054, 0.085, 0.043, 1)
-    } else if (!i) {
+      const weapon =
+        look.weapon ||
+        (i && realm === 1 ? 1 : i && realm === 2 ? 2 : i && realm === 4 ? 3 : 0)
+      if (weapon) {
+        const h = i === 2 ? 0.786 : 1.11
+        bar(handle, hide, [0, 0.16, 0], [0, h, 0], 0.061)
+        for (let k = 0; k < 3; k++)
+          cyl(handle, gold, [0, h - 0.305 + k * 0.11, 0], 0.079, 0.079, 0.046)
+        if (weapon === 1) {
+          const hammer = node(handle, [0, h, 0], [0, 0, Math.PI / 2])
+          cyl(hammer, steel, [0, 0, 0], 0.208, 0.208, 0.553, 8)
+          for (const d of sides) {
+            cyl(hammer, gold, [0, d * 0.246, 0], 0.233, 0.233, 0.052, 8)
+            cyl(hammer, iron, [0, d * 0.298, 0], 0.193, 0.193, 0.074, 8)
+            cyl(
+              hammer,
+              signs[i],
+              [0, d * 0.336, 0],
+              0.145,
+              0.145,
+              0.009,
+              8,
+              undefined,
+              1,
+            )
+          }
+          jewel(hammer, gold, [0, 0, 0.201], 0.177, 0.169, 0.043)
+          jewel(hammer, signs[i], [0, 0, 0.242], 0.112, 0.104, 0.042, 1)
+        } else if (weapon === 2) {
+          for (let k = -1; k <= 1; k++) {
+            const p = [k * 0.211, h + 0.112, 0]
+            line(
+              handle,
+              gold,
+              [[0, h - 0.12, 0], [k * 0.21, h - 0.041, 0], p],
+              0.043,
+            )
+            jewel(handle, silver, p, 0.075, 0.207, 0.068)
+            jewel(handle, signs[i], [p[0], p[1], 0.066], 0.029, 0.113, 0.021, 1)
+          }
+        } else {
+          put(handle, new T.TorusGeometry(0.224, 0.045, 7, 20), [0, h, 0], gold)
+          jewel(handle, signs[i], [0, h, 0], 0.125, 0.194, 0.098, 1)
+          for (let k = 0; k < 8; k++)
+            jewel(
+              handle,
+              light,
+              [Math.cos(k * 0.785) * 0.243, h + Math.sin(k * 0.785) * 0.243, 0],
+              0.047,
+              0.069,
+              0.045,
+            )
+        }
+      } else {
+        line(
+          handle,
+          gold,
+          [
+            [-0.273, 0.323, 0],
+            [-0.202, 0.22, 0],
+            [0, 0.254, 0],
+            [0.202, 0.22, 0],
+            [0.273, 0.323, 0],
+          ],
+          0.045,
+        )
+        const tip = [i === 1 ? 0.185 : 0, length, 0]
+        const blade = [
+          [0, 0.22, 0],
+          [-width, 0.39, 0],
+          [-width * 0.774, length - 0.31, 0],
+          tip,
+          [width, length - 0.3, 0],
+          [width, 0.44, 0],
+        ]
+        facet(handle, i === 1 ? steel : silver, blade, [0, 0.46, 0.085])
+        line(handle, i === 1 ? gold : tooth, blade.slice(0, 4), 0.012)
+        line(
+          handle,
+          [blue, wine, brass][i],
+          [
+            [0, 0.462, 0.093],
+            [tip[0] * 0.78, length - 0.22, 0.026],
+          ],
+          0.017,
+        )
+        jewel(handle, gold, [0, 0.262, 0.074], 0.114, 0.136, 0.07)
+        jewel(handle, signs[i], [0, 0.26, 0.139], 0.054, 0.085, 0.043, 1)
+      }
+    } else if (!i && look.shield !== 1) {
       const shield = node(body, [0.58, 0.816, 0.558], [-0.6, 0.182, -0.159])
       const kite = [
         [0, 0.54, 0],
@@ -361,6 +518,21 @@ export function figure(i) {
         [0.34, -0.14, 0],
         [0.397, 0.38, 0],
       ]
+      if (look.shield === 2) {
+        kite[1][0] = -0.5
+        kite[5][0] = 0.5
+        kite[0][1] = 0.661
+        for (const side of sides)
+          for (let k = 0; k < 3; k++)
+            bar(
+              shield,
+              light,
+              [0.32 * side, 0.285 - k * 0.115, 0],
+              [side * (0.724 - k * 0.058), 0.598 - k * 0.156, -0.077],
+              0.086,
+              0.002,
+            )
+      }
       facet(shield, blue, kite, [0, 0.062, 0.141])
       line(shield, gold, [...kite, kite[0]], 0.037)
       for (const q of kite)
@@ -380,7 +552,7 @@ export function figure(i) {
       jewel(shield, light, [0, 0.026, 0.136], 0.091, 0.39, 0.058)
       jewel(shield, gold, [0, 0.093, 0.149], 0.274, 0.082, 0.043)
       jewel(shield, signs[i], [0, 0.09, 0.191], 0.064, 0.091, 0.032, 1)
-    } else if (i === 2) {
+    } else if (i === 2 || !i) {
       const shield = node(body, [0.613, 0.807, 0.604], [-0.635, 0.234, -0.175])
       for (const [c, r, z] of [
         [iron, 0.536, 0.01],
@@ -423,7 +595,127 @@ export function figure(i) {
         )
     }
   }
-  if (i === 0) {
+  if (!i && (look.helm === 1 || look.helm === 3)) {
+    const h = locks[look.hairColor] || locks[0],
+      f = faces[look.skin] || faces[0]
+    ell(head, f, [0, 0.091, 0], 0.462, 0.494, 0.429, undefined, 18)
+    ell(head, f, [0, -0.029, 0.082], 0.425, 0.364, 0.377, undefined, 14)
+    ell(head, h, [0, 0.246, -0.108], 0.512, 0.442, 0.474)
+    for (const d of sides) {
+      ell(head, f, [d * 0.447, 0.026, 0.026], 0.104, 0.132, 0.096)
+      if (look.face === 1)
+        jewel(head, gold, [d * 0.475, -0.088, 0.083], 0.048, 0.095, 0.037)
+      ell(head, ebony, [d * 0.189, 0.026, 0.418], 0.064, 0.097, 0.046, [
+        0,
+        0,
+        d * 0.055,
+      ])
+      ell(head, tooth, [d * 0.19 - 0.015, 0.068, 0.454], 0.024, 0.03, 0.021)
+      bar(
+        head,
+        h,
+        [d * 0.071, 0.154, 0.439],
+        [d * 0.311, 0.197, 0.34],
+        0.036,
+        0.022,
+      )
+      if (look.face === 1)
+        bar(
+          head,
+          ebony,
+          [d * 0.19, 0.085, 0.432],
+          [d * 0.298, 0.105, 0.372],
+          0.025,
+          0.005,
+        )
+      if (look.face === 2) {
+        ell(head, h, [d * 0.179, -0.236, 0.29], 0.211, 0.176, 0.145, [
+          0,
+          0,
+          d * 0.405,
+        ])
+        bar(
+          head,
+          h,
+          [0, -0.099, 0.491],
+          [d * 0.222, -0.189, 0.413],
+          0.058,
+          0.018,
+        )
+      }
+      if (look.face === 3) {
+        for (let k = 0; k < 2; k++)
+          bar(
+            head,
+            blue,
+            [d * (0.16 + k * 0.071), -0.078, 0.437 - k * 0.037],
+            [d * (0.267 + k * 0.046), -0.184, 0.322 - k * 0.032],
+            0.024,
+            0.01,
+          )
+      }
+      if (look.hair === 1) {
+        for (let k = 0; k < 6; k++)
+          ell(
+            head,
+            h,
+            [d * (0.422 + 0.037 * (k % 2)), 0.24 - 0.103 * k, 0.174],
+            0.097,
+            0.116,
+            0.094,
+          )
+        jewel(head, gold, [d * 0.44, -0.283, 0.177], 0.089, 0.112, 0.081)
+      } else if (look.hair === 2) {
+        ell(head, h, [d * 0.314, 0.009, -0.218], 0.232, 0.663, 0.319, [
+          0,
+          0,
+          d * 0.162,
+        ])
+      } else if (look.hair === 3) {
+        for (let k = 0; k < 6; k++)
+          ell(
+            head,
+            h,
+            [
+              d * (0.272 + 0.172 * Math.sin(k * 0.72)),
+              0.462 - 0.079 * k,
+              0.217,
+            ],
+            0.152,
+            0.142,
+            0.162,
+          )
+      } else {
+        ell(head, h, [d * 0.404, 0.213, 0.154], 0.085, 0.241, 0.194, [
+          0,
+          0,
+          d * 0.206,
+        ])
+      }
+    }
+    for (let k = -2; k <= 2; k++) {
+      const n = node(
+        head,
+        [k * 0.145, 0.451 - k * k * 0.019, 0.253],
+        [0, 0, -0.536],
+      )
+      ell(n, h, [0, 0, 0], 0.158, 0.249, 0.156)
+      bar(n, h, [0, -0.064, 0], [0, -0.296, 0.136], 0.14, 0.003)
+    }
+    if (look.hair === 1) ell(head, h, [0, 0.594, -0.302], 0.296, 0.233, 0.296)
+    if (look.face === 2) ell(head, h, [0, -0.316, 0.306], 0.236, 0.182, 0.151)
+    line(
+      head,
+      0x78392e,
+      [
+        [-0.082, -0.173, 0.442],
+        [0.026, -0.18, 0.445],
+        [0.089, -0.158, 0.441],
+      ],
+      0.013,
+    )
+    ell(head, f, [0, -0.063, 0.447], 0.059, 0.044, 0.049)
+  } else if (i === 0) {
     // Fluted greathelm with a sweeping sapphire crest
     ell(head, steel, [0, 0.15, 0], 0.489, 0.489, 0.432, undefined, 20)
     ell(head, ebony, [0, 0.044, 0.154], 0.473, 0.293, 0.34)
@@ -491,25 +783,37 @@ export function figure(i) {
     )
     jewel(head, gold, [0, 0.253, 0.441], 0.11, 0.146, 0.1)
     jewel(head, signs[i], [0, 0.253, 0.521], 0.053, 0.091, 0.045, 1)
-    cyl(head, brass, [0, 0.646, 0], 0.106, 0.084, 0.173)
-    for (let k = 0; k < 4; k++) {
-      const n = node(head, [0, 0.665, -k * 0.063], [0, -0.1 * k, 0.1 * k])
-      const offset = k * 0.058
-      const peak = [0.138, 0.244 - offset, -0.108]
-      bar(n, k % 2 ? navy : blue, [0, 0, 0], peak, 0.083, 0.167)
-      const sweep = [0.448 + k * 0.031, 0.184 - offset * 1.14, -0.262]
-      const tint = [0x6399ff, 0x275cff, blue, navy][k]
-      bar(n, tint, peak, sweep, 0.167, 0.11)
-      bar(
-        n,
-        tint,
-        sweep,
-        [0.696 + k * 0.042, 0.003 - offset * 1.33, -0.377],
-        0.117,
-        0,
-      )
-      ell(n, tint, peak, 0.172, 0.163, 0.157)
-      ell(n, tint, sweep, 0.11, 0.11, 0.109)
+    if (look.helm === 2) {
+      for (const d of sides) {
+        const a = [d * 0.441, 0.271, 0],
+          b = [d * 0.759, 0.409, -0.164],
+          c = [d * 0.632, 0.858, -0.256]
+        bar(head, brass, a, b, 0.182, 0.117)
+        bar(head, light, b, c, 0.123, 0.003)
+        ell(head, light, b, 0.115, 0.126, 0.119)
+      }
+      jewel(head, signs[0], [0, 0.553, 0.284], 0.152, 0.263, 0.164, 1)
+    } else {
+      cyl(head, brass, [0, 0.646, 0], 0.106, 0.084, 0.173)
+      for (let k = 0; k < 4; k++) {
+        const n = node(head, [0, 0.665, -k * 0.063], [0, -0.1 * k, 0.1 * k])
+        const offset = k * 0.058
+        const peak = [0.138, 0.244 - offset, -0.108]
+        bar(n, k % 2 ? navy : blue, [0, 0, 0], peak, 0.083, 0.167)
+        const sweep = [0.448 + k * 0.031, 0.184 - offset * 1.14, -0.262]
+        const tint = [dye[3], dye[0], blue, navy][k]
+        bar(n, tint, peak, sweep, 0.167, 0.11)
+        bar(
+          n,
+          tint,
+          sweep,
+          [0.696 + k * 0.042, 0.003 - offset * 1.33, -0.377],
+          0.117,
+          0,
+        )
+        ell(n, tint, peak, 0.172, 0.163, 0.157)
+        ell(n, tint, sweep, 0.11, 0.11, 0.109)
+      }
     }
   } else if (i === 1) {
     // Oversized bone mask, hollow eye sockets and jagged teeth
@@ -526,7 +830,7 @@ export function figure(i) {
       ell(head, 0xa91621, [s * 0.223, 0.094, 0.479], 0.072, 0.081, 0.029)
       ell(
         head,
-        0xff733c,
+        world[3],
         [s * 0.223, 0.094, 0.496],
         0.043,
         0.051,
@@ -620,7 +924,7 @@ export function figure(i) {
       ])
       ell(
         head,
-        0xffd034,
+        realm ? world[4] : 0xffd034,
         [s * 0.221, 0.102, 0.382],
         0.148,
         0.091,
@@ -679,6 +983,93 @@ export function figure(i) {
       )
   }
 
+  if (i) {
+    if (realm === 1) {
+      for (const d of sides) {
+        const b = [d * 0.614, 0.551, -0.021]
+        bar(head, iron, [d * 0.384, 0.24, -0.02], b, 0.172, 0.103)
+        bar(head, signs[i], b, [d * 0.554, 0.89, -0.12], 0.104, 0.002)
+      }
+    } else if (realm === 2) {
+      for (const d of sides) {
+        for (let k = 0; k < 3; k++) {
+          const a = [d * 0.369, 0.377 - k * 0.125, 0.021],
+            b = [d * 0.751, 0.633 - k * 0.208, -0.176]
+          facet(
+            head,
+            0x116985,
+            [a, b, [a[0], a[1] - 0.156, 0]],
+            [d * 0.535, 0.375 - k * 0.125, 0.05],
+          )
+          bar(head, 0x84ecd9, a, b, 0.045, 0.001)
+        }
+      }
+    } else if (realm === 3) {
+      for (let k = -2; k <= 2; k++) {
+        const x = k * 0.171
+        bar(
+          head,
+          0xbef8ff,
+          [x, 0.355, 0.061],
+          [x * 1.67, 0.977 - 0.121 * Math.abs(k), -0.105],
+          0.134,
+          0.002,
+          5,
+        )
+        jewel(head, signs[i], [x, 0.51, 0.248], 0.062, 0.189, 0.041, 1)
+      }
+    } else if (realm === 4) {
+      const hood = node(head, [0, 0.453, -0.084], [0.125, 0.013, -0.081])
+      cyl(hood, wine, [0, 0, 0], 0.708, 0.625, 0.08, 14)
+      cyl(hood, 0x433161, [0, 0.218, 0], 0.485, 0.041, 0.522, 14)
+      cyl(hood, gold, [0, 0.126, 0], 0.42, 0.363, 0.081, 14)
+      jewel(hood, signs[i], [0, 0.116, 0.416], 0.117, 0.18, 0.062, 1)
+    } else if (realm === 5) {
+      for (const d of sides) {
+        bar(
+          head,
+          brass,
+          [d * 0.088, 0.082, 0.441],
+          [d * 0.329, 0.082, 0.358],
+          0.135,
+          0.129,
+        )
+        put(
+          head,
+          new T.TorusGeometry(0.156, 0.039, 6, 16),
+          [d * 0.223, 0.106, 0.47],
+          gold,
+          [0, d * 0.324, 0],
+        )
+        ell(head, 0x224558, [d * 0.223, 0.106, 0.485], 0.128, 0.128, 0.066)
+        jewel(head, signs[i], [d * 0.223, 0.106, 0.55], 0.067, 0.074, 0.039, 1)
+      }
+    }
+  }
+  if ((i && boss) || (!i && look.helm === 3)) {
+    const crown = node(head, [0, 0.445, 0.006], [0.129, 0, 0])
+    cyl(crown, brass, [0, 0, 0], 0.559, 0.59, 0.11, 12)
+    cyl(crown, gold, [0, 0.024, 0], 0.602, 0.609, 0.065, 12)
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6
+      const n = node(
+        crown,
+        [0.566 * Math.sin(a), 0, 0.566 * Math.cos(a)],
+        [0, a, 0],
+      )
+      jewel(n, gold, [0, 0.123, 0], 0.172, k % 2 ? 0.185 : 0.252, 0.091)
+      jewel(n, signs[i], [0, 0.128, 0.081], 0.067, 0.106, 0.039, 1)
+    }
+    if (i) {
+      for (const d of sides)
+        for (let k = 0; k < 4; k++) {
+          const b = [d * (1.169 - k * 0.056), 1.98 - k * 0.264, -0.497]
+          bar(body, gold, [d * 0.4, 1, -0.176], b, 0.165, 0.003, 5)
+          jewel(body, signs[i], b, 0.046, 0.084, 0.052, 1)
+        }
+    }
+  }
+
   // Bake vertex colours, tiny paint variation and a contact gradient.
   pieces.updateMatrixWorld(true)
   const batches = [[], []]
@@ -718,6 +1109,42 @@ export function figure(i) {
     mesh.receiveShadow = !j
     result.add(mesh)
   })
-  cache[i] = result
-  return result.clone()
+  if ((!i && look.aura) || boss) {
+    const aura = boss ? 3 : look.aura
+    const auraPieces = []
+    const color = [0, 0xffae51, 0x8cecff, signs[i]][aura]
+    for (let k = 0; k < 21; k++) {
+      const a = k * 2.4,
+        r = 0.84 + 0.148 * Math.sin(a * 3),
+        size = k % 3 === 0 ? 0.05 : 0.028
+      const g = new T.OctahedronGeometry(size)
+      g.scale(1, aura === 1 ? 2.4 : 1.33, 1).translate(
+        Math.cos(a) * r,
+        0.21 + (k % 7) * 0.119,
+        Math.sin(a) * r,
+      )
+      auraPieces.push(g)
+    }
+    const fx = new T.Mesh(
+      mergeGeometries(auraPieces),
+      new T.MeshBasicMaterial({ color }),
+    )
+    fx.name = 'aura'
+    fx.userData.type = aura
+    result.add(fx)
+  }
+  return result
+}
+export function updateFigure(m, t) {
+  const fx = m.getObjectByName('aura')
+  if (!fx) return
+  fx.rotation.y = t * (fx.userData.type === 2 ? -0.69 : 1)
+  fx.position.y = 0.104 + 0.091 * Math.sin(t * 2)
+  fx.scale.y = 1.11 + 0.259 * Math.cos(t * 2)
+}
+export function disposeFigure(m) {
+  m.traverse((o) => {
+    o.geometry?.dispose()
+    o.material?.dispose()
+  })
 }
