@@ -1,6 +1,6 @@
 import {
   create,
-  rotate,
+  maneuver,
   resolve,
   wheels,
   wheelNames,
@@ -9,129 +9,195 @@ import {
 } from './engine.js'
 import assert from 'node:assert/strict'
 
-const sum = (u, field) => u.slice(1).reduce((n, x) => n + x[field], 0)
-const living = (units) => units.slice(1).filter((u) => u.hp > 0).length
-const policies = {
-  Équilibre: ({ next }) => {
-    const [hero] = next.units
-    return (
-      hero.hp -
-      sum(next.units, 'hp') +
-      hero.shield * 0.04 -
-      sum(next.units, 'shield') * 0.3 -
-      4 * living(next.units)
-    )
-  },
-  Dégâts: ({ next }) =>
-    -sum(next.units, 'hp') - living(next.units) * 4 + 0.08 * next.units[0].hp,
-  'Position fixe': ({ d }) => -Math.abs(d),
-  Hasard: () => 0,
-}
-function run(policy, ids, index, seed) {
-  let s = create(ids, index, seed, seed % 8),
-    x = ((seed + 1) * 1664525) >>> 0
-  const random = () => {
-    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
-    return x / 4294967296
+// Les permutations, bonds et réveils sont évalués à part, après les
+// manœuvres ordinaires. Ce joueur n'anticipe pas au-delà du tour courant.
+function* plans(s, walk, relic, fixed) {
+  function* basic(d, moves = 0) {
+    yield [d, moves]
+    if (fixed) return
+    for (const dir of [-1, 1]) {
+      let q = d
+      while ((q = maneuver(q, { type: 'turn', n: dir }))) yield [q, moves]
+    }
   }
-  let clicks = 0,
-    noHit = true,
-    repeat = 0,
-    last
-  while (!s.result) {
-    let best = -Infinity,
-      plan
-    for (const [target, u] of s.units.entries()) {
-      if (!target || !u.hp) continue
-      if (policy === policies['Position fixe'] && target === 2 && s.units[1].hp)
-        continue
-      for (let d = -2; d <= 2; d++) {
-        const draft = rotate(s, d)
-        const { next, events } = resolve(draft, target)
-        const action = events[0].card
-        const score =
-          policy({ next, d }) +
-          random() * 0.001 +
-          (policy === policies['Hasard'] || policy === policies['Position fixe']
-            ? 0
-            : next.result === 'Victoire'
-              ? 1e4
-              : next.result === 'Défaite'
-                ? -1e4
-                : 0)
-        if (score > best) {
-          best = score
-          plan = { next, d, action, events, target }
-        }
+  yield* basic(s)
+  if (walk && !fixed)
+    for (const dir of [-1, 1]) {
+      let q = s
+      for (let i = 1; i <= 2; i++) {
+        q = maneuver(q, { type: 'move', n: (q.units[0].slot + dir) & 7 })
+        if (!q) break
+        yield* basic(q, i)
       }
     }
-    if (last === plan.action && !plan.events[0].paused) repeat++
-    last = plan.action
-    if (
-      plan.events.some(
-        (e) => !e.paused && e.actor !== 0 && cards[e.card].kind === 'attack',
-      )
-    )
-      noHit = false
-    clicks += Math.abs(plan.d)
-    s = plan.next
-    assert.ok(s.turn <= s.limit)
-  }
-  return {
-    turn: s.turn,
-    win: +(s.result === 'Victoire'),
-    draw: +(s.result === 'Égalité'),
-    clicks,
-    noHit: +(s.result === 'Victoire' && noHit),
-    repeat,
-  }
-}
-const samples = Number(process.argv[2] || 256)
-assert.ok(Number.isInteger(samples) && samples > 0)
-console.log('Colonnes :', encounters.map((e) => e.name).join(' | '))
-console.log(
-  samples * wheels.length * encounters.length * Object.keys(policies).length,
-  'combats • victoire %, nul %, tours, crans/tour, victoire sans attaque ennemie %, même carte activée %',
-)
-for (const [p, policy] of Object.entries(policies)) {
-  console.log(p)
-  for (const [i, ids] of wheels.entries()) {
-    let line = wheelNames[i].padEnd(11)
-    for (let e = 0; e < encounters.length; e++) {
-      const batch = Array.from({ length: samples }, (_, seed) =>
-        run(policy, ids, e, seed),
-      )
-      const total = (k) => batch.reduce((a, b) => a + b[k], 0)
-      const pct = (k) => Math.round((total(k) * 100) / samples)
-      const turns = total('turn')
-      line +=
-        ' | ' +
-        [
-          pct('win'),
-          pct('draw'),
-          (turns / samples).toFixed(1),
-          (total('clicks') / turns).toFixed(1),
-          pct('noHit'),
-          Math.round((100 * total('repeat')) / (turns - samples)),
-        ].join(' ')
-    }
-    console.log(line)
+  if (relic && s.used.length < 2) {
+    // Ces politiques économisent les deux reliques pour des coups décisifs.
+    for (const type of relic)
+      if (!s.used.includes(type)) {
+        for (let n = 0; n < 8; n++) {
+          const q = maneuver(s, { type, n })
+          if (q) yield [q, 0]
+        }
+      }
   }
 }
 
-console.log(
-  'Position fixe sur Équilibre par décalage initial de 0 à 7, taux de victoire (%)',
-)
-for (let e = 0; e < encounters.length; e++) {
-  const results = []
-  for (let d = 0; d < 8; d++) {
-    let victories = 0
-    for (let seed = 0; seed < samples; seed++) {
-      let s = create(wheels[0], e, seed, d)
-      while (!s.result) s = resolve(s).next
-      victories += Number(s.result === 'Victoire')
-    }
-    results.push(((100 * victories) / samples).toFixed(1))
+function run(policy, ids, index, seed) {
+  let s = create(ids, index, seed, seed % 8)
+  const moves = policy !== 'Roue seule'
+  const relic =
+    policy === 'Réveil + bond'
+      ? ['wake', 'jump']
+      : policy === 'Échange + bond'
+        ? ['swap', 'jump']
+        : null
+  let x = (seed + 1) >>> 0
+  function random() {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    return x / 4294967296
   }
-  console.log(encounters[e].name, results.join(' '))
+  const history = []
+  let noHit = true,
+    walked = 0,
+    cycles = 0,
+    guard = 0,
+    config = 0
+  while (!s.result) {
+    let best = -Infinity,
+      plan
+    for (const [draft, steps] of plans(
+      s,
+      moves,
+      relic,
+      policy === 'Immobile',
+    )) {
+      config++
+      for (const [i, t] of s.units.entries()) {
+        if (!i || !t.hp) continue
+        const { next, events } = resolve(draft, i)
+        const [h, a, b] = next.units
+        const enemy = a.hp + (index === 3 ? 0 : b?.hp || 0)
+        const defense =
+          policy === 'Assaut' ? 0.12 : policy === 'Prudence' ? 2 : 1
+        let score =
+          h.hp * defense -
+          enemy -
+          (a.shield + (b?.shield || 0)) * 0.3 -
+          (a.hp && b?.hp && index !== 3 ? 4 : 0) -
+          (next.used.length - s.used.length) * 2
+        if (next.result === 'Victoire') score += 1e4
+        if (next.result === 'Défaite') score -= 1e4
+        if (policy === 'Hasard') score = 0
+        if (policy === 'Erreur T1' && s.turn === 1) score = -score
+        score += random() * 0.001
+        if (score > best) {
+          best = score
+          plan = { next, events, steps }
+        }
+      }
+    }
+    const { events, next, steps } = plan
+    const action = events[0]
+    const c = cards[action.card]
+    if (!action.paused && (c.kind === 'guard' || c.guard || c.selfGuard))
+      guard++
+    if (
+      events.some(
+        (e) => e.actor && !e.paused && cards[e.card].kind === 'attack',
+      )
+    )
+      noHit = false
+    walked += steps
+    // Cycle = deux blocs consécutifs de 2 ou 3 alignements identiques
+    // (toutes les cartes sous les figurines vivantes, états compris).
+    history.push(
+      events
+        .map((e) => e.actor + '@' + e.card + (e.paused ? 'x' : ''))
+        .join(','),
+    )
+    if (
+      [2, 3].some(
+        (n) =>
+          history.length >= 2 * n &&
+          history.slice(-n).join('|') === history.slice(-2 * n, -n).join('|'),
+      )
+    )
+      cycles = 1
+    s = next
+    assert.ok(s.turn <= s.limit)
+    const occupied = s.units.filter((u) => u.hp)
+    assert.equal(new Set(occupied.map((u) => u.slot)).size, occupied.length)
+    if (index === 3) assert.equal(s.units[1].hp, s.units[2].hp)
+  }
+  return {
+    turns: s.turn,
+    win: +(s.result === 'Victoire'),
+    draw: +(s.result === 'Égalité'),
+    noHit: +(s.result === 'Victoire' && noHit),
+    hp: s.units[0].hp,
+    cycles,
+    walked,
+    guard,
+    relic: s.used.length,
+    config,
+  }
+}
+const samples = Number(process.argv[2] || 32)
+assert.ok(Number.isInteger(samples) && samples > 0)
+const policies = [
+  'Roue seule',
+  'Manœuvres',
+  'Réveil + bond',
+  'Échange + bond',
+  'Assaut',
+  'Prudence',
+  'Erreur T1',
+  'Hasard',
+  'Immobile',
+]
+console.log(
+  samples * policies.length * wheels.length * encounters.length,
+  'combats •',
+  samples,
+  'graines par cas, huit orientations',
+)
+console.log('Colonnes •', encounters.map((e) => e.name).join(' | '))
+console.log(
+  'Victoire %, nul %, tours, PV finaux, victoire sans attaque ennemie % des essais, boucle 2/3 tours %, pas par combat, gardes par combat, reliques par combat, plans par tour hors ciblage',
+)
+console.log(
+  'Erreur T1 choisit le pire premier coup. Les deux politiques de reliques les comparent aux manœuvres sans les cumuler avec un autre geste au même tour.',
+)
+function report(batch) {
+  const total = (k) => batch.reduce((a, b) => a + b[k], 0)
+  const pct = (k) => Math.round((total(k) * 100) / batch.length)
+  const mean = (k) => (total(k) / batch.length).toFixed(1)
+  return [
+    pct('win'),
+    pct('draw'),
+    mean('turns'),
+    mean('hp'),
+    pct('noHit'),
+    pct('cycles'),
+    mean('walked'),
+    mean('guard'),
+    mean('relic'),
+    (total('config') / total('turns')).toFixed(1),
+  ].join(' ')
+}
+for (const p of policies) {
+  console.log(p)
+  const all = encounters.map(() => [])
+  for (const [i, ids] of wheels.entries()) {
+    let line = wheelNames[i].padEnd(16)
+    for (let e = 0; e < encounters.length; e++) {
+      const batch = Array.from({ length: samples }, (_, seed) =>
+        run(p, ids, e, seed),
+      )
+      all[e].push(...batch)
+      line += ' | ' + report(batch)
+    }
+    console.log(line)
+  }
+  console.log('Ensemble'.padEnd(16) + ' | ' + all.map(report).join(' | '))
 }

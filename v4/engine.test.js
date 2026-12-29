@@ -1,21 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cards, wheels, valid, create, rotate, resolve } from './engine.js'
+import {
+  cards,
+  wheels,
+  valid,
+  create,
+  rotate,
+  resolve,
+  maneuver,
+  effective,
+} from './engine.js'
 import { create as legacy } from '../rules.js'
 
 function arrange(hero, enemy = 2, index = 0, right = 7) {
   const s = create(undefined, index)
-  const slots = [4, s.units[1].slot, 1]
+  // Références de dégâts indépendantes des PV de départ des scénarios.
+  const pools = [
+    [14, 23],
+    [18, 14, 11],
+    [19, 21, 19],
+    [26, 56, 56],
+  ][index]
+  s.units.forEach((u, i) => (u.hp = u.max = pools[i]))
+  const slots = s.units.map((u) => u.slot)
   const queue = [hero, enemy, ...(index ? [right] : [])]
   const pool = cards.map((c) => c.id).filter((i) => !queue.includes(i))
   s.ids = s.ids.map((_, i) => queue[slots.indexOf(i)] ?? pool.shift())
   return s
 }
 const life = (s) => s.units.map((u) => u.hp)
-test('V4 · 24 dalles distinctes et huit roues valides, dont une sans rare', () => {
-  assert.equal(cards.length, 24)
-  assert.equal(new Set(cards.map((c) => c.art)).size, 24)
-  assert.equal(wheels.length, 8)
+test('V4 · 60 dalles distinctes et quatorze roues valides, dont une sans rare', () => {
+  assert.equal(cards.length, 60)
+  assert.equal(new Set(cards.map((c) => c.art)).size, 60)
+  assert.equal(wheels.length, 14)
   assert.ok(wheels.every(valid))
   assert.ok(wheels[5].every((i) => !cards[i].rarity))
   for (const wrong of [
@@ -37,11 +54,11 @@ test('V4 · cinq choix, huit cartes solidaires et annulation exacte', () => {
   assert.deepEqual(
     [-2, -1, 0, 1, 2].map((n) => life(resolve(rotate(s, n)).next)),
     [
-      [14, 23],
-      [7, 17],
-      [11, 23],
-      [14, 19],
-      [14, 23],
+      [22, 27],
+      [15, 21],
+      [19, 27],
+      [22, 23],
+      [22, 27],
     ],
   )
 })
@@ -82,6 +99,8 @@ test('V4 · garde remplacée, expiration et protection du Gardien', () => {
   const dead = r.next
   dead.units[1].hp = 1
   dead.ids = [3, 7, 1, 2, 0, 5, 6, 4]
+  dead.units[1].slot = 7
+  dead.units[2].slot = 1
   assert.equal(resolve(dead, 1).next.units[2].shield, 0)
 })
 test('V4 · le Marteau brise avant la frappe, l’Aiguille traverse sans briser', () => {
@@ -129,7 +148,7 @@ test('V4 · cartes mécaniques, rotation cumulée, report et reprise sans second
 })
 test('V4 · prévision pure rejouable, moteur V3 indépendant', () => {
   const v3 = JSON.stringify(legacy())
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < 4; i++)
     for (const ids of wheels)
       for (let d = -2; d <= 2; d++) {
         const s = create(ids, i, 99, d)
@@ -191,22 +210,135 @@ test('Source, Bélier et Ricochet respectent leur cible', () => {
   assert.deepEqual(life(resolve(arrange(22, 3)).next), [10, 19])
   assert.deepEqual(life(resolve(arrange(23, 2, 1, 4), 2).next), [18, 7, 7])
 })
-test('Les huit modèles couvrent toutes les cartes et une ouverture coûteuse reste rattrapable', () => {
-  assert.equal(new Set(wheels.flat()).size, cards.length)
-  for (let seed = 0; seed < 256; seed++) {
-    let duel = create(wheels[0], 0, seed)
-    const t = duel.upcoming.steps
-    for (const d of [-1, 2, 2, ...(t < 0 ? [-t - 2] : [3 - t, 1])])
-      duel = resolve(rotate(duel, d)).next
-    assert.equal(duel.result, 'Victoire')
+test('Deux manœuvres, déplacement circulaire, annulation et refus sans mutation', () => {
+  const s = create()
+  const original = JSON.stringify(s)
+  const move = (q, n) => maneuver(q, { type: 'move', n })
+  const m = move(s, 3)
+  assert.equal(m.points, 1)
+  assert.deepEqual(m.ids, s.ids)
+  assert.equal(m.units[0].slot, 3)
+  const r = maneuver(m, { type: 'turn', n: 1 })
+  assert.equal(r.points, 0)
+  assert.equal(r.units[0].slot, 3)
+  assert.deepEqual(r.ids, rotate(s, 1).ids)
+  assert.equal(move(r, 2), null)
+  assert.equal(maneuver(r, { type: 'turn', n: -1 }), null)
+  assert.equal(resolve(r).next.points, 2)
+  assert.equal(JSON.stringify(s), original)
+  for (const n of [4, 0, 2, 6, -1, 8, 2.4]) assert.equal(move(s, n), null)
+  const q = create(undefined, 1)
+  q.units[0].slot = 0
+  assert.equal(move(q, 7), null)
+  assert.equal(move(q, 1), null)
+  q.units[1].hp = 0
+  assert.equal(move(q, 7).units[0].slot, 7)
+})
+test('Deux reliques gratuites par rencontre, sans dépense sur action impossible', () => {
+  const s = create()
+  assert.equal(maneuver(s, { type: 'wake', n: 4 }), null)
+  assert.equal(maneuver(s, { type: 'jump', n: 0 }), null)
+  const j = maneuver(s, { type: 'jump', n: 7 })
+  assert.equal(j.units[0].slot, 7)
+  assert.equal(maneuver(j, { type: 'jump', n: 5 }), null)
+  const p = maneuver(j, { type: 'swap', n: 7 })
+  assert.deepEqual(p.ids, [7, 1, 2, 3, 4, 5, 6, 0])
+  assert.equal(p.points, 2)
+  assert.deepEqual(s.used, [])
+  const a = resolve(p).next
+  assert.deepEqual(a.used, ['jump', 'swap'])
+  assert.equal(maneuver(a, { type: 'wake', n: 7 }), null)
+  const q = resolve(s).next
+  const w = maneuver(q, { type: 'wake', n: 4 })
+  assert.equal(resolve(q).events[0].paused, true)
+  assert.ok(!resolve(w).events[0].paused)
+  assert.deepEqual(w.spent, [0])
+  assert.equal(maneuver(w, { type: 'wake', n: 0 }), null)
+})
+test('Janus partage ses PV, y compris les soins. Pas de zone en double', () => {
+  const s = arrange(5, 3, 3, 7)
+  const a = resolve(s, 2)
+  assert.deepEqual(life({ units: a.events[0].units }), [26, 50, 50])
+  assert.deepEqual(life(a.next), [18, 54, 54])
+  s.units[1].hp = s.units[2].hp = 6
+  assert.equal(resolve(s, 1).events.length, 1)
+  assert.deepEqual(life(resolve(s, 2).next), [26, 0, 0])
+  s.units[1].hp = s.units[2].hp = 28
+  s.units[0].slot = 1
+  const n = resolve(s, 2).next
+  assert.deepEqual(
+    n.units.map((u) => u.slot),
+    [1, 6, 7],
+  )
+})
+test('Siège fixe, gravure mobile, fin de bonus et report prévisible', () => {
+  const s = arrange(3, 2, 2, 4)
+  assert.equal(rotate(s, 3).fort, 1)
+  assert.equal(resolve(s, 2).events[0].units[2].hp, 14)
+  const b = create(undefined, 3)
+  b.turn = 2
+  const id = b.upcoming.engrave
+  const n = resolve(b).next
+  assert.equal(n.rune, id)
+  assert.equal(effective(rotate(n, 2), id).value, cards[id].value + 3)
+  assert.equal(resolve(n).next.rune, null)
+  assert.notEqual(n.upcoming.steps, 0)
+  const r = arrange(14, 3, 3, 4)
+  r.turn = 2
+  assert.deepEqual(resolve(r).next.upcoming, { ...r.upcoming, turn: 3 })
+})
+test('Les modèles couvrent les 60 cartes. Toute manœuvre reste rejouable', () => {
+  assert.equal(new Set(wheels.flat()).size, 60)
+  for (const ids of wheels)
+    for (let e = 0; e < 4; e++)
+      for (let seed = 0; seed < 8; seed++) {
+        let q = create(ids, e, seed, seed)
+        while (!q.result) {
+          const m =
+            maneuver(q, { type: 'move', n: (q.units[0].slot + 1) & 7 }) || q
+          const t = maneuver(m, { type: 'turn', n: 1 })
+          const r = resolve(t, 2)
+          assert.deepEqual(r, resolve(JSON.parse(JSON.stringify(t)), 2))
+          const living = r.next.units.filter((u) => u.hp)
+          assert.equal(new Set(living.map((u) => u.slot)).size, living.length)
+          q = r.next
+        }
+        assert.ok(q.turn <= q.limit)
+      }
+})
+test('Après une dalle éteinte, une attaque libre prime sur la poursuite et le premier arrivé réserve sa place', () => {
+  const s = create(undefined, 1)
+  s.ids = [3, 4, 5, 7, 2, 6, 8, 1]
+  s.spent = [1, 4]
+  const outcome = resolve(s)
+  assert.deepEqual(
+    outcome.next.units.map((u) => u.slot),
+    [4, 0, 2],
+  )
+  assert.deepEqual(
+    outcome.events.map((e) => !!e.paused),
+    [false, true, true],
+  )
+  assert.deepEqual(outcome.notes, ['Assassin ↻', 'Vagabond ↻'])
+  assert.deepEqual(resolve(s), outcome)
+})
+test('Les deux faces de Janus restent adjacentes et ne sautent jamais sur le héros', () => {
+  for (let slot = 1; slot < 7; slot++) {
+    const q = create(undefined, 3)
+    q.units[0].slot = slot
+    q.units[1].hp = q.units[2].hp = 24
+    q.spent = q.ids
+    const [h, a, b] = resolve(q).next.units
+    assert.equal((b.slot - a.slot + 8) % 8, 1)
+    assert.notEqual(a.slot, h.slot)
+    assert.notEqual(b.slot, h.slot)
   }
 })
-test('Aucune victoire en laissant les huit roues immobiles au départ classique sur 6144 essais', () => {
-  for (const ids of wheels)
-    for (let e = 0; e < 3; e++)
-      for (let seed = 0; seed < 256; seed++) {
-        let s = create(ids, e, seed)
-        for (let t = 0; t < s.limit && !s.result; t++) s = resolve(s).next
-        assert.ok(['Défaite', 'Égalité'].includes(s.result))
-      }
+test('Rouages conserve ses huit cartes et expose le héros à une attaque dès le premier tour', () => {
+  const s = create(wheels[3])
+  assert.deepEqual(s.ids, [17, 8, 16, 1, 13, 3, 14, 5])
+  const p = resolve(s)
+  assert.equal(p.events[1].card, 17)
+  assert.equal(p.next.units[0].hp, s.units[0].hp - 6)
+  assert.equal(p.steps, 2)
 })

@@ -1,5 +1,12 @@
-import { cards, wheels, valid, wheelNames, strategies } from './engine.js'
-import { art, sign, detail, families } from './cards.js'
+import {
+  cards,
+  wheels,
+  valid,
+  wheelNames,
+  strategies,
+  encounters,
+} from './engine.js'
+import { art, sign, detail, families, ranks } from './cards.js'
 
 const roman = ['I', 'II', 'III']
 const esc = (s) =>
@@ -7,16 +14,25 @@ const esc = (s) =>
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('"', '&quot;')
-const seats = ['Vous', 'Squelette', 'Vagabond']
+const normalized = (s) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replaceAll('œ', 'oe')
+const keywords = cards.map((c) => normalized(c.name + ' ' + c.desc))
 
 export function builder(root, { sets, index, onSave, onBack }) {
   sets = structuredClone(sets)
   const initial = JSON.stringify(sets)
   const history = []
-  let family = ''
+  let family = '',
+    rarity = '',
+    query = ''
   let selected = 4,
     preview = false,
-    pair = false,
+    fight = 0,
+    steps = 0,
     rotation = 0,
     swap = false,
     noticeTimer
@@ -161,26 +177,31 @@ export function builder(root, { sets, index, onSave, onBack }) {
       family = ''
     const current = ids()[selected],
       displayName = esc(sets[index].name)
-    const actors = pair ? [4, 7, 1] : [4, 0]
+    const enemies = encounters[fight].enemies
+    const actors = [4 + steps, ...enemies.map((e) => e[1])]
+    const seats = ['Vous', ...enemies.map((e) => e[0])]
+    const budget = 2 - Math.abs(rotation) - Math.abs(steps)
+    const allowed = (n, d) => budget || Math.abs(n + d) < Math.abs(n)
     root.innerHTML = `<div class="bWrap">
       <div class="bTop"><button id="bBack">‹ Retour</button><strong>Atelier</strong><button class="primary" id="bSave">Enregistrer</button></div>
-      <div class="bRow bTabs">${preview ? `<button data-pair="0" aria-pressed="${!pair}">Duel</button><button data-pair="1" aria-pressed="${pair}">Deux ennemis</button>` : `${roman.map((n, j) => `<button data-set="${j}" aria-label="Roue ${n}" aria-pressed="${index === j}">${n}</button>`).join('')}<button id="bName" title="Renommer">${displayName} ✎</button><button id="bModels">Modèles</button>`}</div>
+      <div class="bRow bTabs">${preview ? `${['Duel', 'Patrouille', 'Garde', 'Janus'].map((name, i) => `<button data-pair="${i}" aria-pressed="${fight === i}">${name}</button>`).join('')}` : `${roman.map((n, j) => `<button data-set="${j}" aria-label="Roue ${n}" aria-pressed="${index === j}">${n}</button>`).join('')}<button id="bName" title="Renommer">${displayName} ✎</button><button id="bModels">Modèles</button>`}</div>
       <div class="bDial"><div class="bBrass"></div>
         ${ids()
           .map((_, i) => {
             const a = (Math.PI * i) / 4,
               id = at(i),
               owner = actors.indexOf(i)
-            return `<button class="bPiece ${owner === 0 ? 'yours' : owner > 0 ? 'theirs' : ''}" data-piece="${i}" style="left:${50 + 38 * Math.sin(a)}%;top:${50 - 38 * Math.cos(a)}%" aria-label="Secteur ${i + 1} · ${cards[id].name}" aria-pressed="${!preview && selected === i}">${art(id)}<span class="bBadge">${sign(id)}</span>${owner >= 0 ? `<small>${owner === 0 ? 'Vous' : pair ? 'Ennemi ' + owner : 'Ennemi'}</small>` : ''}</button>`
+            return `<button class="bPiece ${owner === 0 ? 'yours' : owner > 0 ? 'theirs' : ''}" data-piece="${i}" style="left:${50 + 38 * Math.sin(a)}%;top:${50 - 38 * Math.cos(a)}%" aria-label="Secteur ${i + 1} · ${cards[id].name}" aria-pressed="${!preview && selected === i}">${art(id)}<span class="bBadge">${sign(id)}</span>${owner >= 0 ? `<small>${owner === 0 ? 'Vous' : fight === 3 ? seats[owner] : fight ? 'Ennemi ' + owner : 'Ennemi'}</small>` : ''}</button>`
           })
           .join('')}
         <button id="bTest"><span>${preview ? '◇' : '◈'}</span>${preview ? 'Modifier' : 'Essayer'}</button>
       </div>
-      <div class="bNotes" aria-live="polite">${preview ? 'Test de position · aucun changement enregistré' : swap ? 'Touchez la carte avec laquelle échanger.' : 'Glissez une carte sur une autre pour les échanger.'}</div>
+      <div class="bNotes" aria-live="polite">${preview ? budget + ' / 2 manœuvres disponibles · essai libre' : swap ? 'Touchez la carte avec laquelle échanger.' : 'Glissez une carte sur une autre pour les échanger.'}</div>
       ${
         preview
           ? `
-        <div class="bRow bMove"><button data-spin="-1" aria-label="Tourner à gauche" ${rotation === -2 ? 'disabled' : ''}>↺</button><button id="bClear">${rotation > 0 ? '+' : ''}${rotation} cran${Math.abs(rotation) > 1 ? 's' : ''} · Recentrer</button><button data-spin="1" aria-label="Tourner à droite" ${rotation === 2 ? 'disabled' : ''}>↻</button></div>
+        <div class="bRow bMove"><button data-spin="-1" aria-label="Tourner à gauche" ${!allowed(rotation, -1) ? 'disabled' : ''}>↺</button><button id="bClear">Roue ${rotation > 0 ? '+' : ''}${rotation} · Recentrer</button><button data-spin="1" aria-label="Tourner à droite" ${!allowed(rotation, 1) ? 'disabled' : ''}>↻</button></div>
+        <div class="bRow bMove"><button data-walk="-1" aria-label="Déplacer la figurine dans le sens antihoraire" ${!allowed(steps, -1) ? 'disabled' : ''}>↺</button>Figurine · siège ${5 + steps}<button data-walk="1" aria-label="Déplacer la figurine dans le sens horaire" ${!allowed(steps, 1) ? 'disabled' : ''}>↻</button></div>
         ${actors.map((sector, i) => `<button class="bTrial" data-show="${at(sector)}"><span>${seats[i]}</span><b>${cards[at(sector)].name}</b>${sign(at(sector))}</button>`).join('')}
         <p>Les ennemis utilisent les mêmes cartes que vous. Touchez une carte pour voir son effet.</p>`
           : `<div class="bCurrent"><button data-show="${current}" aria-label="Voir la carte ${cards[current].name}">${art(current)}</button><div><button data-show="${current}">${cards[current].name} ›</button><div>${cards[current].desc}</div></div></div>
@@ -207,7 +228,8 @@ export function builder(root, { sets, index, onSave, onBack }) {
            )
          })
          .join('')}</select></div>
-       <div class="bLibrary">${cards.map((c, id) => (ids().includes(id) || (family && c.kind !== family) ? '' : `<button data-choice="${id}">${art(id)}<b>${c.name}</b>${sign(id)}</button>`)).join('')}</div>`
+       <div class="bFilters"><input type="search" id="bSearch" value="${esc(query)}" placeholder="Nom ou effet…" aria-label="Chercher par nom ou effet"><select aria-label="Rareté" id="bRarity"><option value="">Toute rareté</option>${ranks.map((name, i) => `<option value="${i}" ${String(i) === rarity ? 'selected' : ''}>${name}</option>`).join('')}</select></div>
+       <div class="bLibrary"></div>`
       }
        <div class="bInfo" role="status"></div>
     </div>`
@@ -221,27 +243,61 @@ export function builder(root, { sets, index, onSave, onBack }) {
     all('data-show', (el, id) => {
       el.onclick = () => detail(id)
     })
-    all('data-choice', (el, id) => {
-      el.onclick = () => {
-        sheet(
-          'Remplacer ' + cards[current].name,
-          `<div class="bCurrent"><button data-show="${id}">${art(id)}</button><div><b>${cards[id].name}</b><div>${cards[id].desc}</div></div></div><button id="bInspect">Voir la carte</button><button id="bReplace" class="primary">Placer sur la roue</button>`,
-        )
-        bind('#bInspect', () => detail(id))
-        bind('.bSheet [data-show]', () => detail(id))
-        bind('#bReplace', () => {
-          const next = ids().slice()
-          next[selected] = id
-          if (!valid(next)) {
-            close()
-            notify('Gardez au moins deux cartes offensives.')
-            return
-          }
-          change(next)
-          root.scrollTop = 0
-        })
+    if (!preview) {
+      $('#bSearch').oninput = (e) => {
+        query = e.target.value
+        library()
       }
-    })
+      $('#bRarity').onchange = (e) => {
+        rarity = e.target.value
+        library()
+      }
+      library()
+    }
+    function library() {
+      const term = normalized(query.trim())
+      const matches = cards.filter(
+        (c) =>
+          !ids().includes(c.id) &&
+          (!family || c.kind === family) &&
+          (!rarity || String(c.rarity) === rarity) &&
+          keywords[c.id].includes(term),
+      )
+      $('.bLibrary').innerHTML =
+        matches
+          .map(
+            (c) =>
+              `<button class="rank${c.rarity}" data-choice="${c.id}">${art(c.id)}<b>${c.name}</b>${sign(c.id)}<small>${ranks[c.rarity]}</small></button>`,
+          )
+          .join('') ||
+        '<button id="bReset">Aucune carte disponible · Effacer les filtres</button>'
+      bind('#bReset', () => {
+        family = query = rarity = ''
+        draw()
+        $('.bLabel').scrollIntoView({ block: 'center' })
+      })
+      all('data-choice', (el, id) => {
+        el.onclick = () => {
+          sheet(
+            'Remplacer ' + cards[current].name,
+            `<div class="bCurrent"><button data-show="${id}">${art(id)}</button><div><b>${cards[id].name}</b><div>${cards[id].desc}</div></div></div><button id="bInspect">Voir la carte</button><button id="bReplace" class="primary">Placer sur la roue</button>`,
+          )
+          bind('#bInspect', () => detail(id))
+          bind('.bSheet [data-show]', () => detail(id))
+          bind('#bReplace', () => {
+            const next = ids().slice()
+            next[selected] = id
+            if (!valid(next)) {
+              close()
+              notify('Gardez au moins deux cartes offensives.')
+              return
+            }
+            change(next)
+            root.scrollTop = 0
+          })
+        }
+      })
+    }
     all('data-set', (el, j) => {
       el.onclick = () => {
         selected = 4
@@ -252,7 +308,7 @@ export function builder(root, { sets, index, onSave, onBack }) {
     })
     all('data-pair', (el, j) => {
       el.onclick = () => {
-        pair = !!j
+        fight = j
         draw()
       }
     })
@@ -262,13 +318,19 @@ export function builder(root, { sets, index, onSave, onBack }) {
         draw()
       }
     })
+    all('data-walk', (el, d) => {
+      el.onclick = () => {
+        steps += d
+        draw()
+      }
+    })
     bind('#bClear', () => {
-      rotation = 0
+      steps = rotation = 0
       draw()
     })
     bind('#bTest', () => {
       preview = !preview
-      rotation = 0
+      steps = rotation = 0
       swap = false
       draw()
       root.scrollTop = 0

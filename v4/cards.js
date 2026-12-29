@@ -1,5 +1,5 @@
-import { cards, spent } from './engine.js'
-const ranks = ['Commune', 'Rare', 'Épique', 'Légendaire']
+import { cards, spent, effective } from './engine.js'
+export const ranks = ['Commune', 'Rare', 'Épique', 'Légendaire']
 export const families = {
   attack: 'Attaque',
   guard: 'Protection',
@@ -14,9 +14,9 @@ const paths = {
   skip: 'M12 1a11 11 0 1 1 0 22 11 11 0 1 1 0-22M5 16 16 5A8 8 0 0 0 5 16M8 19 19 8A8 8 0 0 1 8 19',
   move: 'M22 3V12h-9l3.5-3.5A6 6 0 1 0 18 15h4A10 10 0 1 1 19 6Z',
 }
-export function sign(id) {
-  const c = cards[id]
-  return `<span class="sign ${c.kind}" aria-label="${families[c.kind]} ${c.value}"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="${paths[c.kind]}"/></svg>${c.value || ''}</span>`
+export function sign(id, s) {
+  const c = s ? effective(s, id) : cards[id]
+  return `<span class="sign ${c.kind}" aria-label="${families[c.kind]} ${c.value}"><svg viewBox="0 0 24 24" fill="currentColor"><path ${c.kind === 'move' && c.steps < 0 ? 'transform="translate(24 0) scale(-1 1)"' : ''} fill-rule="evenodd" d="${paths[c.kind]}"/></svg>${c.value || ''}</span>`
 }
 export function art(id) {
   let i = cards[id].art
@@ -49,7 +49,7 @@ export function detail(id, s) {
   const c = cards[id]
   modal(
     '',
-    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s && spent(s, id) ? '<p class="unlit">× Carte éteinte. Laissez-la sur un siège libre pendant un tour pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
+    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.rune === id ? '<p>Gravure · +3 dégâts sur la cible principale ce tour, inclus dans la valeur affichée.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
     'artwork',
   )
 }

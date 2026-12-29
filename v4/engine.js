@@ -154,7 +154,7 @@ add(
   5,
   117,
   3,
-  'Accorde 5 de protection et reporte la prochaine rotation automatique d’un tour.',
+  'Accorde 5 de protection et reporte le prochain événement d’un tour.',
   'Il reste un grain dans le sablier.',
   { delay: true },
 )
@@ -250,15 +250,388 @@ add(
   { splash: 7 },
 )
 
+// Cycle des artisans · communes
+add(
+  'Croc',
+  'attack',
+  5,
+  78,
+  0,
+  'Inflige 5 dégâts et vole jusqu’à 3 PV perdus par la cible.',
+  'La bête boit à la source.',
+  { drain: 3 },
+)
+add(
+  'Étau',
+  'attack',
+  5,
+  17,
+  0,
+  'Brise jusqu’à 9 de garde, puis inflige 5 dégâts.',
+  'Un tour de vis suffit.',
+  { shatter: 9 },
+)
+add(
+  'Griffes',
+  'guard',
+  4,
+  84,
+  0,
+  'Accorde 4 de garde. Au premier blocage, renvoie tous les dégâts absorbés.',
+  'Frappe donc, si tu l’oses.',
+  { thorns: 4 },
+)
+add(
+  'Rosée',
+  'heal',
+  5,
+  7,
+  0,
+  'Rend jusqu’à 5 PV. En fin de tour, la roue avance de 2 crans ↻.',
+  'Le jour se lève au fond du puits.',
+  { steps: 2 },
+)
+add(
+  'Ressort',
+  'move',
+  1,
+  60,
+  0,
+  'Fait tourner la roue de 1 cran ↺ en fin de tour.',
+  'Le métal se souvient de sa forme.',
+  { steps: -1 },
+)
+add(
+  'Banquise',
+  'guard',
+  7,
+  28,
+  0,
+  'Accorde 7 de garde. En fin de tour, la roue avance de 1 cran ↻.',
+  'Le glacier marche en silence.',
+  { steps: 1 },
+)
+add(
+  'Élan',
+  'attack',
+  7,
+  3,
+  0,
+  'Inflige 7 dégâts. En fin de tour, la roue avance de 1 cran ↻.',
+  'Un battement de plus que la mort.',
+  { steps: 1 },
+)
+add(
+  'Silex',
+  'attack',
+  7,
+  71,
+  0,
+  'Inflige 7 dégâts à la cible et 1 à chaque autre adversaire.',
+  'La moindre étincelle trouve un témoin.',
+  { splash: 1 },
+)
+add(
+  'Crosse',
+  'attack',
+  3,
+  93,
+  0,
+  'Inflige 3 dégâts et donne 6 de garde à son utilisateur.',
+  'Le pèlerin suit la voie du fer.',
+  { selfGuard: 6 },
+)
+add(
+  'Bandage',
+  'heal',
+  2,
+  74,
+  0,
+  'Rend jusqu’à 2 PV et accorde 6 de garde.',
+  'Deux nœuds pour tenir jusqu’à l’aube.',
+  { guard: 6 },
+)
+add(
+  'Fugue',
+  'attack',
+  5,
+  64,
+  0,
+  'Inflige 5 dégâts. En fin de tour, la roue avance de 2 crans ↺.',
+  'Personne ne vit son visage.',
+  { steps: -2 },
+)
+add(
+  'Onction',
+  'heal',
+  7,
+  33,
+  0,
+  'Rend jusqu’à 7 PV.',
+  'Le baume des sept veilles.',
+)
+add(
+  'Frelon',
+  'attack',
+  4,
+  108,
+  0,
+  'Ignore la garde et inflige 4 dégâts à chaque adversaire.',
+  'Rien ne ferme toutes les failles.',
+  { pierce: true, splash: 4 },
+)
+add(
+  'Brume',
+  'guard',
+  7,
+  69,
+  0,
+  'Accorde 7 de garde. En fin de tour, la roue avance de 1 cran ↺.',
+  'À l’abri des yeux, à l’abri des lames.',
+  { steps: -1 },
+)
+add(
+  'Retour',
+  'move',
+  2,
+  41,
+  0,
+  'Fait tourner la roue de 2 crans ↺ en fin de tour.',
+  'Deux pas sur les traces du veilleur.',
+  { steps: -2 },
+)
+
+// Cycle des sentinelles · rares
+add(
+  'Épervier',
+  'attack',
+  5,
+  96,
+  1,
+  'Ignore la garde et inflige 5 dégâts. La roue avance de 1 cran ↻ en fin de tour.',
+  'La proie lève les yeux trop tard.',
+  { pierce: true, steps: 1 },
+)
+add(
+  'Moisson',
+  'attack',
+  4,
+  43,
+  1,
+  'Inflige 4 dégâts à chaque adversaire et vole jusqu’à 2 PV à la cible principale blessée.',
+  'L’ombre réclame sa part.',
+  { splash: 4, drain: 2 },
+)
+add(
+  'Basalte',
+  'guard',
+  9,
+  35,
+  1,
+  'Accorde 9 de garde. Au premier blocage, renvoie jusqu’à 2 dégâts absorbés.',
+  'Le volcan dort sous sa cuirasse.',
+  { thorns: 2 },
+)
+add(
+  'Déluge',
+  'heal',
+  6,
+  68,
+  1,
+  'Rend jusqu’à 6 PV. En fin de tour, la roue avance de 3 crans ↻.',
+  'Le fleuve emporte les heures.',
+  { steps: 3 },
+)
+add(
+  'Grêle',
+  'attack',
+  4,
+  94,
+  1,
+  'Brise jusqu’à 3 de garde chez chaque adversaire, puis lui inflige 4 dégâts.',
+  'Les toits de plomb résonnent encore.',
+  { shatter: 3, splash: 4 },
+)
+add(
+  'Corset',
+  'heal',
+  4,
+  80,
+  1,
+  'Rend jusqu’à 4 PV et accorde 3 de garde.',
+  'Tire les lacets, frère. Plus fort.',
+  { guard: 3 },
+)
+add(
+  'Échine',
+  'attack',
+  6,
+  48,
+  1,
+  'Inflige 6 dégâts et donne 2 de garde à son utilisateur.',
+  'Un os pour chaque serment.',
+  { selfGuard: 2 },
+)
+add(
+  'Enclume',
+  'attack',
+  5,
+  14,
+  1,
+  'Inflige 5 dégâts et annule les rotations de fin de ce tour.',
+  'Le monde se fige entre deux coups.',
+  { anchor: true },
+)
+add(
+  'Trempe',
+  'guard',
+  10,
+  38,
+  1,
+  'Accorde 10 de garde. En fin de tour, la roue avance de 2 crans ↻.',
+  'Le métal chante au contact de l’eau.',
+  { steps: 2 },
+)
+add(
+  'Vapeur',
+  'heal',
+  5,
+  21,
+  1,
+  'Rend jusqu’à 5 PV et annule les rotations de fin de ce tour.',
+  'Une buée blanche entre les dents du temps.',
+  { anchor: true },
+)
+add(
+  'Corrosion',
+  'attack',
+  6,
+  113,
+  1,
+  'Brise jusqu’à 6 de garde, puis inflige 6 dégâts.',
+  'La rouille ronge les couronnes.',
+  { shatter: 6 },
+)
+add(
+  'Trombe',
+  'attack',
+  5,
+  101,
+  1,
+  'Inflige 5 dégâts à chaque adversaire. La roue avance de 2 crans ↺ en fin de tour.',
+  'Nul ne choisit la rive.',
+  { splash: 5, steps: -2 },
+)
+
+// Cycle des astres · épiques
+add(
+  'Périgée',
+  'attack',
+  7,
+  88,
+  2,
+  'Inflige 7 dégâts. En fin de tour, la roue avance de 3 crans ↺.',
+  'La lune frôle le haut des tours.',
+  { steps: -3 },
+)
+add(
+  'Apogée',
+  'guard',
+  11,
+  89,
+  2,
+  'Accorde 11 de garde. La roue fait un demi-tour en fin de tour.',
+  'Même les flèches ont leur ciel.',
+  { steps: 4 },
+)
+add(
+  'Prisme',
+  'heal',
+  3,
+  77,
+  2,
+  'Rend jusqu’à 3 PV et accorde 4 de garde. Le premier blocage renvoie jusqu’à 2 dégâts absorbés.',
+  'La lumière rend les coups.',
+  { guard: 4, thorns: 2 },
+)
+add(
+  'Avalanche',
+  'attack',
+  3,
+  115,
+  2,
+  'Inflige 3 dégâts à la cible et 8 à chaque autre adversaire.',
+  'Le premier rocher ne fait que prévenir.',
+  { splash: 8 },
+)
+add(
+  'Pacte noir',
+  'attack',
+  4,
+  26,
+  2,
+  'Ignore la garde et vole les PV perdus par la cible, jusqu’à 4 dégâts.',
+  'Une dette écrite à même la peau.',
+  { pierce: true, drain: 4 },
+)
+add(
+  'Suaire',
+  'guard',
+  6,
+  99,
+  2,
+  'Accorde 6 de garde. Le premier blocage renvoie jusqu’à 2 dégâts absorbés. La roue avance de 1 cran ↻ en fin de tour.',
+  'Le dernier voile cache une lame.',
+  { thorns: 2, steps: 1 },
+)
+
+// Cycle des souverains · légendaires
+add(
+  'Heure brisée',
+  'attack',
+  5,
+  54,
+  3,
+  'Inflige 5 dégâts et reporte le prochain événement d’un tour.',
+  'Le dernier coup de minuit attend toujours.',
+  { delay: true },
+)
+add(
+  'Faucheuse',
+  'attack',
+  6,
+  119,
+  3,
+  'Inflige 6 dégâts à la cible et 2 aux autres adversaires. La roue fait un demi-tour en fin de tour.',
+  'La faux passe d’une main à l’autre.',
+  { splash: 2, steps: 4 },
+)
+add(
+  'Roi de cuivre',
+  'guard',
+  5,
+  116,
+  3,
+  'Accorde 5 de garde et annule les rotations de fin de ce tour. Le premier blocage renvoie jusqu’à 3 dégâts absorbés.',
+  'Le trône a des racines de métal.',
+  { anchor: true, thorns: 3 },
+)
+
 export const wheels = [
   [0, 1, 2, 3, 4, 5, 6, 7],
   [12, 0, 15, 17, 9, 1, 5, 3],
   [4, 0, 22, 11, 6, 1, 3, 18],
-  [17, 14, 16, 1, 13, 3, 5, 8],
+  [17, 8, 16, 1, 13, 3, 14, 5],
   [0, 2, 5, 12, 9, 15, 6, 11],
   [8, 3, 1, 2, 4, 11, 10, 22],
   [9, 3, 20, 21, 5, 23, 19, 11],
   [0, 10, 19, 3, 12, 9, 7, 16],
+  [26, 29, 22, 27, 24, 28, 25, 3],
+  [33, 4, 31, 35, 30, 34, 32, 11],
+  [41, 40, 37, 39, 38, 4, 36, 0],
+  [46, 42, 3, 45, 43, 44, 47, 6],
+  [52, 48, 49, 7, 51, 53, 50, 23],
+  [58, 56, 55, 9, 57, 54, 59, 8],
 ]
 export const wheelNames = [
   'Équilibre',
@@ -269,6 +642,12 @@ export const wheelNames = [
   'Communes',
   'Embuscade',
   'Jouvence',
+  'Artisans',
+  'Veillées',
+  'Essaim',
+  'Fonderie',
+  'Solstice',
+  'Régence',
 ]
 
 export const strategies = [
@@ -280,6 +659,12 @@ export const strategies = [
   'Une roue entièrement commune, sans carte rare.',
   'Visez le plus solide pour éliminer son voisin par ricochet.',
   'Alternez Siphon et soins pour reprendre l’avantage.',
+  'Une roue commune pour briser la garde et renvoyer les coups.',
+  'Huit communes pour alterner soins, frappes et rotations.',
+  'Frappez plusieurs ennemis, même à couvert.',
+  'Maîtrisez les rotations grâce à l’Enclume et au Déluge.',
+  'Anticipez les grands écarts de l’Apogée et du Périgée.',
+  'Décalez les événements et déjouez la Faucheuse.',
 ]
 export function valid(ids) {
   return (
@@ -293,29 +678,39 @@ export function valid(ids) {
 export const encounters = [
   {
     name: 'Le veilleur',
-    desc: 'Le Squelette reste en face de vous. Rotation automatique tous les 3 tours.',
+    desc: 'Le Squelette reste en haut. Touchez un siège voisin pour changer votre carte sans changer la sienne. Rotation tous les 3 tours.',
     period: 3,
-    life: 14,
-    enemies: [['Squelette', 0, 23]],
+    life: 22,
+    enemies: [['Squelette', 0, 27]],
   },
   {
     name: 'La patrouille',
-    desc: 'Le Vagabond alterne entre le sommet et le siège de droite après chaque tour.',
+    desc: 'L’Assassin vous suit, le Vagabond avance ↺ ou rebrousse chemin. Après une dalle éteinte, priorité à une attaque voisine libre.',
     period: 3,
-    life: 18,
+    life: 23,
     enemies: [
-      ['Squelette', 7, 14],
-      ['Vagabond', 1, 11],
+      ['Assassin', 7, 18],
+      ['Vagabond', 1, 16],
     ],
   },
   {
     name: 'La garde de nuit',
-    desc: 'Le Gardien donne sa protection au Vagabond tant que celui-ci vit. Le Vagabond change de siège à chaque tour.',
+    desc: 'Le Gardien protège et suit l’Archer qui vous fuit. Après une dalle éteinte, priorité à une attaque voisine libre. Le fort absorbe 3 dégâts par coup.',
     period: 2,
-    life: 19,
+    life: 25,
     enemies: [
-      ['Gardien', 7, 21],
-      ['Vagabond', 1, 19],
+      ['Gardien', 7, 22],
+      ['Archer', 1, 20],
+    ],
+  },
+  {
+    name: 'Janus',
+    desc: 'Un seul boss, deux actions. Visez le côté le moins protégé. Les zones ne touchent Janus qu’une fois. Après une dalle éteinte, Janus vise une attaque voisine libre. Dès mi-vie, il avance à chaque tour. Gravure (+3 sur une attaque pendant un tour) et rotation alternent.',
+    period: 2,
+    life: 26,
+    enemies: [
+      ['Janus I', 7, 50],
+      ['Janus II', 0, 50],
     ],
   },
 ]
@@ -324,6 +719,20 @@ function fracture(seed, turn) {
   x = Math.imul(x ^ (x >>> 16), 0xc2b2ae35)
   x ^= x >>> 13
   return { turn, steps: (x & 2 ? 1 : -1) * (1 + (x & 1)) }
+}
+function nextEvent(s, turn) {
+  const event = fracture(s.seed, turn)
+  if (s.encounter === 3 && s.upcoming?.engrave == null) {
+    // Le tirage dépend des identifiants, jamais de la position de la roue.
+    const attacks = s.ids
+      .filter((id) => cards[id].kind === 'attack')
+      .sort((a, b) => a - b)
+    const engrave =
+      attacks[((s.seed ^ Math.imul(turn, 2654435761)) >>> 0) % attacks.length]
+    return { turn, steps: 0, engrave }
+  }
+  if (s.upcoming?.steps === event.steps) event.steps *= -1
+  return event
 }
 const unit = (name, slot, hp) => ({
   name,
@@ -351,7 +760,11 @@ export function create(
       limit: 12,
       spent: [],
       result: null,
-      upcoming: fracture(seed, e.period),
+      points: 2,
+      used: [],
+      fort: encounterIndex === 2 ? 1 : null,
+      rune: null,
+      upcoming: nextEvent({ ids, encounter: encounterIndex, seed }, e.period),
       units: [
         unit('Chevalier', 4, e.life),
         ...e.enemies.map((a) => unit(...a)),
@@ -367,6 +780,109 @@ export function rotate(s, steps) {
 }
 export const spent = (state, id) => !!state.spent?.includes(id)
 const copy = (units) => units.map((u) => ({ ...u }))
+export function effective(s, id) {
+  const card = cards[id]
+  return s.rune === id && card.kind === 'attack'
+    ? { ...card, value: card.value + 3 }
+    : card
+}
+const free = (units, slot) => !units.some((u) => u.hp && u.slot === slot)
+export function maneuver(s, op) {
+  if (s.result || !op || !Number.isInteger(op.n)) return null
+  const { type, n } = op
+  const points = s.points ?? 2
+  if (type === 'turn')
+    return points && Math.abs(n) === 1
+      ? { ...rotate(s, n), points: points - 1 }
+      : null
+  if (n < 0 || n > 7) return null
+  const used = s.used ?? []
+  const use = () => [...used, type]
+  if (type !== 'move' && (used.length >= 2 || used.includes(type))) return null
+  if (type === 'move' || type === 'jump') {
+    if (!free(s.units, n)) return null
+    if (type === 'move' && (!points || distance(n, s.units[0].slot) !== 1))
+      return null
+    const units = copy(s.units)
+    units[0].slot = n
+    return type === 'move'
+      ? { ...s, units, points: points - 1 }
+      : { ...s, units, used: use() }
+  }
+  if (type === 'swap') {
+    const ids = [...s.ids],
+      m = (n + 1) & 7
+    ;[ids[n], ids[m]] = [ids[m], ids[n]]
+    return { ...s, ids, used: use() }
+  }
+  if (type === 'wake' && spent(s, s.ids[n]))
+    return { ...s, spent: s.spent.filter((id) => id !== s.ids[n]), used: use() }
+  return null
+}
+const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
+function reposition({ units, encounter, ids, spent }, notes, events) {
+  const [hero, a, b] = units
+  // L’ordre fixe réserve chaque destination immédiatement, y compris si
+  // un ennemi a été tué. En cas d’égalité on préfère le sens horaire.
+  function move(u, step) {
+    if (!step) return
+    u.slot = (u.slot + step) & 7
+    notes.push(u.name + (step === 1 ? ' ↻' : ' ↺'))
+  }
+  function follow(u, other, away = false) {
+    if (!u.hp || !other.hp) return
+    const score = (slot) => (away ? -1 : 1) * distance(slot, other.slot)
+    let best = u.slot
+    for (const step of [1, -1]) {
+      const n = (u.slot + step) & 7
+      if (free(units, n) && score(n) < score(best)) best = n
+    }
+    if (best !== u.slot) move(u, best === ((u.slot + 1) & 7) ? 1 : -1)
+  }
+  // Après une dalle éteinte, la priorité va à une attaque disponible.
+  const ready = (slot) =>
+    !spent.includes(ids[slot]) && cards[ids[slot]].kind === 'attack'
+  const skipped = (i) => events.some((e) => e.actor === i && e.paused)
+  function seek(i) {
+    const u = units[i]
+    if (!u.hp || !skipped(i)) return false
+    const step = [1, -1].find((d) => {
+      const slot = (u.slot + d) & 7
+      return free(units, slot) && ready(slot)
+    })
+    move(u, step)
+    return !!step
+  }
+  if (encounter === 1) {
+    if (!seek(1)) follow(a, hero)
+    if (b.hp && !seek(2))
+      move(
+        b,
+        [-1, 1].find((d) => free(units, (b.slot + d) & 7)),
+      )
+  }
+  if (encounter === 2) {
+    if (!seek(1)) follow(a, b)
+    if (!seek(2)) follow(b, hero, true)
+  }
+  if (encounter === 3) {
+    const right = (b.slot + 1) & 7,
+      left = (a.slot - 1) & 7
+    const fresh = skipped(1) || skipped(2)
+    const attack =
+      fresh &&
+      (free(units, right) && ready(right)
+        ? 1
+        : free(units, left) && ready(left)
+          ? -1
+          : 0)
+    if (!attack && a.hp * 2 > a.max) return
+    const step = attack || (free(units, right) ? 1 : -1)
+    a.slot = (a.slot + step) & 7
+    b.slot = (b.slot + step) & 7
+    notes.push(step === 1 ? 'Janus ↻' : 'Janus ↺')
+  }
+}
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
 export function resolve(s, targetIndex = 1) {
   const events = [],
@@ -377,7 +893,7 @@ export function resolve(s, targetIndex = 1) {
   const units = copy(s.units),
     hero = units[0],
     upcoming = { ...s.upcoming }
-  let next = { ...s, units, upcoming }
+  let next = { ...s, units, upcoming, points: 2, rune: null }
   const selected =
     targetIndex > 0 && units[targetIndex]?.hp
       ? targetIndex
@@ -391,7 +907,7 @@ export function resolve(s, targetIndex = 1) {
       }
     if (!user.hp) continue
     const card = s.ids[user.slot],
-      c = cards[card],
+      c = effective(s, card),
       parts = []
     if (spent(s, card)) {
       events.push({
@@ -415,6 +931,11 @@ export function resolve(s, targetIndex = 1) {
           : actor
     function damage(i, budget) {
       const u = units[i]
+      if (s.fort === u.slot) {
+        const absorb = Math.min(3, budget)
+        budget -= absorb
+        parts.push('siège −' + absorb)
+      }
       const broken = Math.min(c.shatter || 0, u.shield)
       const blocked = c.pierce ? 0 : Math.min(budget, u.shield - broken)
       const loss = Math.min(budget - blocked, u.hp)
@@ -448,7 +969,7 @@ export function resolve(s, targetIndex = 1) {
         parts.push(user.name)
         heal(Math.min(loss, c.drain))
       }
-      if (c.splash && actor === 0)
+      if (c.splash && actor === 0 && s.encounter !== 3)
         units.forEach((u, i) => {
           if (i && i !== target && u.hp) {
             parts.push(u.name)
@@ -483,6 +1004,17 @@ export function resolve(s, targetIndex = 1) {
       upcoming.turn++
       parts.push('Report')
     }
+    if (s.encounter === 3) {
+      // Un corps pour les PV et les soins, une garde par face.
+      const face = actor || target
+      if (face) units[3 - face].hp = units[face].hp
+      if (!units[1].hp)
+        for (const u of units.slice(1)) {
+          u.shield = 0
+          u.owner = null
+          delete u.thorns
+        }
+    }
     events.push({
       actor,
       target,
@@ -499,8 +1031,11 @@ export function resolve(s, targetIndex = 1) {
   if (next.result) return { next, events, steps: 0, notes }
   if (upcoming.turn === s.turn) {
     steps += upcoming.steps
-    next.upcoming = fracture(s.seed, s.turn + encounters[s.encounter].period)
-    if (next.upcoming.steps === upcoming.steps) next.upcoming.steps *= -1
+    if (upcoming.engrave != null) {
+      next.rune = upcoming.engrave
+      notes.push(cards[next.rune].name + ' +3')
+    }
+    next.upcoming = nextEvent(s, s.turn + encounters[s.encounter].period)
   } else if (upcoming.turn !== s.upcoming.turn)
     notes.push('Rotation reportée au tour ' + upcoming.turn)
   // Équivalence circulaire des contributions de cartes et de la fracture.
@@ -517,11 +1052,7 @@ export function resolve(s, targetIndex = 1) {
     next = rotate(next, steps)
     notes.push('Roue ' + sign(steps))
   }
-  const wanderer = units[2]
-  if (wanderer?.hp) {
-    wanderer.slot = 1 - wanderer.slot
-    notes.push('Vagabond → ' + (wanderer.slot ? 'droite' : 'sommet'))
-  }
+  reposition(next, notes, events)
   next.turn++
   return { next, events, steps, notes }
 }
