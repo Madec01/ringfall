@@ -152,9 +152,14 @@ export function paintHand(s, target, apply, blocked) {
   const dual = s.passives?.includes('forbidden')
   const plain = resolve({ ...s, spell: null, second: null }, target)
   const outcomes = plain.next.units
+  const plans = new Map()
+  const preview = (id) => {
+    if (!plans.has(id)) plans.set(id, resolve(trial(id), target))
+    return plans.get(id)
+  }
   const effect = (id) => {
     if (!valid(id, target)) return 'Incompatible'
-    const plan = resolve(trial(id), target)
+    const plan = preview(id)
     const after = plan.next.units
     if (
       plan.events[0]?.reaction &&
@@ -188,11 +193,21 @@ export function paintHand(s, target, apply, blocked) {
         .join(' · ') || spells[id].short
     )
   }
+  const hints = []
+  const links = new Set()
+  for (const id of hand) {
+    if (selected(id) || !valid(id, target)) continue
+    const e = preview(id).events[0]
+    if (e?.reaction && e.reaction !== plain.events[0]?.reaction) {
+      hints.push(spells[id].name + ' → ' + recipes[e.reaction].name)
+      links.add(id)
+    }
+  }
   root.innerHTML =
     hand
       .map(
         (id) =>
-          `<button class="rune rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${selected(id)}">${spellArt(id)}<b>${s.second === id ? '② ' : selected(id) ? '✓ ' : ''}${spells[id].name}</b><small>${effect(id)}</small></button>`,
+          `<button class="rune ${links.has(id) ? 'link65' : ''} rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${selected(id)}">${spellArt(id)}<b>${s.second === id ? '② ' : selected(id) ? '✓ ' : ''}${spells[id].name}</b><small>${effect(id)}</small></button>`,
       )
       .join('') +
     `<button id="pile" aria-label="Pioche et défausse">▤<small>${draw.length} · ${bin.length}</small></button>`
@@ -274,4 +289,5 @@ export function paintHand(s, target, apply, blocked) {
       if (!blocked() && (!moved || e.detail === 0)) explain(id)
     }
   }
+  return hints
 }

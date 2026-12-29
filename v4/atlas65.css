@@ -1,0 +1,217 @@
+#overlay.atlas65[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(94vw, 460px);
+  height: min(92dvh, 765px);
+  max-height: 92dvh;
+  padding: 7px 12px 12px;
+  background: radial-gradient(ellipse at 50% 0%, #362c40, #171221 56%, #110e18);
+  overflow: hidden;
+}
+#overlay.atlas65 header {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+#overlay.atlas65 h2 {
+  margin: 0;
+  padding: 0 40px;
+  font-size: 21px;
+}
+#overlay.atlas65 #guideReturn {
+  margin: 0;
+  position: absolute;
+  left: 0;
+  width: 42px;
+  font: 32px/1 ale;
+  background: none;
+  border: none;
+  padding: 0;
+}
+#overlay.atlas65 .aSearch {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 12px;
+  border: 1px solid #87714d;
+  border-radius: 22px;
+  background: #110d19;
+  padding: 0 13px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#overlay.atlas65 .aSearch svg {
+  width: 20px;
+  color: #edca84;
+}
+#overlay.atlas65 input {
+  height: 42px;
+  width: 100%;
+  max-width: 100%;
+  background: none;
+  color: #fff4df;
+  min-width: 0;
+  font: 17px ale;
+  user-select: text;
+  outline: none;
+  border: none;
+}
+#overlay.atlas65 .aSearch:focus-within {
+  border-color: #90e6d7;
+}
+#overlay.atlas65 input::placeholder {
+  color: #c8bbc5;
+}
+#overlay.atlas65 .aBody {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.atlas65 .aIndex {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 100%;
+}
+#overlay.atlas65 .aIndex button {
+  margin: 0;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  min-height: 76px;
+  background: #100e18;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  color: #fff0d4;
+}
+#overlay.atlas65 .aIndex button span:last-child {
+  position: relative;
+  background: linear-gradient(transparent, #120c19d9 65%, #110d18ef);
+  width: 100%;
+  padding: 35px 2px 9px;
+  text-shadow: 0 1px 5px #000;
+  line-height: 1;
+}
+#overlay.atlas65 .aIndex .art {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.86;
+}
+#overlay.atlas65 .aRow {
+  display: grid;
+  grid-template-columns: 44px 1fr 15px;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+  padding: 8px 3px;
+  margin: 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #a68c6544;
+  border-radius: 0;
+  color: #ffebc8;
+  line-height: 1.04;
+}
+.atlas65 .aRow small {
+  display: block;
+  color: #cebfce;
+  font: 16px/1.05 ale;
+  margin-top: 3px;
+}
+.atlas65 .aRow i {
+  font: 24px ale;
+  color: #c09f72;
+}
+.atlas65 .aIcon,
+.atlas65 .aMark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font: 24px ale;
+  color: #fadba2;
+  background: #110e19;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.atlas65 .aIcon svg {
+  width: 76%;
+  height: auto;
+}
+.atlas65 article {
+  margin: auto;
+  max-width: 365px;
+  padding: 8px 4px 14px;
+}
+.atlas65 article > .art,
+.atlas65 .aMark {
+  width: min(60vw, 28dvh, 244px);
+  aspect-ratio: 1;
+  height: auto;
+  margin: 0 auto 15px;
+  border: 1px solid #a77a4a;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #08061177;
+}
+.atlas65 .aMark {
+  width: min(40vw, 20dvh);
+  font-size: 52px;
+  background: radial-gradient(#38263c, #160e1b);
+  border-radius: 50%;
+}
+.atlas65 .aMark svg {
+  width: 73%;
+}
+#overlay.atlas65 h3 {
+  margin: 5px auto;
+  font: 700 22px/1.15 cin;
+}
+#overlay.atlas65 article > b {
+  color: #99e3d6;
+}
+#overlay.atlas65 .aTip {
+  padding: 10px 12px;
+  background: #312639;
+  border-left: 2px solid #cdab71;
+  text-align: left;
+  font-size: 17px;
+}
+#overlay.atlas65 q {
+  color: #cdb8a2;
+  font-style: italic;
+}
+#overlay.atlas65 footer {
+  display: block;
+  padding: 8px 2px 0;
+  border: none;
+}
+#overlay.atlas65 footer button.primary {
+  margin: 0;
+  color: #2e170e;
+  font-size: 17px;
+  background: linear-gradient(#ffedb9, #d4a65e);
+}
+#overlay.atlas65 .aTiers p {
+  display: flex;
+  gap: 10px;
+  text-align: left;
+}
+.atlas65 .aTiers b {
+  min-width: 24px;
+}
+@media (max-height: 625px) {
+  #overlay.atlas65 .aIndex button {
+    min-height: 70px;
+  }
+  #overlay.atlas65 .aIndex {
+    gap: 5px;
+  }
+}

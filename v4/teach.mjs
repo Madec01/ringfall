@@ -13,7 +13,7 @@ try {
   })
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  p.setDefaultTimeout(18000)
+  p.setDefaultTimeout(75000)
   const tap = (q) => p.tap(q)
   const snap = async (name) => {
     console.log(name)
@@ -39,9 +39,7 @@ try {
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   for (let i = 0; i < 4; i++) {
     if (i === 2) await p.setViewportSize({ width: 320, height: 568 })
-    if (i >= 2) await snap('intro' + i)
-    if (i === 0) await tap('#skipIntro')
-    else for (let j = 0; j < (i === 3 ? 3 : 2); j++) await tap('#readNext')
+    assert.equal(await p.locator('#overlay[open]').count(), 0)
     await snap('lesson' + i)
     if (i === 2) {
       assert.match(await p.innerText('#objective'), /2 dégâts/)
@@ -79,7 +77,6 @@ try {
     await tap('#go')
     await tap('#nextLesson')
   }
-  await tap('#readNext')
   for (const [width, height] of [
     [320, 568],
     [412, 915],

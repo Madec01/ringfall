@@ -753,7 +753,7 @@ export function casting(s, next, target) {
       c.kind === 'attack' ? 'selfGuard' : c.kind === 'guard' ? 'value' : 'guard'
     c[key] = (c[key] || 0) + n
   }
-  function modify(card, actor, parts) {
+  function modify(card, actor, parts, meter) {
     const c = { ...card }
     if (actor) {
       if (actor === target) {
@@ -801,12 +801,14 @@ export function casting(s, next, target) {
       s.inner?.[hero.slot] === 'volt'
         ? 'Foudre'
         : s.testElement || fx.tag || familyOf(c)
+    meter?.('convert', c.value)
     let extra = fx.attack || 0
     if (fx.echo) extra += Math.ceil(card.value / 2)
     if (fx.walk && moved(s)) extra += fx.walk
     if (fx.still && !moved(s)) extra += fx.still
     if (fx.wounded && hero.hp * 2 <= hero.max) extra += fx.wounded
     if (fx.far && gap(hero, victim) >= 3) extra += fx.far
+    meter?.('spell', c.value + extra)
     if (job === 0 && extra > 0) extra--
     if (job === 1 && moved(s)) extra += 2
     if (job === 2) extra += elements.includes(tag) ? 2 : -1
@@ -815,6 +817,7 @@ export function casting(s, next, target) {
       extra += 4
       parts.push('Maudit −1 PV')
     }
+    meter?.('class', c.value + extra)
     if (fx.burn) c.burn = fx.burn
     if (fx.shatter) c.shatter = (c.shatter || 0) + fx.shatter
     if (fx.pierce) c.pierce = true
@@ -827,12 +830,15 @@ export function casting(s, next, target) {
     if (!s.alchemy && tag === 'Foudre' && victim.wet) {
       delete victim.wet
       extra += 3
+      meter?.('shock', c.value + extra)
       c.splash = (c.splash || 0) + 3
       parts.push('Décharge +3')
     }
     const delta = affinityBonus(s, target, id)
     if (delta) parts.push(delta > 0 ? 'Faiblesse +3' : 'Résistance −3')
+    meter?.('affinity', c.value + extra + delta)
     c.value = Math.max(0, c.value + extra + delta)
+    meter?.('floor', c.value)
     return c
   }
   function recharge() {

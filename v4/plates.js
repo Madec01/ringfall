@@ -101,7 +101,14 @@ function badges(ids, spent, rune, s) {
           id === s.twin ||
           id === rune ||
           s.marks?.includes(id)
-      const { name, ink, path, rule } = emblem(card)
+      const active = id === s.ids[s.units[0].slot]
+      const occupant = s.units.findIndex((u) => u.hp && s.ids[u.slot] === id)
+      const assisted = s.assistance !== 'expert'
+      const linked = active && assisted && s.synergy && !asleep
+      const { name, ink, path, rule } = emblem(
+        card,
+        active && card.kind === 'attack' ? s.testElement : null,
+      )
       const shade = shades[card.kind]
       const caption = card.kind === 'attack'
       c.save()
@@ -127,7 +134,7 @@ function badges(ids, spent, rune, s) {
         c.stroke()
         c.beginPath()
       }
-      const h = caption ? 81 : 53
+      const h = caption ? 88 : 62
       c.moveTo(-92, -h)
       for (const [x, y] of [
         [92, -h],
@@ -141,7 +148,7 @@ function badges(ids, spent, rune, s) {
         c.lineTo(x, y)
       c.closePath()
       c.fillStyle = gradient(c.createLinearGradient(0, -h, 0, h), [
-        asleep ? '#372d4b' : engraved ? '#b33508' : shade,
+        asleep ? '#262334' : engraved ? '#92411c' : shade,
         '#100d16',
         '#0d0a11',
       ])
@@ -167,11 +174,13 @@ function badges(ids, spent, rune, s) {
           '#ffefa0',
           '#91ffbf',
         ])
+      if (!holo)
+        c.strokeStyle =
+          occupant < 0 ? '#ac8c63' : active ? '#70fff3' : '#ffb975'
       if (asleep) c.strokeStyle = '#877f9e'
       if (engraved) c.strokeStyle = '#ffde57'
-      const active = id === s.ids[s.units[0].slot]
       const bonus =
-        s.magic && s.aim && !asleep
+        assisted && s.magic && s.aim && !asleep
           ? affinityBonus(
               {
                 ...s,
@@ -182,12 +191,19 @@ function badges(ids, spent, rune, s) {
             )
           : 0
       if (bonus) c.strokeStyle = bonus > 0 ? '#64ffe3' : '#ff846f'
-      c.lineWidth = bonus ? 10 : engraved || holo ? 8 : 5
+      if (linked) c.strokeStyle = '#adfff7'
+      c.lineWidth = linked
+        ? 11
+        : engraved || holo || bonus
+          ? 8
+          : occupant < 0
+            ? 3
+            : 6
       c.stroke()
       c.textAlign = 'center'
       if (caption) {
         c.fillStyle = asleep ? '#d8cdec' : '#fff4d8'
-        c.font = 'bold 56px sans-serif'
+        c.font = 'bold 58px sans-serif'
         c.fillText(
           id === s.mute
             ? 'Éclipse'
@@ -197,20 +213,36 @@ function badges(ids, spent, rune, s) {
                 ? s.testElement
                 : name,
           0,
-          66,
+          74,
           201,
         )
       }
       if (caption) c.translate(0, -29)
       c.save()
-      c.translate(-58, 0)
-      c.scale(card.steps < 0 ? -3.74 : 3.74, 3.74)
+      c.translate(-56, 0)
+      disc(c, 0, 0, 55, asleep ? '#2a2538' : '#100e1a')
+      if (!asleep) {
+        disc(c, 0, 0, 52, ink + '30')
+        c.beginPath()
+        c.arc(0, 0, 51, 0, Math.PI * 2)
+        c.lineWidth = 2.7
+        c.strokeStyle = ink + '8c'
+        c.stroke()
+      }
+      c.scale(card.steps < 0 ? -4.25 : 4.25, 4.25)
       c.translate(-12, -12)
-      c.fillStyle = asleep ? '#a298ba' : ink
-      c.fill(new Path2D(path), rule)
+      const icon = new Path2D(path)
+      c.strokeStyle = '#100b14'
+      c.lineWidth = 1.5
+      c.lineJoin = 'round'
+      c.stroke(icon)
+      c.fillStyle = asleep
+        ? '#aaa1bc'
+        : gradient(c.createLinearGradient(0, 1, 7, 23), ['#fffbed', ink, ink])
+      c.fill(icon, rule)
       c.restore()
       if (asleep) {
-        c.translate(46, 0)
+        c.translate(54, 0)
         c.fillStyle = '#efe5ff'
         c.fill(
           new Path2D(
@@ -223,7 +255,7 @@ function badges(ids, spent, rune, s) {
         return
       }
       c.fillStyle = bonus > 0 ? '#92fff0' : bonus < 0 ? '#ffa28f' : '#fffbec'
-      c.font = 'bold 96px sans-serif'
+      c.font = 'bold 108px sans-serif'
       c.textAlign = 'center'
       c.fillText(
         active && s.magic && s.power != null
@@ -231,9 +263,9 @@ function badges(ids, spent, rune, s) {
           : engraved
             ? card.value
             : card.value || Math.abs(card.steps || 0) || '–',
-        45,
-        34,
-        101,
+        52,
+        38,
+        100,
       )
       c.restore()
     })
@@ -517,10 +549,10 @@ export function plates(invalidate) {
       const radius = 3.04 - 0.19 * Math.max(0, -c) ** 10
       const x = s * radius,
         z = -c * radius
-      numbers.setXYZ(4 * i, x - 1.042, 0.278 + up, z + 1.2)
-      numbers.setXYZ(4 * i + 1, x + 1.042, 0.278 + up, z + 1.2)
-      numbers.setXYZ(4 * i + 2, x + 1.042, 0.278 + up, z - 1.2)
-      numbers.setXYZ(4 * i + 3, x - 1.042, 0.278 + up, z - 1.2)
+      numbers.setXYZ(4 * i, x - 1.102, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 1, x + 1.102, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 2, x + 1.102, 0.278 + up, z - 1.2)
+      numbers.setXYZ(4 * i + 3, x - 1.102, 0.278 + up, z - 1.2)
     }
     mounts.instanceMatrix.needsUpdate =
       artGeo.attributes.position.needsUpdate =
@@ -588,7 +620,15 @@ export function plates(invalidate) {
     }
     previous = s.spent || []
     const signature =
-      [s.mute, s.twin, s.chaos, s.testElement].join(':') +
+      [
+        s.assistance,
+        s.synergy,
+        s.units.map((u) => (u.hp ? s.ids[u.slot] : '')).join('.'),
+        s.mute,
+        s.twin,
+        s.chaos,
+        s.testElement,
+      ].join(':') +
       '/' +
       previous.join(',') +
       '/' +
@@ -618,7 +658,7 @@ export function plates(invalidate) {
       labels.material.needsUpdate = true
       const color = artGeo.attributes.color
       original.forEach((id, i) => {
-        const asleep = s.spent?.includes(id)
+        const asleep = s.spent?.includes(id) || id === s.mute
         for (let j = 0; j < vertices.count; j++) {
           const v = i * vertices.count + j
           const t = tints[3 * v]
@@ -628,6 +668,9 @@ export function plates(invalidate) {
       })
       color.needsUpdate = true
     }
+    pointers[0].material.color.setHex(
+      s.synergy && s.assistance !== 'expert' ? 0x71ffbb : 0x88faff,
+    )
     pointers.slice(0, 4).forEach((m, i) => {
       m.visible = !!s.units[i]?.hp
       if (m.visible) m.rotation.z = -step * s.units[i].slot

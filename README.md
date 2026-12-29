@@ -4,6 +4,15 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
+**Version 6.5.0 · Voir et comprendre**
+
+- Touchez **Mon premier combat** pour apprendre en jouant. Sur un profil déjà avancé, retrouvez les quinze leçons dans **Campagne**.
+- Au troisième exercice, l’œil permet de comparer les rotations restantes. Touchez une ligne pour positionner la roue avant validation ou maintenez l’œil pour un aperçu. Touchez vos dégâts pour en voir le calcul.
+- Le **Codex** du menu et du guide regroupe 297 fiches en dix familles. 293 permettent de passer au Laboratoire, qui travaille sur une copie de la partie. Le Gobelin, le Spectre, le Golem et l’Automate disposent uniquement de fiches.
+- Les réglages proposent trois niveaux d’assistance sans effet sur les règles. Découverte affiche les calculs courts et les suggestions de combos. Standard réduit les indices. Expert laisse le détail au toucher.
+
+[Captures mobiles](screenshots/v65) · Tests tactiles avec Chromium et Playwright via `WIDTH=393 URL=http://localhost:3000/ node v4/clarity.mjs` après compilation et lancement du serveur local sur le dossier `dist`.
+
 **Version 6.3.0 · Le cadran volé**
 
 Depuis le premier combat du menu, une pression sur la flèche gauche mène au neuvième duel. Vous avez six tours pour vaincre le Mage et l’Horloger. Aux tours impairs, le Mage peut faire taire votre rune au tour suivant. Aux tours pairs, l’Horloger cherche la rotation qui lui offre la meilleure attaque. Faites tomber Éclipse ou une dalle inactive devant celui qui s’apprête à agir. La ligne sous ses PV se met à jour immédiatement.

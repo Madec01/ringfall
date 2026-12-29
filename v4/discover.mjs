@@ -29,7 +29,6 @@ try {
   await tap('#learn')
   await tap('[data-chapter="1"]')
   await tap('[data-lesson="6"]')
-  await tap('#skipIntro')
   await tap('[data-spell="6"]')
   await tap('#cast')
   await tap('#go')

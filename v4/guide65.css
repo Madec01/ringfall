@@ -1,0 +1,196 @@
+/* Le doigt pointe le bord de la seule commande proposée. */
+#fight.studying :is(#undo, #go, .unit, #forecast, #innerRight).taught {
+  position: relative;
+}
+#fight.studying #hand:not(:has(.held)) .rune.taught::after,
+#fight.studying :not(.rune).taught::after,
+#fight.guided.studying:not(.busy, .ghost, .future)
+  #seats.firstStep
+  [data-seat='3']::after,
+.practiceRing .taught::after {
+  content: '';
+  position: absolute;
+  width: clamp(24px, 7vw, 32px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 5;
+  right: -4px;
+  bottom: -6px;
+  background: center/contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 46'%3E%3Cg fill='%23ffedbf' stroke='%23312515' stroke-width='2' stroke-linejoin='round' transform='rotate(-28 20 24)'%3E%3Cpath d='M13 39 C13 33 4 25 4 21 Q6 16 13 24 L13 6 C13 1 19 1 19 6 V17 Q21 12 25 16 Q29 13 32 18 Q37 16 37 22 V29 Q36 35 32 39Z'/%3E%3Cpath fill='%23c59444' d='M12 38H33V44H12Z'/%3E%3C/g%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 3px #10090c);
+  animation: lessonTouch 1.65s ease-in-out infinite;
+}
+#fight.studying .taught:is(#go, #right)::after {
+  right: 1px;
+  bottom: 1px;
+}
+#fight.guided.studying:not(.busy, .ghost, .future)
+  #seats.firstStep
+  [data-seat='3'] {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 9px #66f9df,
+    0 0 9px #65ffdd;
+  border: 1px solid #afffef;
+  background: #0f383b;
+}
+#fight.guided.studying:not(.busy, .ghost, .future)
+  #seats.firstStep
+  [data-seat='3']::after,
+#fight.studying .taught[data-seat]::after {
+  right: -13px;
+  bottom: -11px;
+}
+#fight.studying .rune.taught::after {
+  right: 2px;
+  bottom: 12px;
+}
+#fight.studying:is(.busy, .future, .ghost) .taught::after {
+  display: none;
+}
+#fight.guided:not(.busy) #seats .legal:not(.taught) {
+  opacity: 0.42;
+}
+#fight.studying.guided #forecast {
+  text-wrap: balance;
+  font-size: clamp(16px, 4.2vw, 19px);
+}
+#fight.studying #objective {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes lessonTouch {
+  0%,
+  100% {
+    translate: 2px 3px;
+  }
+  36%,
+  56% {
+    translate: -4px -4px;
+    scale: 0.92;
+  }
+}
+#fight.studying.showSwipe:not(.lowMotion)
+  #hand:not(:has(.held))
+  .rune.taught::after {
+  animation: lessonDrag 2.45s ease-in-out infinite;
+}
+@keyframes lessonDrag {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  23%,
+  66% {
+    opacity: 1;
+  }
+  78%,
+  100% {
+    translate: 15vw -19dvh;
+    opacity: 0;
+  }
+}
+#fight.guided.studying.lowMotion #seats.firstStep [data-seat='3']::after,
+#fight.studying.lowMotion .taught::after,
+.practiceWheel.still .taught::after {
+  animation: none !important;
+}
+#overlay.practiceWheel {
+  text-align: center;
+  padding: 12px 10px;
+}
+#overlay.practiceWheel h2 {
+  margin: 0 auto 5px;
+}
+#overlay.practiceWheel p {
+  line-height: 1.15;
+  margin: 6px auto;
+}
+#overlay.practiceWheel .practiceRing {
+  position: relative;
+  margin: 0 auto;
+  width: min(78vw, 49dvh, 350px);
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(
+    circle,
+    #170e1b 0 19%,
+    #8d633d 19.5% 20%,
+    #2b1d1b 20.5% 32%,
+    #64533f 33% 34%
+  );
+  border-radius: 50%;
+  border: 1px solid #886843;
+  box-shadow: inset 0 0 16px #0e0a12;
+}
+#overlay .practiceRing button {
+  position: absolute;
+  left: calc(50% + 37% * var(--dx));
+  top: calc(50% + 37% * var(--dy));
+  transform: translate(-50%, -50%);
+  width: 21%;
+  aspect-ratio: 4/5;
+  padding: 0;
+  margin: 0;
+  touch-action: none;
+  border-radius: 6px;
+  border: 1px solid #a87a47;
+}
+.practiceRing .art {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.practiceRing .sign {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  justify-content: center;
+  background: #100b15ed;
+  font-size: 17px;
+}
+#overlay .practiceRing :is(.taught, [aria-pressed='true']) {
+  border-color: #ffe6a5;
+  box-shadow: 0 0 12px #f7bd4c;
+}
+#overlay .practiceRing [aria-pressed='true'] {
+  border-color: #94ffe4;
+  box-shadow: 0 0 12px #92ffdf;
+}
+.practiceRing strong {
+  position: absolute;
+  top: 31%;
+  left: 0;
+  width: 100%;
+  font-size: 15px;
+  color: #fedda4;
+}
+.practiceRing strong:last-child {
+  top: auto;
+  bottom: 31%;
+  color: #96ffdf;
+}
+@media (prefers-reduced-motion: reduce) {
+  #seats.firstStep [data-seat='3']::after,
+  .taught::after {
+    animation: none !important;
+  }
+}
+#overlay.practiceWheel .practiceRing .taught::after {
+  right: -16px;
+  bottom: -6px;
+}
+@media (max-height: 650px) {
+  #overlay.practiceWheel h2 {
+    font-size: 19px;
+  }
+  #overlay.practiceWheel p {
+    font-size: 15px;
+  }
+  #overlay.practiceWheel #readyLesson,
+  #overlay.practiceWheel #restoreLesson {
+    margin: 4px 0 0;
+    padding: 5px;
+    min-height: 42px;
+  }
+}

@@ -1,3 +1,5 @@
+import { forecastAction, compareSheet, compact, arithmetic } from './readout.js'
+import { atlas65 } from './atlas65.js'
 import { changes, hitNumbers } from './feedback.js'
 import { boardTitle, boardControls, coreInfo } from './coreUI.js'
 import { sandbox, laboratory, equipment } from './lab.js'
@@ -11,10 +13,10 @@ import { record, recipeGrid } from './chronicle.js'
 import { recipes, states, followUp } from './reactions.js'
 import { archive, paintHand } from './grimoire.js'
 import { enchant, manage } from './hand.js'
-import { heroes, spells, affinity, affinityBonus, usable } from './magic.js'
-import { academy, school, lessons } from './academy.js'
+import { heroes, spells, affinity, affinityBonus } from './magic.js'
+import { academy, school, lessons, arrangeLesson } from './academy.js'
 import { ascentRules } from './ascend.js'
-import { introduction, lessonHint, calculation, codex } from './mentor.js'
+import { introduction, lessonHint, coach } from './mentor.js'
 let teaching = false
 import { profile, award, collection, earn } from './profile.js'
 import { relics } from './cartography.js'
@@ -98,6 +100,12 @@ let data = load(),
   liveData = null
 const opts = data.opts,
   sound = audio(opts)
+opts.assistance ??= data.profile?.lessons?.length ? 'standard' : 'discovery'
+const levels = {
+  discovery: 'Découverte',
+  standard: 'Standard',
+  expert: 'Expert',
+}
 let view,
   busy = false,
   ghost = 0,
@@ -149,9 +157,17 @@ function menu() {
   screen('menu')
   const p = profile(data)
   $('#runeMenu').textContent = 'Runes · ' + (runes[p.runeId]?.name || 'Forge')
+  const first =
+    !p.lessons?.length &&
+    !data.run &&
+    !data.trip &&
+    opts.assistance !== 'expert'
+  $('#firstFight').hidden = !first
+  $('#journey').classList.toggle('primary', !first)
+  $('#portal').classList.toggle('first65', first)
   $('#learn').textContent = p.lessons?.length
     ? 'Campagne · ' + p.lessons.length + ' / 15'
-    : 'Campagne · Apprendre à jouer'
+    : 'Campagne'
   $('#vault').innerHTML =
     'Collection <small>' +
     (p.packs
@@ -253,17 +269,27 @@ $('#road').addEventListener('click', (e) => {
 })
 function lessonStart(i, restart = false) {
   teaching = true
-  if (restart || data.lesson?.base.lesson !== i || data.lesson.base.result)
+  if (restart || data.lesson?.base.lesson !== i || data.lesson.base.result) {
     data.lesson = school(i, data)
-  save()
-  enter()
+    if (opts.assistance === 'expert') data.lesson.skip = true
+  }
   if (
-    i < 10 &&
+    i === 11 &&
+    !data.lesson.arranged &&
     !data.lesson.skip &&
     !data.lesson.history.length &&
     data.lesson.base.turn === 1
   )
-    introduction(i)
+    return arrangeLesson(
+      data.lesson,
+      () => {
+        save()
+        enter()
+      },
+      opts.reduced,
+    )
+  save()
+  enter()
 }
 function learn() {
   teaching = false
@@ -282,12 +308,14 @@ function labHome() {
   sound.realm(0)
   laboratory(data, {
     leave() {
-      data = liveData
-      liveData = null
+      const previous = trials.pop()
+      ;({ data, liveData, teaching, challenge, travelling } = previous)
+      if (previous.fromFight) return enter()
       menu()
     },
     reset() {
       data = sandbox(liveData)
+      trials.at(-1)?.setup?.(data)
       labHome()
     },
     wheel: () => $('#edit').click(),
@@ -318,11 +346,28 @@ function labHome() {
     },
   })
 }
-btn('#labMenu', () => {
+const trials = []
+function openLab(setup, fromFight = false) {
+  trials.push({
+    liveData,
+    data,
+    fromFight,
+    teaching,
+    challenge,
+    travelling,
+    setup,
+  })
   liveData = data
-  data = sandbox(liveData)
+  data = sandbox(data)
+  setup?.(data)
   labHome()
-})
+}
+function openAtlas(fromFight = false) {
+  atlas65((setup) => openLab(setup, fromFight), fromFight ? guide : null)
+}
+btn('#labMenu', () => openLab())
+btn('#fieldGuide', () => openAtlas())
+btn('#firstFight', () => lessonStart(0))
 btn('#runeMenu', forge)
 btn('#learn', learn)
 btn('#journey', travel)
@@ -406,14 +451,51 @@ function prefs() {
   }
   const d = modal(
     'Réglages',
-    Object.entries({ ...sliders, ...flags })
-      .map(
-        ([k, label]) =>
-          `<label>${label}<input data-pref="${k}" ${k in sliders ? 'type="range" min="0" max="100" value="' + opts[k] + '"' : 'type="checkbox" ' + (opts[k] ? 'checked' : '')}></label>`,
-      )
-      .join('') +
+    '<label class="mode65">Assistance<select id="assistance">' +
+      Object.entries(levels)
+        .map(
+          ([v, n]) =>
+            '<option value="' +
+            v +
+            '" ' +
+            (opts.assistance === v ? 'selected' : '') +
+            '>' +
+            n +
+            '</option>',
+        )
+        .join('') +
+      '</select></label><p id="modeHelp"></p>' +
+      Object.entries({ ...sliders, ...flags })
+        .map(
+          ([k, label]) =>
+            `<label>${label}<input data-pref="${k}" ${k in sliders ? 'type="range" min="0" max="100" value="' + opts[k] + '"' : 'type="checkbox" ' + (opts[k] ? 'checked' : '')}></label>`,
+        )
+        .join('') +
       '<button id="analysis">Statistiques des tours</button><button id="teach">Réactiver le tutoriel du duel</button><div id="appOptions"></div><button id="wipe">Réinitialiser le jeu</button>',
   )
+  function assist() {
+    $('#modeHelp').textContent = {
+      discovery: 'Guidage, calculs et suggestions de combos.',
+      standard: 'Intentions et faiblesses utiles. Calculs au toucher.',
+      expert: 'Roue épurée. Détails au toucher et guidage facultatif.',
+    }[opts.assistance]
+  }
+  assist()
+  $('#assistance').onchange = (e) => {
+    opts.assistance = e.target.value
+    assist()
+    if (teaching) currentRun().skip = opts.assistance === 'expert'
+    save()
+    if (!$('#fight').hidden) paint()
+    else if (!$('#menu').hidden)
+      d.addEventListener(
+        'close',
+        () => {
+          if (!$('#menu').hidden) menu()
+        },
+        { once: true },
+      )
+  }
   d.querySelectorAll('input').forEach(
     (input) =>
       (input.oninput = () => {
@@ -450,6 +532,7 @@ function prefs() {
       d.close()
     })
   })
+  $('#wipe').hidden = !!data.sandbox
   btn('#wipe', () => {
     modal(
       'Tout effacer ?',
@@ -602,7 +685,7 @@ function guide() {
         : challenge
           ? 'Défi du jour'
           : encounterOf(base).name,
-    `<button id="codex">Codex illustré</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+    `<button id="report">Détail du tour</button><button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
     ${
       base.instinct
         ? base.units
@@ -633,13 +716,13 @@ function guide() {
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
  <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
- <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><button id="settings">Réglages</button>`,
+ <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p></details>`,
   )
   if ($('#explainCore')) btn('#explainCore', () => coreInfo(plan().s))
-  btn('#codex', () => codex(guide))
+  btn('#codex', () => openAtlas(true))
   if (base.alchemy)
     btn('#synergies', () => modal('Synergies', recipeGrid(data.profile)))
-  if (teaching && base.lesson < 10) {
+  if (teaching) {
     btn('#explain', () => introduction(base.lesson))
     btn('#bypass', () => {
       currentRun().skip = !currentRun().skip
@@ -657,7 +740,7 @@ btn('#turn', guide)
 function plan() {
   const r = currentRun()
   const s = draft(r, ghost)
-  return { s, ...resolve(s, r.target) }
+  return { s, ...forecastAction(s, r.target) }
 }
 function cardLabel(s, id) {
   if (s.mute === id) return 'Éclipse · ' + cards[id].name
@@ -669,10 +752,10 @@ function cardLabel(s, id) {
 }
 function report() {
   if (future || busy || gesture || currentRun()?.base.result) return
-  const { s, next, events, notes } = plan()
+  const { s, next, events, notes, breakdown } = plan()
   modal(
     'Tour ' + s.turn,
-    calculation(s, events[0]) +
+    arithmetic(breakdown) +
       events
         .map(
           (e) =>
@@ -794,6 +877,17 @@ function showStats(s, next, snapshot, events = []) {
           paint()
         } else {
           detail(s.ids[s.units[i].slot], s)
+          if (i && s.magic && affinity(s.units[i]).weak) {
+            const f = affinity(s.units[i])
+            $('#overlay .relic h2').insertAdjacentHTML(
+              'afterend',
+              '<p>Faiblesse · ' +
+                f.weak +
+                ' +3<br>Résistance · ' +
+                f.strong +
+                ' −3</p>',
+            )
+          }
           if (i && s.alchemy && followUp(s.units[0], s.units[i]))
             $('#overlay .relic h2').insertAdjacentHTML(
               'afterend',
@@ -946,10 +1040,25 @@ function instructions(s, next, notes, steps) {
 }
 function paint(delta = 0) {
   const r = currentRun(),
-    { s, next, notes, events, steps } = plan()
+    { s, next, notes, events, steps, breakdown } = plan()
   const tip = lessonHint(s, r, next)
+  const assistance = opts.assistance
+  $('#fight').dataset.assist = assistance
   const power = events[0]?.power
-  view.show({ ...s, aim: r.target, power, look: data.opts.look }, delta)
+  const hints = paintHand(
+    s,
+    r.target,
+    apply,
+    () => busy || gesture || future || !!s.result,
+  )
+  const visuals = {
+    ...s,
+    assistance,
+    intents: events,
+    anticipated: next,
+    synergy: !!hints?.length && assistance !== 'expert' && !teaching,
+  }
+  view.show({ ...visuals, aim: r.target, power, look: data.opts.look }, delta)
   boardControls(s, apply)
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
@@ -1002,7 +1111,7 @@ function paint(delta = 0) {
   instructions(s, next, notes, steps)
   showStats(s, next, null, events)
   const rem = s.points
-  position(s, next)
+  position(visuals, next)
   equip(s)
   paintPower(
     s,
@@ -1012,7 +1121,6 @@ function paint(delta = 0) {
     apply,
     () => busy || gesture || future || ghost || s.result,
   )
-  paintHand(s, r.target, apply, () => busy || gesture || future || !!s.result)
   const guided = tip && !ghost
   const board = $('#fight')
   board
@@ -1029,56 +1137,19 @@ function paint(delta = 0) {
     $('#forecast').textContent = tip.lines[1]
     $('#forecast').title = 'Comprendre le calcul'
   }
-  if (teaching && !r.skip && s.lesson === 6 && s.book && !s.result) {
-    const wet = s.units[1].wet
-    const id = wet ? 7 : 6
-    const ready = usable(s, id, 1) && s.book.hand.includes(id)
-    $('#objective').textContent =
-      s.spell === 6
-        ? 'Marée mouille la cible pour le tour suivant'
-        : s.spell === 7 && wet
-          ? 'Décharge ! +3 sur la cible mouillée'
-          : ready
-            ? wet
-              ? 'Cible mouillée ! Jouez Foudre.'
-              : 'Jouez Marée pour mouiller l’Automate.'
-            : wet
-              ? 'Cherchez une attaque pour lancer Foudre'
-              : 'Marée puis Foudre sur la même cible'
-    if (ready && s.spell == null)
-      $('[data-spell="' + id + '"]')?.classList.add('taught')
-  }
-  if (teaching && !r.skip && s.lesson === 7)
-    $('#objective').textContent = s.counter
-      ? 'Riposte prête · votre attaque gagne 3 dégâts'
-      : next.counter
-        ? 'Garde ! +3 à votre attaque au prochain tour'
-        : 'Prenez un bouclier pour préparer une riposte'
-  if (
-    teaching &&
-    !r.skip &&
-    s.lesson === 8 &&
-    s.book?.hand.includes(8) &&
-    usable(s, 8, r.target)
-  ) {
-    $('#objective').textContent =
-      s.spell === 8
-        ? 'Cette dalle peut agir ce tour'
-        : 'Dalle éteinte ? Jouez Remontoir.'
-    if (s.spell == null) $('[data-spell="8"]')?.classList.add('taught')
-  }
-  if (power != null && s.magic) {
+  if (teaching && !ghost) coach(s, r, next, events, mode)
+  if (breakdown) {
     const action = $('#player .what')
     const shield = action.querySelector('small')?.outerHTML || ''
-    const victim = events[0].target
-    const net =
-      s.units[victim].hp -
-      (events[0].units[victim].stunned ? 0 : events[0].units[victim].hp)
+    const simple =
+      assistance === 'discovery' &&
+      breakdown.terms.length > 1 &&
+      breakdown.terms.length <= 4
     action.innerHTML =
-      (shield || s.units.length > 3 ? '' : cards[events[0].card].name + ' · ') +
-      '<b>' +
-      net +
-      ' dégâts</b>' +
+      (simple || shield || s.units.length > 3
+        ? ''
+        : cards[events[0].card].name + ' · ') +
+      compact(breakdown, simple) +
       shield
     action.closest('button').title = 'Voir le calcul des dégâts'
     action.closest('button').onclick = report
@@ -1086,15 +1157,21 @@ function paint(delta = 0) {
   const reaction = events[0]?.reaction
   const goal = $('#objective').textContent
   const obj = $('#objective')
-  if (s.alchemy && !reaction && !teaching && !s.result) {
-    const tip = followUp(s.units[0], s.units[r.target])
+  if (
+    s.alchemy &&
+    !reaction &&
+    !teaching &&
+    !s.result &&
+    assistance === 'discovery'
+  ) {
+    const tip = hints?.[0] || followUp(s.units[0], s.units[r.target])
     if (tip && !goal) obj.textContent = tip
   }
   $('#fight').classList.toggle(
     'resonance',
     !!reaction || (!!obj.textContent && !travelling && !teaching),
   )
-  if (reaction) {
+  if (reaction && !teaching) {
     obj.innerHTML =
       '<button id="resonance">✦ ' +
       recipes[reaction].name +
@@ -1123,6 +1200,7 @@ function paint(delta = 0) {
         r.target,
       !!ghost,
     )
+  $('#eye').hidden = teaching && s.lesson < 2 && !r.skip
   $('#budget').innerHTML = `<span>${Array.from(
     { length: Math.max(2, r.base.points) },
     (_, i) => i + 1,
@@ -1188,6 +1266,37 @@ function apply(type, n, victim) {
   save()
   sound.play(type === 'turn' ? 'move' : 'tap')
   paint(type === 'turn' ? n : 0)
+}
+function showChoices() {
+  if (busy || gesture || future || currentRun()?.base.result) return
+  if (mode) {
+    mode = ''
+    paint()
+  }
+  return compareSheet(currentRun(), (n) => {
+    for (let i = 0; i < Math.abs(n); i++) apply('turn', Math.sign(n))
+  })
+}
+let held = false,
+  holdTimer,
+  holdDialog
+const eye = $('#eye')
+eye.onpointerdown = (e) => {
+  held = false
+  eye.setPointerCapture(e.pointerId)
+  holdTimer = setTimeout(() => {
+    held = true
+    holdDialog = showChoices()
+  }, 320)
+}
+eye.onpointerup = eye.onpointercancel = () => {
+  clearTimeout(holdTimer)
+  if (held) holdDialog?.close()
+}
+eye.oncontextmenu = (e) => e.preventDefault()
+eye.onclick = (e) => {
+  if (!held || !e.detail) showChoices()
+  held = false
 }
 function rotateTo(n) {
   const delta = n - currentRun().offset
@@ -1399,8 +1508,11 @@ function pause(ms) {
 }
 new ResizeObserver(() => {
   if (view && !$('#fight').hidden && !busy && !future) {
-    const { s, next } = plan()
-    position(s, next)
+    const { s, next, events } = plan()
+    position(
+      { ...s, intents: events, anticipated: next, assistance: opts.assistance },
+      next,
+    )
   }
 }).observe($('#stage'))
 async function play() {

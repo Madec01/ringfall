@@ -23,8 +23,11 @@
       <section id="portal">
         <h1>Ringfall <span>VI</span></h1>
         <div class="subtitle">L’anneau partagé</div>
-        <button id="learn">Campagne · Apprendre à jouer</button
-        ><button id="journey" class="primary">Partir en expédition</button>
+        <button class="primary" id="firstFight">Mon premier combat</button>
+        <div class="adventures">
+          <button id="learn">Campagne</button
+          ><button id="journey" class="primary">Partir en expédition</button>
+        </div>
         <button class="primary" id="resume" hidden>Reprendre</button>
         <div id="match">
           <button id="earlier" aria-label="Rencontre précédente">‹</button
@@ -41,6 +44,7 @@
         </div>
         <div class="labNav">
           <button id="runeMenu">Runes</button
+          ><button id="fieldGuide">Codex</button
           ><button id="labMenu">Laboratoire</button>
         </div>
         <button id="options"></button>
@@ -74,7 +78,23 @@
       <div id="hand" hidden></div>
       <footer>
         <button id="undo">Annuler</button>
-        <div id="budget"></div>
+        <div class="moves">
+          <div id="budget"></div>
+          <button id="eye" aria-label="Comparer les rotations">
+            <svg
+              width="25"
+              height="22"
+              viewBox="0 0 28 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M1 12Q14 -5 27 12Q14 29 1 12Z" />
+              <circle cx="14" cy="12" r="5" />
+              <circle cx="14" cy="12" r="1" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
         <button id="go" class="primary">Résoudre</button>
       </footer>
     </main>

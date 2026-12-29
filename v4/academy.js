@@ -1,6 +1,7 @@
 import { setBoard } from './boards.js'
 import { awaken } from './instinct.js'
-import { create, wheels } from './engine.js'
+import { art, sign, modal } from './cards.js'
+import { cards, create, wheels } from './engine.js'
 import { enchant, starter } from './hand.js'
 export const chapters = ['L’éveil', 'La maîtrise', 'Les épreuves']
 export const lessons = [
@@ -214,6 +215,108 @@ export function academy(data, save, go, leave) {
     root
       .querySelectorAll('[data-lesson]')
       .forEach((b) => (b.onclick = () => go(+b.dataset.lesson)))
+  }
+  draw()
+}
+
+// Les huit dalles sont celles du combat. Cette préparation est locale à la
+// leçon, sans modification de l'Atelier ni du contenu de la collection.
+export function arrange(run, ids) {
+  const placed = ids.slice()
+  run.base = { ...run.base, ids: placed }
+  run.start = run.base
+  run.arranged = true
+}
+export function arrangeLesson(run, confirm, reduced = false) {
+  const d = modal('Votre roue', '', 'practiceWheel')
+  d.classList.toggle('still', reduced)
+  const ids = run.base.ids.slice()
+  let a = null
+  function draw() {
+    const ready = ids[4] === 0
+    const prompt = ready
+      ? 'La lame est devant vous. Le Gobelin reçoit ' + cards[ids[0]].name + '.'
+      : a === null
+        ? 'Touchez la Lame de feu en haut.'
+        : ids[a] === 0
+          ? 'Touchez maintenant votre dalle en bas.'
+          : 'Touchez une seconde dalle pour les échanger.'
+    d.innerHTML =
+      '<h2>Votre roue</h2><p aria-live="polite">' +
+      prompt +
+      '</p><div class="practiceRing"><strong>Gobelin</strong>' +
+      ids
+        .map(
+          (k, i) =>
+            '<button data-arrange="' +
+            i +
+            '" style="--dx:' +
+            Math.sin((i * Math.PI) / 4) +
+            ';--dy:' +
+            -Math.cos((i * Math.PI) / 4) +
+            '" class="' +
+            (ready
+              ? ''
+              : i === (a === null ? ids.indexOf(0) : 4)
+                ? 'taught'
+                : '') +
+            '" aria-label="Siège ' +
+            (i + 1) +
+            ' · ' +
+            cards[k].name +
+            '" aria-pressed="' +
+            (a === i) +
+            '">' +
+            art(k) +
+            sign(k) +
+            '</button>',
+        )
+        .join('') +
+      '<strong>Vous</strong></div><p>Le Vampire craint le feu. Les ennemis utilisent aussi vos cartes.</p><button id="readyLesson" class="primary">Combattre</button><button id="restoreLesson">Réinitialiser</button>'
+    const swap = (i, j) => {
+      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+      a = null
+      draw()
+    }
+    d.querySelectorAll('[data-arrange]').forEach((el, i) => {
+      let ignore = false
+      el.onpointerdown = (e) => el.setPointerCapture(e.pointerId)
+      el.onpointerup = (e) => {
+        const over = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest('[data-arrange]')
+        if (!over || over === el) return
+        ignore = true
+        swap(i, +over.dataset.arrange)
+      }
+      el.onclick = () => {
+        if (ignore) return
+        if (a === null) {
+          a = i
+          draw()
+        } else swap(i, a)
+      }
+    })
+    d.querySelector('#readyLesson').onclick = () => {
+      d.oncancel = null
+      arrange(run, ids)
+      d.close()
+      confirm()
+    }
+    d.querySelector('#restoreLesson').onclick = () => {
+      ids.splice(0, 8, ...run.base.ids)
+      a = null
+      draw()
+    }
+  }
+  // Échap et retour système conservent la disposition de départ.
+  d.oncancel = () => {
+    d.oncancel = null
+    arrange(run, run.base.ids)
+    confirm()
+  }
+  d.onclick = (e) => {
+    if (e.target === d) d.querySelector('#readyLesson').focus()
   }
   draw()
 }

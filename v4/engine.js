@@ -1028,7 +1028,7 @@ import { advantage, recall, imitate, corrupt } from './instinct.js'
 import { casting, spells, familyOf } from './magic.js'
 import { refill, refreshHand } from './hand.js'
 import { ascend } from './ascend.js'
-export function resolve(s, targetIndex = 1) {
+export function resolve(s, targetIndex = 1, trace = null) {
   const events = [],
     notes = []
   let steps = 0,
@@ -1111,10 +1111,19 @@ export function resolve(s, targetIndex = 1) {
       continue
     }
     const baseCard = effective(s, card)
-    const original = spell ? spell.modify(baseCard, actor, parts) : baseCard
+    // Optional read-only trace of the first action, never stored in combat state.
+    const meter = actor === 0 ? trace : null
+    meter?.('base', cards[card].value)
+    meter?.('level', cards[card].value + (s.cardLevels?.[card] || 1) - 1)
+    meter?.('engrave', baseCard.value)
+    const original = spell
+      ? spell.modify(baseCard, actor, parts, meter)
+      : baseCard
+    meter?.('spell', original.value)
     let c = perks
       ? perks.modify(original, actor, selected, card, parts)
       : original
+    meter?.('perk', c.value)
     const family =
       c.kind === 'attack' && s.inner?.[user.slot] === 'volt'
         ? 'Foudre'
@@ -1132,9 +1141,12 @@ export function resolve(s, targetIndex = 1) {
     if (s.instinct && user.name === 'Mimique')
       c = imitate(s, next, actor, c, parts)
     if (s.odyssey) c = empower(s, actor, selected, c, parts)
+    meter?.('ultimate', c.value)
     if (s.inner || s.rule) c = boardAction(s, actor, c, parts)
+    meter?.('ring', c.value)
     if (s.core)
       c = runeAction(s, next, actor, actor ? 0 : selected, c, family, parts)
+    meter?.('rune', c.value)
     let reaction = null
     if (s.alchemy) {
       c = { ...c }
@@ -1148,6 +1160,7 @@ export function resolve(s, targetIndex = 1) {
         parts,
       )
     }
+    meter?.('reaction', c.value)
     let drained = 0
     const guard = c.guard || (c.kind === 'guard' ? c.value : 0)
     const target =
@@ -1164,9 +1177,11 @@ export function resolve(s, targetIndex = 1) {
           : actor
     function damage(i, budget) {
       const u = units[i]
+      const count = i === target ? meter : null
       if (s.fort === u.slot) {
         const absorb = Math.min(3, budget)
         budget -= absorb
+        count?.('fort', -absorb, true)
         parts.push('siège −' + absorb)
       }
       if (s.instinct && !actor) {
@@ -1186,6 +1201,7 @@ export function resolve(s, targetIndex = 1) {
             const absorb = Math.min(u.armor, budget)
             u.armor -= absorb
             budget -= absorb
+            count?.('armor', -absorb, true)
             parts.push('Armure −' + absorb)
           }
         }
@@ -1193,6 +1209,8 @@ export function resolve(s, targetIndex = 1) {
       const broken = Math.min(c.shatter || 0, u.shield)
       const blocked = c.pierce ? 0 : Math.min(budget, u.shield - broken)
       const loss = Math.min(budget - blocked, u.hp)
+      count?.('shield', -blocked, true)
+      count?.('limit', loss - budget + blocked, true)
       u.shield -= broken + blocked
       if (!u.shield) u.owner = null
       u.hp -= loss
@@ -1221,12 +1239,14 @@ export function resolve(s, targetIndex = 1) {
       let loss = damage(target, c.value)
       if (c.repeat && units[target].hp && user.hp) {
         parts.push('Deuxième frappe')
+        meter?.('repeat', c.value, true)
         loss += damage(target, c.value)
       }
       if (s.core) runeAfter(s, next, actor, target, loss, parts)
       if (c.burn && units[target].hp) {
         const u = units[target]
         const burn = Math.min(c.burn, u.hp)
+        meter?.('burn', burn, true)
         u.hp -= burn
         if (!u.hp) {
           u.shield = 0

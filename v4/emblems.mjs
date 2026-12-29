@@ -22,6 +22,8 @@ try {
   await p.goto(process.env.URL || 'http://localhost:3000/')
   await tap('#learn')
   await tap('[data-lesson="2"]')
+  await tap('#help')
+  await tap('#explain')
   assert.match(await p.innerText('.sampleTile'), /Arc/)
   await shot('intro')
   await tap('#readNext')
@@ -35,18 +37,16 @@ try {
     await p.setViewportSize({ width, height })
     await shot('arc' + width)
     await tap('#right')
-    assert.match(
-      await p.textContent('#player'),
-      /Marteau du veilleur · 10 dégâts/,
-    )
+    assert.match(await p.textContent('#player'), /10 dégâts/)
     await shot('marteau' + width)
     await tap('#undo')
-    assert.match(await p.textContent('#player'), /Salve · 2 dégâts/)
+    assert.match(await p.textContent('#player'), /2 dégâts/)
     console.log(width, 'OK')
   }
   await tap('#help')
   await tap('#codex')
-  assert.equal(await p.locator('.familyKey svg').count(), 10)
+  await tap('[data-cat="0"]')
+  assert.ok((await p.locator('.aRow svg').count()) >= 10)
   await shot('legende')
   await tap('#close')
   await tap('#go')

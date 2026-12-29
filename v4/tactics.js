@@ -1,3 +1,4 @@
+import { intentLayer } from './visual65.js'
 import { manage } from './hand.js'
 import { usable, pairAllowed } from './magic.js'
 import { maneuver } from './engine.js'
@@ -53,6 +54,7 @@ export function draft(run, delta = 0) {
 export function seats(view, s, next, mode, apply, select) {
   const layer = document.querySelector('#seats')
   layer.replaceChildren()
+  if (!mode) layer.insertAdjacentHTML('beforeend', intentLayer(view, s, next))
   function mark(pos, cls, label, text, handler) {
     const b = document.createElement('button')
     b.style.left = pos.x + 'px'
