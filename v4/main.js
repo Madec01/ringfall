@@ -1,3 +1,5 @@
+import { paintPower } from './powerUI.js'
+import { eliteName, arts, eliteText } from './valor.js'
 import { hunts, awaken, intention, traitText } from './instinct.js'
 import { record, recipeGrid } from './chronicle.js'
 import { recipes, states, followUp } from './reactions.js'
@@ -443,6 +445,7 @@ function begin(replay = false, trial = null) {
       ))
   if (!trial && !replay && !challenge) {
     base.alchemy = true
+    base.odyssey = true
     enchant(awaken(base, data.encounter), data)
   }
   data[challenge ? 'challenge' : 'run'] = {
@@ -541,7 +544,9 @@ function guide() {
             .join('')
         : ''
     }
-    ${base.magic ? '<p>' + heroes[base.heroClass].name + ' · ' + heroes[base.heroClass].desc + '</p><p>+3 faiblesse · −3 résistance. Contact à un siège, distance à partir de trois. Un sort et une défausse par tour.</p>' : ''}
+    ${base.odyssey && base.magic ? '<p><b>✦ ' + arts[base.heroClass][0] + '</b> · ' + arts[base.heroClass][2] + '</p><p>Touchez le blason en haut à gauche de la roue. À 4 points d’élan, préparez votre ultime sans PM. ' + arts[base.heroClass][1] + ' pour gagner 2 points au lieu de 1.</p>' : ''}
+    ${base.eliteType != null ? '<p>' + eliteText(data.trip, base.trip) + '</p>' : ''}
+    ${base.magic ? '<p>' + heroes[base.heroClass].name + ' · ' + heroes[base.heroClass].desc + '</p><p>+3 faiblesse · −3 résistance. Contact à un siège, distance à partir de trois. ' + (base.passives?.includes('forbidden') ? 'Un deuxième sort coûte 3 PV.' : 'Un sort par tour.') + ' Une défausse par tour.</p>' : ''}
     ${
       base.ascent
         ? '<details><summary>Ascension ' +
@@ -637,6 +642,7 @@ function info(s, next, i, current = null, acted = false, event = null) {
     v = next.units[i],
     id = s.ids[u.slot],
     target = currentRun().target === i
+  const elite = i === 1 ? eliteName(s) : null
   const status = s.alchemy ? states(current || u) : u.wet ? 'Mouillé' : ''
   const face = i && s.encounter === 3
   const factor = i && s.magic ? affinityBonus(s, i) : 0
@@ -671,7 +677,7 @@ function info(s, next, i, current = null, acted = false, event = null) {
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
  <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous' + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
- <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
+ <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : (elite ? '<small>' + elite + ' · </small>' : '') + cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
 function showStats(s, next, snapshot, events = []) {
   $('#rivals').innerHTML = s.units
@@ -880,6 +886,14 @@ function paint(delta = 0) {
   const rem = s.points
   position(s, next)
   equip(s)
+  paintPower(
+    s,
+    next,
+    events,
+    r.target,
+    apply,
+    () => busy || gesture || future || ghost || s.result,
+  )
   paintHand(s, r.target, apply, () => busy || gesture || future || !!s.result)
   const guided = tip && !ghost
   const board = $('#fight')
@@ -1002,9 +1016,11 @@ function paint(delta = 0) {
   $('#right').classList.toggle('limit', !rem)
   $('#go').textContent = busy
     ? 'Accélérer'
-    : spent(s, s.ids[s.units[0].slot]) && s.spell == null
-      ? 'Passer'
-      : 'Résoudre'
+    : events[0]?.ultimate != null
+      ? '✦ Résoudre'
+      : spent(s, s.ids[s.units[0].slot]) && s.spell == null
+        ? 'Passer'
+        : 'Résoudre'
   if (mode) $('#go').textContent = 'Fermer'
   if (s.result) {
     $('#go').textContent = 'Bilan'
@@ -1388,7 +1404,13 @@ async function play() {
         e,
       )
       await pause(duration * 0.42)
-      $('#strike').textContent = e.label
+      $('#strike').textContent =
+        e.ultimate != null
+          ? '✦ ' +
+            arts[e.ultimate][0] +
+            ' · ' +
+            e.label.split(' · ').slice(-2).join(' · ')
+          : e.label
       sound.impact(s, e, c, duration)
       showStats(s, next, e.units)
       await pause(quick ? 20 : duration * 0.58)
@@ -1482,7 +1504,7 @@ function result() {
       won
         ? 'Sceau ' + step + ' sur ' + (data.trip.map?.length || 5)
         : 'Expédition perdue',
-      `<p>${sites[s.trip].name} · ${s.turn} tours · ${s.units[0].hp} PV</p><p>${won ? (last ? 'Les portes du trésor sont ouvertes.' : '◆ +' + (sites[s.trip].elite ? 4 : 2) + ' braises · Vos reliques se rechargent.') : s.units[0].hp ? 'Objectif non atteint dans le délai.' : 'Votre chevalier est tombé.'}</p><p>${currentRun().reward || ''}</p><button class="primary" id="advance">${won ? (last ? 'Ouvrir le coffre' : 'Choisir la prochaine halte') : 'Voir le bilan'}</button>`,
+      `<p>${sites[s.trip].name} · ${s.turn} tours · ${s.units[0].hp} PV</p><p>${won ? (last ? 'Les portes du trésor sont ouvertes.' : '◆ +' + (sites[s.trip].secret ? 5 : sites[s.trip].elite ? 4 : 2) + ' braises · Vos reliques se rechargent.') : s.units[0].hp ? 'Objectif non atteint dans le délai.' : 'Votre héros est tombé.'}</p><p>${currentRun().reward || ''}</p><button class="primary" id="advance">${won ? (last ? 'Ouvrir le coffre' : 'Choisir la prochaine halte') : 'Voir le bilan'}</button>`,
     )
     btn('#advance', travel)
     return

@@ -1,3 +1,4 @@
+import { arts } from './valor.js'
 import { recipeGrid } from './chronicle.js'
 import { recipes } from './reactions.js'
 import { manage } from './hand.js'
@@ -58,7 +59,7 @@ export function archive(data, save, leave, sound, inventory, tab = 0) {
       return
     }
     if (tab === 1) {
-      area.innerHTML = `<div id="heroPreview"><canvas aria-label="Glisser pour tourner"></canvas></div><div class="classList">${heroes.map((h, i) => `<button data-hero="${i}" aria-pressed="${i === p.hero}"><b>${p.hero === i ? '✓ ' : ''}${h.name}</b>${h.desc}</button>`).join('')}</div>`
+      area.innerHTML = `<div id="heroPreview"><canvas aria-label="Glisser pour tourner"></canvas></div><div class="classList">${heroes.map((h, i) => `<button data-hero="${i}" aria-pressed="${i === p.hero}"><b>${p.hero === i ? '✓ ' : ''}${h.name}</b>${h.desc}${i === p.hero ? '<span class="artInfo">✦ ' + arts[i][0] + ' · ' + arts[i][2] + '<br>Élan bonus · ' + arts[i][1] + '.</span>' : ''}</button>`).join('')}</div>`
       bind('hero', (i) => {
         p.hero = i
         save()

@@ -1,0 +1,92 @@
+#ultimate {
+  position: absolute;
+  left: 1%;
+  top: 0;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  min-width: 50px;
+  z-index: 3;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+  filter: drop-shadow(0 2px 3px #000);
+}
+#ultimate i {
+  display: grid;
+  place-items: center;
+  width: clamp(35px, 10vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(#382838, #100e17 61%, transparent 63%),
+    conic-gradient(var(--ink) var(--arc), #514150 0);
+  box-shadow:
+    0 0 0 1px #16121b,
+    0 0 0 2px #947354;
+}
+#ultimate svg {
+  width: 58%;
+}
+#ultimate b {
+  font: 700 14px/1.1 ale;
+  color: white;
+  background: #100d18e8;
+  border-radius: 6px;
+  padding: 1px 5px;
+  margin-top: -3px;
+}
+#ultimate span {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  color: #b1ffff;
+  background: #13202c;
+  border-radius: 50%;
+  font: 19px ale;
+}
+#ultimate.lit i {
+  box-shadow: 0 0 14px var(--ink);
+  background: radial-gradient(#663519, #22141d 60%, var(--ink) 64%);
+}
+#ultimate.primed i {
+  background: var(--ink);
+  color: #231427;
+}
+#fight.busy #ultimate,
+#fight.ghost #ultimate {
+  display: none;
+}
+.artInfo {
+  display: block;
+  color: #a6e7dc;
+  margin-top: 6px;
+  font-weight: 500;
+}
+.powerSheet {
+  padding: 10px;
+  text-align: center;
+}
+.powerSheet svg {
+  display: block;
+  width: 60px;
+  color: var(--ink);
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 0 14px var(--ink));
+}
+.powerSheet small {
+  display: block;
+  margin: 10px 0;
+  color: #d9c2ad;
+  font: 16px ale;
+}
+.powerSheet .difference {
+  color: #92eddc;
+  font-weight: 700;
+}
+.powerSheet hr {
+  border: 0;
+  border-bottom: 1px solid #86603f;
+}

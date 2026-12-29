@@ -46,6 +46,8 @@ export const bestiary = {
   Vulcain: affinities('Eau', 'Feu'),
   Morne: affinities('Lumière', 'Arc'),
   Nérée: affinities('Foudre', 'Eau'),
+  Bront: affinities('Marteau', 'Lame'),
+  Vesper: affinities('Lumière', 'Ombre'),
   Orion: affinities('Ombre', 'Lumière'),
   Ymir: affinities('Feu', 'Glace'),
 }

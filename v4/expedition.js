@@ -1,3 +1,4 @@
+import { spice } from './valor.js'
 import { applyDifficulty } from './chronicle.js'
 import { recordPass } from './detours.js'
 import { awaken } from './instinct.js'
@@ -83,9 +84,36 @@ Object.defineProperty(sites, 'orion', {
   value: {
     ...sites.nox,
     name: 'Orion',
+    secret: true,
     life: [66, 66],
     goal: 'Éteignez les deux étoiles',
     rule: 'Deux astres, une vie. Une attaque gagne +3. À mi-vie, Orion vise votre siège et ses deux voisins. Victoire · 5 braises.',
+  },
+})
+// Les adversaires de l’autel ne font jamais partie des tirages ordinaires.
+Object.defineProperties(sites, {
+  vesper: {
+    value: {
+      ...sites.nox,
+      secret: true,
+      zone: 5,
+      name: 'Vesper',
+      goal: 'Arrêtez le pendule',
+      life: [67, 67],
+      limit: 9,
+      rule: 'Deux ailes, une vie. Une carte du héros et une de Vesper échangent leurs places. À mi-vie, la roue avance de trois crans à chaque tour. Victoire · 5 braises.',
+    },
+  },
+  bront: {
+    value: {
+      ...sites.ymir,
+      secret: true,
+      name: 'Bront',
+      goal: 'Brisez le colosse',
+      life: [85, 85],
+      limit: 9,
+      rule: 'Deux poings, une vie. Une attaque gèle pour un tour. À mi-vie, deux sièges explosent à chaque tour pour 7 dégâts chacun, y compris sous Bront. Victoire · 5 braises.',
+    },
   },
 })
 export const forks = [
@@ -125,6 +153,7 @@ export function voyage(
     oath,
     instinct: true,
     alchemy: true,
+    odyssey: true,
     detours: [],
     hp: oath ? 20 : 30,
     max: oath ? 20 : 30,
@@ -300,6 +329,10 @@ export function embark(t, site, action) {
     })
   if (t.instinct && !base.boss) awaken(base)
   if (t.alchemy) applyDifficulty(base, t)
+  if (t.odyssey) {
+    base.odyssey = true
+    if (d.elite) spice(base, t, site)
+  }
   base.upcoming = eventFor(base, q.ascent === 10 && site === 'janus' ? 1 : 2)
   const gear = q.blessed ? ['jump', 'swap', 'wake'] : q.gear.slice()
   const fight = {
@@ -325,7 +358,8 @@ export function conclude(t) {
   if (t.phase !== 'fight' || !s?.result) return t
   const won = s.result === 'Victoire',
     elite = !!sites[t.site].elite
-  const gain = won ? 2 + (elite ? 2 : t.site === 'orion' ? 3 : 0) : 0
+  const gain = won ? 2 + (elite ? 2 : sites[t.site].secret ? 3 : 0) : 0
+  const settled = won && t.pledge?.due === t.trail.length + 1
   const entry = {
     site: t.site,
     turn: s.turn,
@@ -341,7 +375,8 @@ export function conclude(t) {
     prize: !!t.map && won && trail.length < total,
     hp: entry.hp,
     trail,
-    embers: t.embers + gain,
+    embers: t.embers + gain + (settled ? 5 : 0),
+    ...(settled ? { pledge: { ...t.pledge, paid: true } } : {}),
     phase: !won ? 'lost' : trail.length === total ? 'won' : 'camp',
     fight: null,
   }

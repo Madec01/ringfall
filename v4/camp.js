@@ -1,3 +1,4 @@
+import { eliteText } from './valor.js'
 import { adapt, recap, challengeChoice } from './chronicle.js'
 import { landmarks, visit } from './detours.js'
 import { roster } from './instinct.js'
@@ -6,7 +7,13 @@ import { deadline } from './expedition.js'
 import { enchant, initBook } from './hand.js'
 import { ascentRules, availableRank } from './ascend.js'
 import { regions } from './roads.js'
-import { atlas, treasure, relics, detourPanel } from './cartography.js'
+import {
+  scrollMap,
+  atlas,
+  treasure,
+  relics,
+  detourPanel,
+} from './cartography.js'
 import { claim, nextSeed } from './roads.js'
 import { cards, wheels, wheelNames } from './engine.js'
 import { art, sign, modal, detail } from './cards.js'
@@ -142,15 +149,31 @@ export function camp(data, go, leave, save, sound) {
   let site = (t.map || forks)[n]?.[0],
     act = { kind: n ? '' : 'march' }
   function header() {
-    return `<header><button id="leave" aria-label="Retour au menu">‹</button><b>${title()}</b><button id="abandon">${data.trip ? 'Quitter' : 'Guide'}</button></header>`
+    return `<header><button id="leave" aria-label="Retour au menu">‹</button>${t.odyssey && !t.prize ? '<button id="greatMap" aria-label="Carte du voyage">' + title() + ' ⤢</button>' : '<b>' + title() + '</b>'}<button id="abandon">${data.trip ? 'Quitter' : 'Guide'}</button></header>`
   }
   function headEvents() {
     $('#leave').onclick = leave
+    if ($('#greatMap'))
+      $('#greatMap').onclick = () => {
+        const dialog = modal('Carte du voyage', scrollMap(t, site), 'worldMap')
+        const map = dialog.querySelector('.scrollMap')
+        const here = dialog.querySelector('[aria-current=step]')
+        if (here)
+          map.scrollTop = Math.max(0, here.offsetTop - map.clientHeight * 0.35)
+        for (const pin of dialog.querySelectorAll('[data-route]')) {
+          pin.onclick = () => {
+            site = pin.dataset.route
+            dialog.close()
+            render()
+            $('#road .routes').scrollIntoView({ block: 'nearest' })
+          }
+        }
+      }
     $('#abandon').onclick = () => {
       if (!data.trip)
         return modal(
           title(),
-          '<p>Partagez vos PV entre cinq combats ou partez pour la traversée des six royaumes. Les deux boss de cette traversée attendent aux étapes 5 et 10. Faites glisser la carte pour voir la suite. Les cinq médaillons turquoise sont des détours facultatifs. Touchez-les après le butin pour faire votre choix avant la halte. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
+          '<p>Partagez vos PV entre cinq combats ou partez pour la traversée des six royaumes. Les deux boss de cette traversée attendent aux étapes 5 et 10. Touchez le titre pour déplier la carte. Avant le cinquième combat, l’autel ouvre Orion ou un autre passage. Le combat 4 mène à Bront par la route élite, à Vesper sinon. Les cinq médaillons turquoise sont des détours facultatifs. Touchez-les après le butin pour faire votre choix avant la halte. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
         )
       modal(
         'Abandonner le voyage ?',
@@ -192,9 +215,12 @@ export function camp(data, go, leave, save, sound) {
  <div class="roadBody">
  ${!n ? prepareMenu() : t.ascent ? '<button id="ascInfo" class="rankInfo">Ascension ' + t.ascent + ' · Règles ›</button>' : ''}
  <div class="roadStats"><span>♥ ${(q || t).hp} / ${(q || t).max} PV</span><span>◆ ${(q || t).embers} braises</span>${t.trail.length ? `<small>+${t.trail.at(-1).gain} gagnées</small>` : ''}</div>
+ ${t.pledge && n <= t.pledge.due ? '<p class="pledge">' + t.pledge.title + ' · ' + (t.pledge.paid ? 'Promesse tenue, +5 braises' : 'Encore ' + (t.pledge.due - n) + ' victoire(s) pour 5 braises') + '</p>' : ''}
  ${detourPanel(t)}
- <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${k === 'orion' ? 'Boss secret' : sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
+ <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].secret ? 'Boss secret' : sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
  <h3>${block.goal} · ${deadline(block, t.ascent)} tours</h3><p>${t.instinct && roster(site) ? '<b>' + roster(site).join(' · ') + '</b><br>' : ''}${block.rule}</p>
+ ${block.elite && t.odyssey ? '<p class="pledge">' + eliteText(t, site) + '</p>' : ''}
+ ${n === 3 && t.odyssey && total() === 10 ? '<p class="pledge">À l’autel, ce chemin ouvre ' + (block.elite ? 'Bront' : 'Vesper') + ' pour 2 braises.</p>' : ''}
  ${
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>
@@ -255,7 +281,7 @@ export function camp(data, go, leave, save, sound) {
         (el.onclick = () => {
           const next = visit(t, n, el.dataset.visit)
           if (!next) return
-          if (el.dataset.visit === 'pact') site = 'orion'
+          if (next.map[n].length > t.map[n].length) site = next.map[n].at(-1)
           t = data.trip = next
           $('#road .roadBody').scrollTop = 0
           act = { kind: '' }
@@ -283,6 +309,7 @@ export function camp(data, go, leave, save, sound) {
               deadline(a, t.ascent) +
               ' tours</p><p>' +
               a.rule +
+              (a.elite && t.odyssey ? ' · ' + eliteText(t, k) : '') +
               '</p>',
           )
         }),

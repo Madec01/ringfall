@@ -1,3 +1,4 @@
+import { sigils } from './legend.js'
 import { paint, line, disc } from '../wheel.js'
 import * as T from 'three'
 import { impulse, smooth } from '../scene.js'
@@ -382,6 +383,12 @@ export function duel(world, camera) {
       hammer.rotation.set(-0.83, 0.5, 1.25 - v * 2.5)
     }
     if (cut) {
+      // La traînée des armes reprend le métal du héros.
+      const tone = sigils[event.job] || 0xff7c1f
+      for (const blade of sweep.children)
+        blade.material.color.setHex(
+          blade === sweep.children[0] ? 0xffefb8 : tone,
+        )
       fade(sweep, impulse(0.25, 0.414, 0.59, p))
       sweep.position.set(tx - dx / dist, 1.22, tz - dz / dist)
       sweep.rotation.set(

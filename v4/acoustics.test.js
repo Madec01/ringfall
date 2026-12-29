@@ -70,3 +70,17 @@ test('Les huit réactions ont des accents distincts et respectent le mode rapide
   }
   assert.equal(patterns.size, 8)
 })
+test('Les cinq ultimes ont des impacts distincts, sans traîne en accéléré', () => {
+  const traces = new Set()
+  for (let ultimate = 0; ultimate < 5; ultimate++) {
+    const e = { ultimate, label: '', actor: 0 }
+    const parts = []
+    const hit = (...args) => parts.push(args)
+    strike(hit, {}, e, cards[0], 740)
+    traces.add(JSON.stringify(parts))
+    parts.length = 0
+    strike(hit, {}, e, cards[0], 40)
+    assert.equal(parts.length, 1)
+  }
+  assert.equal(traces.size, 5)
+})

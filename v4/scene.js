@@ -1,4 +1,5 @@
 import { catalyst } from './catalyst.js'
+import { legend, sigils, flourish } from './legend.js'
 import { duel } from './duel.js'
 import { familyOf } from './magic.js'
 import * as T from 'three'
@@ -14,7 +15,7 @@ const span = 12.46,
   tilt = 15 / Math.hypot(15, 10),
   step = Math.PI / 4
 const paired = (name) =>
-  /^(Orion|Janus|Nox|Vulcain|Morne|Nérée|Ymir)/.test(name)
+  /^(Vesper|Bront|Orion|Janus|Nox|Vulcain|Morne|Nérée|Ymir)/.test(name)
 const weapons = {
   attack: 'Épée',
   guard: 'Bouclier',
@@ -93,6 +94,10 @@ export function stage(canvas, opts = {}) {
   camera.position.set(0, 15, 10)
   camera.lookAt(0, 0, 0)
   const choreography = duel(world, camera)
+  const ceremony = legend(world)
+  let job = 0,
+    bossTitle = '',
+    opening = false
   let finaleClip = null
   let dirty = true,
     last = -100,
@@ -166,6 +171,10 @@ export function stage(canvas, opts = {}) {
     burn = ashes(world, spots),
     trail = tracer(world)
   function show(s, delta = 0) {
+    opening = false
+    job = s.heroClass ?? 0
+    bossTitle =
+      (s.boss || s.encounter === 3) && s.turn === 1 ? s.units[1].name : ''
     playing = null
     finaleClip = null
     rim.color.setHex(
@@ -202,6 +211,8 @@ export function stage(canvas, opts = {}) {
         const boss = u.name === 'Gardien' || twin
         const special = {
           Orion: 4,
+          Vesper: 4,
+          Bront: 3,
           Morne: 0,
           Nérée: 2,
           Ymir: 3,
@@ -257,6 +268,7 @@ export function stage(canvas, opts = {}) {
     dirty = true
   }
   function act(actor, target, kind, duration, after, spell = null, event = {}) {
+    opening = false
     previous = playing?.units || units
     const card = pieces[actor]?.card
     const family = spell?.tag || event.family || familyOf(card)
@@ -281,6 +293,9 @@ export function stage(canvas, opts = {}) {
       action,
       element,
       reaction: event.reaction,
+      ultimate: event.ultimate,
+      job: actor === 0 ? job : null,
+      evade: attack && !blocked && after?.[target]?.hp === previous[target]?.hp,
       weak: /Faiblesse/.test(event.label),
       blocked,
       shattered:
@@ -300,6 +315,7 @@ export function stage(canvas, opts = {}) {
           ? hue({ tag: element })
           : colors[kind] || 0xffdca9,
     )
+    if (event.ultimate != null) lit.color.setHex(sigils[event.ultimate])
     entry = -2000
     dirty = true
   }
@@ -339,9 +355,17 @@ export function stage(canvas, opts = {}) {
         : null
     choreography(playing, p, spots, finish)
     const age = opts.reduced ? 2 : (ms - entry) * 0.001
+    const openingAge = opts.fast ? age * 1.78 : age
+    const entrance = opening ? impulse(0.08, 0.47, 1.31, openingAge) : 0
+    const tone = /Bront|Ymir|Nérée/.test(bossTitle)
+      ? 0x63eaff
+      : /Orion|Nox|Vesper/.test(bossTitle)
+        ? 0xd775ff
+        : 0xff9f41
+    ceremony(playing, p, spots, entrance, tone)
     const pulse = impulse(0.08, 0.27, 0.87, age)
     amber.intensity = 2.14 + 0.09 * Math.sin(t * 5) + 0.06 * Math.cos(t * 13)
-    rim.intensity = 1.48 + 0.23 * Math.cos(t * 1.72)
+    rim.intensity = 1.48 + 0.23 * Math.cos(t * 1.72) + entrance * 2
     const lift =
       playing && playing.action !== 'Vide' ? impulse(0.01, 0.21, 0.65, p) : 0
     const angle = wheel.tick(
@@ -377,10 +401,11 @@ export function stage(canvas, opts = {}) {
           : recalled
             ? 0.93 * impulse(0.42, 0.64, 0.98, p)
             : 0
-      const time = age - 0.1 * i
+      const reveal = i ? entrance : 0
+      const time = (opening ? openingAge : age) - (opening ? 0.035 : 0.1) * i
       const arrival = 1 - smooth(0, 0.5, time)
-      const scale =
-        (slot === 0
+      const baseScale =
+        slot === 0
           ? i && units[i].name === 'Squelette'
             ? 0.98
             : paired(units[i].name)
@@ -390,8 +415,10 @@ export function stage(canvas, opts = {}) {
             ? 0.94
             : slot === 1 || slot === 7
               ? 1.025
-              : 1.11) *
-        (1 - death) *
+              : 1.11
+      const scale =
+        (baseScale * (1 - reveal) + 1.55 * reveal) *
+        (1 - smooth(0.34, 1, death)) *
         smooth(-0.02, 0.16, time)
       const travel = opts.reduced ? 1 : smooth(0, 355, ms - since)
       const hop = slot === from ? 0 : Math.sin(travel * Math.PI)
@@ -402,13 +429,17 @@ export function stage(canvas, opts = {}) {
       const bend = hop * Math.min(1.42, Math.hypot(a - u, b - v) * 0.145)
       const curve = bend / Math.max(0.1, Math.hypot(a - u, b - v))
       const jumpSeats = Math.abs(((slot - from + 12) & 7) - 4) > 1
-      const x =
+      const restingX =
           u +
           (a - u) * travel +
           (jumpSeats ? curve * (b - v) : 0.064 * a * hop) -
           (slot === 2 || slot === 6 ? 0.23 * Math.sign(a) * travel : 0),
-        z =
+        restingZ =
           v + (b - v) * travel + (jumpSeats ? curve * (u - a) : 0.064 * b * hop)
+      // Les deux visages se rencontrent devant la herse puis rejoignent
+      // leur siège. La caméra et les coordonnées tactiles restent fixes.
+      const x = restingX * (1 - reveal) + (i === 1 ? -1.92 : 1.92) * reveal
+      const z = restingZ * (1 - reveal) + 1.4 * reveal
       m.visible = shadow.visible = scale > 0.001
       const sealAge = recalled ? (p - 0.43) * 1.48 : time
       sigil.visible = sealAge > 0 && sealAge < 0.8
@@ -438,40 +469,67 @@ export function stage(canvas, opts = {}) {
           : 0
       const heal = weapon === 'Soin' ? impulse(0.06, 0.4, 0.92, p) : 0
       const [tx, tz] = spots[playing?.target] || spots[i]
+      const caster = !i && (job === 2 || job === 4)
+      const rogue = (!i && job === 1) || units[i].name === 'Assassin'
       const jump =
-        attack && weapon !== 'Arc'
+        attack && !caster && weapon !== 'Arc'
           ? impulse(0.13, 0.294, 0.437, p) *
-            (weapon === 'Marteau' ? 1.32 : 0.67)
+            (weapon === 'Marteau' ? 1.32 : rogue ? 0.29 : 0.67)
           : 0
+      const travelTime =
+        rogue && attack ? impulse(0.235, 0.413, 0.804, p) : strike
       const leap =
         weapon === 'Arc'
           ? 0
-          : strike *
-              Math.max(
-                0.18,
-                1 - 2.17 / Math.max(0.1, Math.hypot(tx - x, tz - z)),
-              ) -
-            wind * 0.026
+          : caster
+            ? 0.072 * strike
+            : travelTime *
+                Math.max(
+                  0.18,
+                  1 -
+                    (rogue ? 1.64 : 2.17) /
+                      Math.max(0.1, Math.hypot(tx - x, tz - z)),
+                ) -
+              wind * 0.026
       const [ax, az] = spots[playing?.actor] || spots[i]
       const push =
         (damage * (playing?.weak ? 0.63 : 0.36)) /
         Math.max(0.5, Math.hypot(x - ax, z - az))
-      const bx = x + (tx - x) * leap + push * (x - ax)
+      const incoming = playing?.target === i && playing?.actor !== i
+      const evade = incoming && playing.evade ? impulse(0.16, 0.42, 0.8, p) : 0
+      const parry =
+        incoming && playing.blocked ? impulse(0.23, 0.437, 0.68, p) : 0
+      const angle = Math.atan2(tx - ax, tz - az)
+      const sidestep =
+        (rogue && attack ? 1.06 * Math.sin(travelTime * Math.PI) : 0) +
+        evade * 0.88 -
+        parry * 0.29
+      const bx =
+        x + (tx - x) * leap + push * (x - ax) + Math.cos(angle) * sidestep
       const bz =
-        z + (tz - z) * leap + push * (z - az) + (i ? -1 : 1) * 0.38 * arrival
+        z +
+        (tz - z) * leap +
+        push * (z - az) +
+        (i ? -1 : 1) * 0.38 * arrival -
+        Math.sin(angle) * sidestep
       const rise =
         0.19 * victory +
+        0.6 * reveal +
+        0.17 * evade +
         arrival * 1.05 +
         heal * 0.25 +
         jump +
         (jumpSeats ? 2.45 : 0.66) * hop +
-        strike * (weapon === 'Arc' ? 0 : 0.61)
+        strike * (weapon === 'Arc' ? 0 : caster ? 0.48 : rogue ? 0.42 : 0.61)
       shadow.position.set(bx, -0.03 + strike * 0.42, bz)
       shadow.scale.setScalar(scale)
       shadow.material.opacity = 0.8 - 0.3 * rise
       m.position.set(bx, -0.032 + rise, bz)
       const stature =
-        scale * (slot === 0 ? 1 : slot === 2 || slot === 6 ? 1.02 : 1.07)
+        scale *
+        (1 +
+          (1 - reveal) *
+            (slot === 0 ? 0 : slot === 2 || slot === 6 ? 0.02 : 0.07))
       m.scale.set(
         stature,
         stature * (1 + 0.012 * Math.sin(2.64 * t + i)),
@@ -484,13 +542,16 @@ export function stage(canvas, opts = {}) {
           ? -0.68
           : 0.68
         : -x * 0.167 + (i ? 0 : -0.21)
+      const aim = attack ? angle : angle + Math.PI
+      const turn = Math.atan2(Math.sin(aim - base), Math.cos(aim - base))
       m.rotation.set(
         (i ? 1 : -1) * (0.18 * strike - 0.1 * wind - 0.26 * damage),
-        base +
-          strike * (Math.atan2(tx - x, tz - z) - base) +
+        base * (1 - reveal) +
+          reveal * (i === 1 ? 0.26 : -0.26) +
+          (strike + 0.63 * parry + 0.32 * evade) * turn +
           side * (0.8 * arrival + 0.54 * strike - 0.47 * wind + 0.2 * death) +
           0.22 * hop,
-        side * (death * 1.3 + damage * 0.18),
+        side * (death * 1.57 + damage * 0.18 + evade * 0.31 - parry * 0.22),
       )
       Object.assign(pose, {
         wind,
@@ -507,6 +568,23 @@ export function stage(canvas, opts = {}) {
         reduced: opts.reduced,
       })
       updateFigure(m, t, pose)
+      flourish(
+        m,
+        i ? null : job,
+        p,
+        strike,
+        parry,
+        evade,
+        reveal,
+        !i && playing?.ultimate != null,
+        reveal > 0,
+      )
+
+      if (entrance) {
+        lit.color.setHex(tone)
+        lit.intensity = 31 * entrance
+        lit.position.set(0, 2, 1.4)
+      }
       if (playing?.target === i && p < 1) {
         lit.position.set(x, 2, z)
         lit.intensity = 22 * Math.exp(-((p - 0.45) ** 2) / 0.024)
@@ -563,6 +641,7 @@ export function stage(canvas, opts = {}) {
     },
     assemble() {
       if (!opts.reduced) {
+        opening = !!bossTitle
         entry = performance.now()
         wheel.assemble()
         dirty = true

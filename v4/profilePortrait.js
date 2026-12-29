@@ -17,21 +17,21 @@ export function portrait(canvas, look) {
   // Le modèle de combat regarde la caméra en plongée. Redresser son buste
   // et son casque dans la vitrine sans changer la pose sur le plateau.
   const [, torso, helmet] = hero.children[0].skeleton.bones
-  torso.rotation.x = 0.21
-  helmet.rotation.x = 0.5
+  torso.rotation.x = 0.29
+  helmet.rotation.x = 0.6
   const camera = new T.PerspectiveCamera(35, w / h, 0.1, 80)
   const box = new T.Box3().setFromObject(hero),
     center = box.getCenter(new T.Vector3()),
     size = box.getSize(new T.Vector3())
-  const distance = Math.max(size.y, (size.x * h) / w) * 1.95
-  camera.position.set(center.x, center.y + distance * 0.41, distance)
+  const distance = Math.max(size.y, (size.x * h) / w) * 1.88
+  camera.position.set(center.x, center.y + distance * 0.25, distance)
   camera.lookAt(center)
-  const key = new T.DirectionalLight(0xffebcc, 2.4),
-    rim = new T.DirectionalLight(0x86cdff, 3.8)
-  key.position.set(3, 5, 4)
-  rim.position.set(-3, 4, -2)
-  world.add(hero, key, rim, new T.HemisphereLight(0xfffaff, 0x645f91, 1.9))
-  hero.rotation.y = 0.23
+  const key = new T.DirectionalLight(0xffdfae, 3.2),
+    rim = new T.DirectionalLight(0x86cdff, 4.1)
+  key.position.set(-4, 5, 3)
+  rim.position.set(3, 2, -2)
+  world.add(hero, key, rim, new T.HemisphereLight(0xfffaff, 0x645f91, 0.92))
+  hero.rotation.y = 0.32
   renderer.render(world, camera)
   let x
   canvas.onpointerdown = (e) => {

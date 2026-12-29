@@ -263,6 +263,7 @@ export function availableTalismans(t) {
   const deck = t.ids.map((id) => cards[id])
   const guard = deck.some((c) => c.kind === 'guard')
   const ok = {
+    vow56: deck.some((c) => c.kind === 'skip'),
     anvil: beforeFinal && t.ids.some((id) => familyOf(id) === 'Marteau'),
     forbidden: !!t.build?.deck?.length,
     roots: guard,
@@ -277,7 +278,8 @@ export function availableTalismans(t) {
   // Conserver l’ordre du tirage d’un voyage commencé avant la Traversée enrichie.
   const pool = Object.keys(passives).filter(
     (id) =>
-      t.alchemy || !['crown', 'anvil', 'forbidden', 'ghostRing'].includes(id),
+      (t.odyssey || !['mirror56', 'clock56', 'vow56'].includes(id)) &&
+      (t.alchemy || !['crown', 'anvil', 'forbidden', 'ghostRing'].includes(id)),
   )
   const bag = pool.filter((id) => !t.passives.includes(id) && ok[id] !== false)
   // Sur dix étapes les pactes doubles peuvent épuiser la réserve éligible.
@@ -304,11 +306,39 @@ export function loot(t) {
     desc: omens[event][1],
   }
 }
+// Une rencontre rare au plus par voyage. Le serment remplace le don du combat.
+export function tale(t) {
+  const n = t.trail.length
+  if (
+    !t.odyssey ||
+    !t.prize ||
+    t.pledge ||
+    n + 2 >= t.map.length ||
+    draw(t.seed, 4200 + n, 6) !== 0
+  )
+    return null
+  const first = draw(t.seed, 4300 + n, 2) === 0
+  return {
+    title: first ? 'Le passeur aveugle' : 'La dernière étincelle',
+    text: first
+      ? 'Un vieil homme serre une cloche fendue contre son cœur. « Guide-moi deux étapes de plus. Je possède encore la rançon de ma barque. »'
+      : 'Une enfant veille sur un œuf de cuivre. « Deux batailles suffiront à le réchauffer. Prenez-le sous votre manteau. »',
+    due: n + 2,
+    price: first ? 3 : 0,
+    bonus: first ? 4 : 0,
+  }
+}
 export function claim(t, id) {
   if (!t?.prize || t.phase !== 'camp') return null
   const { options, event, enabled } = loot(t)
   const q = { ...t, prize: false, passives: [...t.passives] }
-  if (options.includes(id)) q.passives.push(id)
+  if (id === 'tale') {
+    const story = tale(t)
+    if (!story || t.hp <= story.price) return null
+    q.pledge = { title: story.title, due: story.due }
+    q.max += story.bonus
+    q.hp -= story.price
+  } else if (options.includes(id)) q.passives.push(id)
   else if (id === 'omen' && enabled) {
     if (event !== 2) q.passives.push(...options)
     if (event === 0) q.hp -= 5

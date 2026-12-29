@@ -5,6 +5,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
 })
+const secret = process.env.SECRET || (process.env.ORION ? 'orion' : '')
 const risk = process.env.ELITE === '1'
 try {
   const p = await browser.newPage({
@@ -25,7 +26,14 @@ try {
     if (
       process.env.SHOTS &&
       (!process.env.FAST ||
-        ['chest', 'orion', 'detour4', 'orion412'].includes(n))
+        [
+          'chest',
+          secret,
+          'detour4',
+          secret + '320',
+          secret + '412',
+          'reward3',
+        ].includes(n))
     ) {
       await p.waitForTimeout(380)
       await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png' })
@@ -63,16 +71,21 @@ try {
         )
         t = (await read()).trip
       }
-      if (process.env.ORION && (await p.locator('#detour').count())) {
+      if (secret && (await p.locator('#detour').count())) {
         await tap('#detour summary')
         await snap('detour' + n)
         await tap(
-          n === 4 ? '[data-visit=pact]' : '[data-visit]:enabled >> nth=0',
+          n === 4
+            ? '[data-visit=' + (secret === 'orion' ? 'pact' : secret) + ']'
+            : '[data-visit]:enabled >> nth=0',
         )
         t = (await read()).trip
       }
-      const [site, act] = process.env.ORION
-        ? [n === 4 ? 'orion' : t.map[n][0], itinerary(t, false)[1]]
+      const [site, act] = secret
+        ? [
+            n === 4 ? secret : t.map[n][n === 3 && secret === 'bront' ? 1 : 0],
+            itinerary(t, false)[1],
+          ]
         : itinerary(t, risk)
       await tap('[data-site="' + site + '"]')
       await snap('cross' + n)

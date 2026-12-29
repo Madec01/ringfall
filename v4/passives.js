@@ -3,6 +3,21 @@
 const talisman = (icon, name, desc) => ({ icon, name, desc })
 import { familyOf } from './magic.js'
 export const passives = {
+  mirror56: talisman(
+    '◈',
+    'Miroir du destin',
+    'Une fois par combat, échangez votre place avec la cible. Ouvrez votre blason Ultime pour choisir le moment.',
+  ),
+  clock56: talisman(
+    '◷',
+    'Pendule immobile',
+    'Conservez au moins 2 PM pour gagner 1 élan supplémentaire à la fin du tour.',
+  ),
+  vow56: talisman(
+    '◐',
+    'Serment du vide',
+    'Vos dalles de repos deviennent des attaques de 7 dégâts qui ignorent la garde.',
+  ),
   crown: talisman(
     '♛',
     'Couronne vermeille',

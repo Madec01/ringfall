@@ -791,6 +791,7 @@ const free = (units, slot) => !units.some((u) => u.hp && u.slot === slot)
 export function maneuver(s, op) {
   if (s.result || !op || !Number.isInteger(op.n)) return null
   const { type, n } = op
+  if (type === 'mirror' || type === 'ultimate') return powerMove(s, type, n)
   const points = s.points ?? 2
   if (type === 'turn')
     return points && Math.abs(n) === 1
@@ -994,6 +995,7 @@ function reposition(
   }
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
+import { powerMove, empower, endValor } from './valor.js'
 import { react } from './reactions.js'
 import { triggers } from './passives.js'
 import { advantage, recall, imitate, corrupt } from './instinct.js'
@@ -1039,6 +1041,7 @@ export function resolve(s, targetIndex = 1) {
       refill({ ...s, spell: spell.id, second: spell.second }, next)
       next.spell = null
     }
+    endValor(s, next, events)
     ascend(s, next, notes)
   }
   for (const [actor, user] of units.entries()) {
@@ -1088,6 +1091,7 @@ export function resolve(s, targetIndex = 1) {
     }
     if (s.instinct && user.name === 'Mimique')
       c = imitate(s, next, actor, c, parts)
+    if (s.odyssey) c = empower(s, actor, selected, c, parts)
     let reaction = null
     if (s.alchemy) {
       c = { ...c }
@@ -1247,6 +1251,8 @@ export function resolve(s, targetIndex = 1) {
           delete u.conductor
         }
     events.push({
+      ...(c.ultimate != null ? { ultimate: c.ultimate } : {}),
+      ...(s.odyssey && c.steps ? { movesWheel: true } : {}),
       ...(reaction ? { reaction, reactionBonus: c.reactionBonus || 0 } : {}),
       actor,
       target,
@@ -1442,6 +1448,14 @@ export function eventFor(s, turn) {
       return { ...e, engrave: mark }
     case 'tide':
       return { ...e, pair: [mark, s.ids[(s.ids.indexOf(mark) + 4) % 8]] }
+    case 'vesper':
+      return s.enraged
+        ? { ...e, steps: 3 }
+        : { ...e, pair: [s.ids[seat], s.ids[s.units[1].slot]] }
+    case 'bront':
+      return s.enraged
+        ? { ...e, blast: [seat, (seat + 2) % 8] }
+        : { ...e, ice: mark }
     case 'orion': {
       const hot = s.units
         .slice(1)

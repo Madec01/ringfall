@@ -76,6 +76,13 @@ const accents = {
     ['hinge', 1.88, 0.178],
   ],
 }
+const crests = [
+  ['rim', 0.71, 'steel', 1.21],
+  ['blade', 1.42, 'blade', 1.86],
+  ['hiss', 1.27, 'rock', 1.62],
+  ['hinge', 0.87, 'clack', 1.44],
+  ['weight', 0.68, 'hiss', 0.63],
+]
 export function strike(hit, s, e, c, duration) {
   const burst = duration < 100
   const play = (name, speed = 1, delay = 0, level = 1) => {
@@ -169,6 +176,11 @@ export function strike(hit, s, e, c, duration) {
     play('rim', 1.19, 0.07)
     play('gravel', 1.51, 0.13)
   } else if (blocked) play('rim', 0.65, 0.044)
+  if (crests[e.ultimate]) {
+    const [a, rate, b, echo] = crests[e.ultimate]
+    play(a, rate, 0.033, 0.59)
+    if (!accents[e.reaction]) play(b, echo, 0.146, 0.58)
+  }
   if (accents[e.reaction]) {
     for (const [name, rate, delay] of accents[e.reaction])
       play(name, rate, delay, 0.69)

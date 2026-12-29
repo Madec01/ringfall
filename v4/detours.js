@@ -101,13 +101,28 @@ export function encounter(t) {
         embers: 3,
       })
       break
-    case 'altar':
+    case 'altar': {
       offer(
         'pact',
         'Jurer fidélité · −4 PV',
         'Défiez Orion pour gagner 5 braises en cas de victoire.',
         { hp: -4, secret: true },
       )
+      if (t.odyssey) {
+        const elite = ['elite', 'blades'].includes(t.trail[3]?.site)
+        const rival = elite ? 'bront' : 'vesper'
+        place.hint = elite
+          ? 'Le sang des élites réveille Bront sous la glace. Orion vous tend aussi la main.'
+          : 'Le carillon de Vesper couvre le chant des astres. Les chasseurs d’élites entendent plutôt gronder Bront.'
+        offer(
+          rival,
+          elite ? 'Réveiller Bront · −2 braises' : 'Défier Vesper · −2 braises',
+          elite
+            ? 'Survivez à sa pluie de glace. Victoire · 5 braises.'
+            : 'Survivez aux échanges de cartes. Victoire · 5 braises.',
+          { embers: -2, secret: rival },
+        )
+      }
       offer(
         'shatter',
         'Briser le sceau',
@@ -115,6 +130,7 @@ export function encounter(t) {
         { embers: 2 },
       )
       break
+    }
     case 'chest': {
       const trap = draw(t.seed, 2050, 2)
       place.hint = trap
@@ -187,7 +203,9 @@ export function visit(t, step, id) {
   q.max += e.max || 0
   q.hp = Math.min(q.max, q.hp + (e.hp || 0))
   if (e.secret)
-    q.map = t.map.map((row, i) => (i === step ? [...row, 'orion'] : row))
+    q.map = t.map.map((row, i) =>
+      i === step ? [...row, e.secret === true ? 'orion' : e.secret] : row,
+    )
   if (e.relic) q.passives = [...t.passives, e.relic]
   if (e.blessed) q.blessed = true
   return q

@@ -22,6 +22,7 @@ writeFileSync(
     'v4/profile.css',
     'v4/book.css',
     'v4/chronicle.css',
+    'v4/valor.css',
   ]
     .map((f) => readFileSync(f, 'utf8'))
     .join('\n'),

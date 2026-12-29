@@ -4,7 +4,17 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 5.4.0 · Les chemins des astres**
+**Version 5.6.0 · Les héros du seuil**
+
+Choisissez votre héros dans **Grimoire → deuxième onglet**. Dans un nouveau combat libre ou une nouvelle expédition, touchez le blason en haut à gauche de la roue. À quatre points d’élan, vous pouvez préparer votre ultime, voir ses conséquences et annuler avant de résoudre. Les combats déjà commencés gardent leurs règles.
+
+![Les cinq figurines de collection](screenshots/v56/figurines.png)
+
+En expédition, touchez **La Traversée ↗** pour déplier la carte et choisir une branche. Pour rencontrer Vesper, empruntez le chemin ordinaire au quatrième combat. Pour Bront, prenez la voie élite. Gardez deux braises pour l’autel. Orion demande toujours quatre PV.
+
+<img src="screenshots/v56/assassin.png" width="216" alt="L’Assassin"> <img src="screenshots/v56/atlas.png" width="216" alt="Embranchements de la Traversée"> <img src="screenshots/v56/bront.png" width="216" alt="Bront sur les glaces">
+
+**Les chemins des astres**
 
 Dans **Campagne → La maîtrise → Pluie d’acier**, lancez Marée puis cherchez la Foudre au tour suivant. Touchez ✦ pour lire le résultat avant de confirmer. Le **Grimoire → Synergies** explique les huit formules et compte vos réussites.
 
