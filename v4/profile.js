@@ -1,3 +1,13 @@
+import {
+  initGifts,
+  upgradeCost,
+  upgrade,
+  extras,
+  bonusView,
+  vault,
+  ornaments,
+} from './ringpack.js'
+import { runes } from './runes.js'
 import { spells } from './magic.js'
 import { initBook } from './hand.js'
 import { inspect, spellArt } from './grimoire.js'
@@ -131,7 +141,7 @@ export function profile(data) {
       last: [],
     }
   }
-  const p = initBook(data.profile)
+  const p = initGifts(initBook(data.profile))
   if (data.solar && !p.skins.includes(1)) p.skins.push(1)
   return p
 }
@@ -263,6 +273,7 @@ export function openPack(p, random = Math.random) {
       : -1
   if (skin > 1) p.skins.push(skin)
   p.last = drawn
+  extras(p, random)
   p.bonusSkin = skin
   p.bonusAmber = badges(p)
   return drawn
@@ -291,12 +302,16 @@ export function collection(data, save, sound, leave, category = 0) {
     rarity = '',
     reveal = false,
     animate = false
-  let skin = Math.max(
-    0,
-    outfits.findIndex(
-      (o) => JSON.stringify(o[3]) === JSON.stringify(data.opts.look || {}),
-    ),
-  )
+  let skin = p.skins.includes(p.baseOutfit)
+    ? p.baseOutfit
+    : Math.max(
+        0,
+        outfits.findIndex(
+          (o) => JSON.stringify(o[3]) === JSON.stringify(data.opts.look || {}),
+        ),
+      )
+  let equipped = skin,
+    accessory = null
   let cleanup = () => {}
   const $ = (q) => root.querySelector(q)
   const bind = (attr, fn) =>
@@ -309,6 +324,7 @@ export function collection(data, save, sound, leave, category = 0) {
     return (
       '<button class="pMini rank' +
       c.rarity +
+      (p.holo.includes(id) ? ' pFoil' : '') +
       (!known ? ' pMissing' : '') +
       '" data-pcard="' +
       id +
@@ -316,7 +332,7 @@ export function collection(data, save, sound, leave, category = 0) {
       i +
       '">' +
       (id < 60
-        ? art(id) + sign(id)
+        ? art(id) + sign(id, { cardLevels: p.cardLevels })
         : spellArt(id - 60) + '<small>Sort</small>') +
       '<b>' +
       c.name +
@@ -328,7 +344,9 @@ export function collection(data, save, sound, leave, category = 0) {
           ? '+' + value + ' ambre'
           : 'Nouvelle'
         : known
-          ? '✓ Acquise'
+          ? id < 60 && p.cardLevels[id] > 1
+            ? 'Niv. ' + p.cardLevels[id]
+            : '✓ Acquise'
           : '◆ ' + prices[c.rarity]) +
       '</strong></button>'
     )
@@ -340,7 +358,11 @@ export function collection(data, save, sound, leave, category = 0) {
       (c) =>
         (rarity === '' || c.rarity === +rarity) &&
         (filter === 'all' ||
-          pocket(p, c.id).includes(c.id % 60) === (filter === 'owned')),
+          (filter === 'holo'
+            ? p.holo.includes(c.id)
+            : filter === 'up'
+              ? !!upgradeCost(p, c.id)
+              : pocket(p, c.id).includes(c.id % 60) === (filter === 'owned'))),
     )
     return (
       '<div class="libTabs"><button data-side="0" aria-pressed="' +
@@ -356,6 +378,8 @@ export function collection(data, save, sound, leave, category = 0) {
         ['all', 'Toutes'],
         ['owned', 'Acquises'],
         ['locked', 'À fabriquer'],
+        ['holo', 'Holographiques'],
+        ...(!category ? [['up', 'À renforcer']] : []),
       ]
         .map(
           ([key, name]) =>
@@ -381,7 +405,13 @@ export function collection(data, save, sound, leave, category = 0) {
             '</option>',
         )
         .join('') +
-      '</select></div><p>Touchez une carte pour la lire ou la fabriquer.</p><div class="pGrid">' +
+      '</select></div><p>' +
+      (category
+        ? 'Touchez un sort pour le lire ou le fabriquer.'
+        : '✧ ' +
+          p.cardShards +
+          ' éclats · Touchez une dalle pour la renforcer ou la fabriquer.') +
+      '</p><div class="pGrid">' +
       list.map(({ id }, i) => mini({ id }, i)).join('') +
       '</div>' +
       (!list.length ? '<p>Aucune carte avec ces filtres.</p>' : '')
@@ -389,17 +419,24 @@ export function collection(data, save, sound, leave, category = 0) {
   }
   function chest() {
     const pity = 8 - p.pity
+    const peak = Math.max(
+      0,
+      ...p.last.map((d) => inventoryCard(d.id).rarity),
+      p.gifts?.unlocked ? runes[p.gifts.rune].rank : 0,
+    )
     return (
       (reveal
         ? '<h3>Ringpack nº ' +
           p.opened +
-          '</h3><div class="pLoot ' +
+          '</h3><div class="pDrop ' +
+          (animate ? 'pRolling' : '') +
+          '"><div class="pLoot ' +
           (animate ? 'pReveal' : '') +
           '">' +
-          (animate
-            ? '<div class="pOpening" aria-hidden="true"><i></i><i></i><i></i></div>'
-            : '') +
+          (animate ? vault(peak, true) : '') +
           p.last.map(mini).join('') +
+          '</div>' +
+          bonusView(p, inventoryCard) +
           '</div><p>' +
           [
             p.bonusSkin > 1 ? 'Tenue obtenue · ' + outfits[p.bonusSkin][0] : '',
@@ -408,7 +445,8 @@ export function collection(data, save, sound, leave, category = 0) {
             .filter(Boolean)
             .join(' · ') +
           '</p><button id="pCollect">Fermer le coffre</button>'
-        : '<div class="pChest"><i></i><i></i></div><h3>' +
+        : vault() +
+          '<h3>' +
           p.packs +
           ' Ringpack' +
           (p.packs === 1 ? '' : 's') +
@@ -424,9 +462,9 @@ export function collection(data, save, sound, leave, category = 0) {
         : 'dans ' + pity + ' coffres au plus') +
       '</p>' +
       (!reveal && p.last.length
-        ? '<button id="pLast">Revoir le dernier tirage</button>'
+        ? '<button id="pLast">Revoir la dernière ouverture</button>'
         : '') +
-      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Trois cartes distinctes dont au moins une dalle, un sort et une carte rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p></details>'
+      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Trois cartes distinctes dont au moins une dalle, un sort et une carte rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p><p>Chaque coffre donne une à deux pièces de rune ou une rune complète (18 %). Une rune complète déjà possédée donne trois fragments. Les probabilités des runes sont de 48 % communes, 30 % rares, 16 % épiques et 6 % légendaires.</p><p>Un éclat de dalle par coffre et par doublon. Un fragment d’accessoire jusqu’à collection complète. Deux fragments débloquent l’accessoire. Une carte holographique au premier coffre, puis 20 % de chance si le tirage permet une nouvelle finition.</p></details>'
     )
   }
   function wardrobe() {
@@ -464,7 +502,27 @@ export function collection(data, save, sound, leave, category = 0) {
         : skin === 1
           ? 'Terminez une expédition'
           : 'Acheter · ' + price + ' ambre') +
-      '</button>'
+      '</button><h3>Accessoires du coffre</h3><p>Deux fragments identiques débloquent la pièce. Touchez-la pour l’essayer.</p><div class="pFits">' +
+      ornaments
+        .map(
+          ([n], i) =>
+            '<button data-ornament="' +
+            i +
+            '" aria-pressed="' +
+            (i === accessory) +
+            '">' +
+            n +
+            '<small>' +
+            (p.pieces[i] === 2 ? '✓ Disponible' : p.pieces[i] + '/2') +
+            '</small></button>',
+        )
+        .join('') +
+      '</div>' +
+      (accessory == null
+        ? ''
+        : '<button id="pAttach" class="primary" ' +
+          (p.pieces[accessory] < 2 ? 'disabled' : '') +
+          '>Ajouter à la tenue équipée</button>')
     )
   }
   function journal() {
@@ -503,7 +561,9 @@ export function collection(data, save, sound, leave, category = 0) {
     root.classList.toggle('pMotion', !data.opts.reduced)
     root.classList.toggle('pQuick', !!data.opts.fast)
     root.innerHTML =
-      '<header><button id="pBack" aria-label="Retour au menu">‹</button><b>Collection</b><button id="pRules" aria-label="Règles de progression">?</button></header><div class="pLine"><b>Niv. ' +
+      '<header><button id="pBack" aria-label="Retour au menu">‹</button><b>' +
+      (data.sandbox ? 'Essai libre' : 'Collection') +
+      '</b><button id="pRules" aria-label="Règles de progression">?</button></header><div class="pLine"><b>Niv. ' +
       p.level +
       '</b><span>' +
       p.xp +
@@ -555,9 +615,55 @@ export function collection(data, save, sound, leave, category = 0) {
     })
     bind('data-pcard', (v) => {
       const id = +v
-      if (id < 60) detail(id)
+      if (id < 60) detail(id, { cardLevels: p.cardLevels })
       else inspect(id - 60)
-      if (pocket(p, id).includes(id % 60)) return
+      if (p.holo.includes(id))
+        document
+          .querySelector('#overlay .relic')
+          .classList.add(data.opts.reduced ? 'pIridescent' : 'pFoil')
+      if (pocket(p, id).includes(id % 60)) {
+        if (id >= 60 || !['attack', 'guard', 'heal'].includes(cards[id].kind))
+          return
+        const dialog = document.querySelector('#overlay'),
+          price = upgradeCost(p, id),
+          lv = p.cardLevels[id]
+        const panel = document.createElement('div')
+        panel.className = 'pSocket'
+        panel.innerHTML =
+          '<b>Niveau ' +
+          lv +
+          ' / 5 · Puissance ' +
+          (cards[id].value + lv - 1) +
+          (price ? ' → ' + (cards[id].value + lv) : '') +
+          '</b><small>Les deux camps en profitent dès le prochain combat libre ou voyage.</small>' +
+          (price
+            ? '<button class="primary" id="pForge" ' +
+              (p.amber < price.amber || p.cardShards < price.shards
+                ? 'disabled'
+                : '') +
+              '>Fusion · ' +
+              price.shards +
+              ' éclats + ' +
+              price.amber +
+              ' ambre</button><small>Réserve · ' +
+              p.cardShards +
+              ' éclats et ' +
+              p.amber +
+              ' ambre</small>'
+            : '')
+        dialog.append(panel)
+        if (price)
+          panel.querySelector('#pForge').onclick = () => {
+            if (upgrade(p, id)) {
+              save()
+              sound.accent('overload')
+              dialog.close()
+              draw(true)
+              $('[data-pcard="' + id + '"]')?.classList.add('pForged')
+            }
+          }
+        return
+      }
       const d = document.querySelector('#overlay'),
         price = prices[inventoryCard(id).rarity]
       const button = document.createElement('button')
@@ -580,6 +686,7 @@ export function collection(data, save, sound, leave, category = 0) {
     if (tab === 'Cartes') {
       bind('data-side', (v) => {
         category = +v
+        if (category && filter === 'up') filter = 'all'
         draw()
       })
       $('#pFilter').onchange = (e) => {
@@ -592,10 +699,27 @@ export function collection(data, save, sound, leave, category = 0) {
       }
     }
     if (tab === 'Coffres') {
+      if (animate && !data.opts.reduced) {
+        const tick = data.opts.fast ? 0.37 : 1
+        const timers = [0.42, 0.84, 1.04, 1.23].map((at, i) =>
+          setTimeout(
+            () => {
+              if (!document.hidden) {
+                if (i === 0) sound.accent('align')
+                else if (i === 3) sound.accent('overload')
+                else sound.play('card')
+              }
+            },
+            1000 * at * tick,
+          ),
+        )
+        cleanup = () => timers.forEach(clearTimeout)
+      }
       if ($('#pLast'))
         $('#pLast').onclick = () => {
           reveal = true
-          animate = false
+          animate = true
+          sound.play('assembly')
           draw()
         }
       if ($('#pOpen'))
@@ -614,11 +738,42 @@ export function collection(data, save, sound, leave, category = 0) {
     }
     if (tab === 'Tenues') {
       bind('data-pskin', (v) => {
+        accessory = null
         skin = +v
         draw(true)
       })
+      bind('data-ornament', (v) => {
+        accessory = accessory === +v ? null : +v
+        draw()
+        if (accessory != null) {
+          const note = document.createElement('div')
+          note.className = 'pTry'
+          note.innerHTML =
+            '<p>' +
+            ornaments[accessory][0] +
+            ' · ' +
+            p.pieces[accessory] +
+            '/2</p><button id="pUse" ' +
+            (p.pieces[accessory] < 2 ? 'disabled' : '') +
+            '>Ajouter à la tenue équipée</button>'
+          $('#pStand').after(note)
+          $('#pUse').onclick = () => $('#pAttach').click()
+        }
+      })
+      if ($('#pAttach'))
+        $('#pAttach').onclick = () => {
+          if (p.pieces[accessory] < 2) return
+          p.baseOutfit = skin = equipped
+          data.opts.look = { ...data.opts.look, ...ornaments[accessory][1] }
+          save()
+          sound.play('card')
+          draw()
+          $('#pWear').textContent = 'Accessoire équipé · rétablir la tenue'
+        }
       cleanup = portrait($('#pStand canvas'), {
-        ...outfits[skin][3],
+        ...(accessory == null
+          ? outfits[skin][3]
+          : { ...data.opts.look, ...ornaments[accessory][1] }),
         heroClass: p.hero,
       })
       $('#pWear').onclick = () => {
@@ -628,6 +783,8 @@ export function collection(data, save, sound, leave, category = 0) {
           p.amber -= cost
           p.skins.push(skin)
         }
+        accessory = null
+        p.baseOutfit = equipped = skin
         data.opts.look = { ...look }
         save()
         sound.play('card')

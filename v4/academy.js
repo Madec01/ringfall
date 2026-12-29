@@ -1,3 +1,4 @@
+import { setBoard } from './boards.js'
 import { awaken } from './instinct.js'
 import { create, wheels } from './engine.js'
 import { enchant, starter } from './hand.js'
@@ -101,7 +102,7 @@ export const lessons = [
   ],
   [
     'Le sanctuaire',
-    'Une attaque sous le sceau du givre commence éteinte. Brisez la garde du Golem.',
+    'Une attaque sous le sceau du givre commence éteinte. Brisez la garde du Golem et anticipez les échanges de dalles.',
     2,
     ['Golem', 'Spectre'],
     [24, 22],
@@ -117,7 +118,7 @@ export const lessons = [
   ],
   [
     'Le dernier rouage',
-    'À mi-vie, Janus vise trois sièges. Écartez-vous des croix pour éviter les explosions.',
+    'À mi-vie, Janus scinde la roue. Tournez le petit anneau pour modifier les actions. Évitez les croix.',
     3,
     ['Janus I', 'Janus II'],
     [54, 54],
@@ -163,6 +164,25 @@ export function school(i, data) {
     s.title = 'Janus'
     s.trip = 'janus'
   }
+  if (i >= 4 && i < 14)
+    setBoard(
+      s,
+      [
+        'fracture',
+        'tide',
+        'fracture',
+        'echo',
+        'ice',
+        'charge',
+        'swap',
+        'blast',
+        'swap',
+        'fort',
+      ][i - 4],
+      i === 6 ? 3 : 2,
+    )
+  if (i === 14) s.splitMode = 'phase'
+  if (i === 9 || i === 12 || i === 14) s.core = { id: 0, level: 1 }
   return {
     base: s,
     start: s,

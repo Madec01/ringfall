@@ -46,7 +46,7 @@ export function detail(id, s) {
   const c = cards[id]
   modal(
     '',
-    `<section class="relic rank${c.rarity}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${c.kind === 'attack' ? 'Attaque · ' + emblem(c).name : families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.marks?.includes(id) ? '<p>Forge · +3 à la valeur principale pour les deux camps, déjà inclus.</p>' : ''}${s?.rune === id ? '<p>Bonus du tour · +' + (s.trip === 'coals' ? 4 : 3) + ' sur la cible principale, inclus dans la valeur.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
+    `<section class="relic rank${c.rarity} ${s?.holo?.includes(id) ? 'foil61' : ''}">${art(id)}<div class="seal">${sign(id, s)}</div><h2>${c.name}</h2><b>${c.kind === 'attack' ? 'Attaque · ' + emblem(c).name : families[c.kind]} · ${ranks[c.rarity]}</b><p>${c.desc}</p>${s?.cardLevels?.[id] > 1 ? '<p>Niveau ' + s.cardLevels[id] + ' · +' + (s.cardLevels[id] - 1) + ' pour les deux camps, inclus.</p>' : ''}${s?.marks?.includes(id) ? '<p>Forge · +3 à la valeur principale pour les deux camps, déjà inclus.</p>' : ''}${s?.rune === id ? '<p>Bonus du tour · +' + (s.trip === 'coals' ? 4 : 3) + ' sur la cible principale, inclus dans la valeur.</p>' : ''}${s && spent(s, id) ? '<p class="unlit">En recharge. Laissez la dalle libre à la prochaine résolution pour la réactiver.</p>' : ''}<q>${c.quote}</q></section>`,
     'artwork',
   )
 }

@@ -1,0 +1,150 @@
+.labNav,
+.labShort,
+#innerControls {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.labNav button,
+.labShort button,
+#innerControls button {
+  flex: 1;
+  background: linear-gradient(#2c2333ee, #130e19ed);
+  color: #ffe0a6;
+  border: 1px solid #876342;
+  border-radius: 8px;
+  min-height: 40px;
+  font-size: 16px;
+}
+#lab {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: 560px;
+  background: radial-gradient(ellipse at top, #352539f7, #0f0b16fa 78%);
+  padding: env(safe-area-inset-top) 0 max(6px, env(safe-area-inset-bottom));
+}
+#lab header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffe1ab;
+  font: 22px Cinzel;
+}
+#lab header button {
+  width: 50px;
+  height: 48px;
+  font-size: 29px;
+}
+#lab article {
+  overflow-y: auto;
+  padding: 0 4% 18px;
+  touch-action: pan-y;
+}
+#lab p {
+  line-height: 1.15;
+  text-align: center;
+  margin: 9px auto;
+  color: #e3d1ba;
+  font-size: 16px;
+}
+#lab .controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+#lab label {
+  font-size: 15px;
+  text-align: left;
+  color: #e6c591;
+}
+#lab select,
+#lab input[type='number'] {
+  display: block;
+  border: 1px solid #70553f;
+  border-radius: 6px;
+  width: 100%;
+  margin-top: 3px;
+  background: #100d18;
+  color: #fff4df;
+  font: 16px 'Alegreya Sans';
+  padding: 5px;
+  height: 40px;
+}
+#lab details {
+  border-top: 1px solid #594333;
+  margin: 9px 0;
+}
+#lab summary {
+  padding: 10px 0;
+  color: #ffe0a6;
+  cursor: pointer;
+}
+#lab .tick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+.tick input {
+  width: 20px;
+  height: 20px;
+  accent-color: #e8bc78;
+}
+.labWheel {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  margin: 12px auto;
+}
+.labWheel .art {
+  width: 100%;
+  aspect-ratio: 3/4;
+  border: 1px solid #876342;
+  border-radius: 4px;
+}
+#tryFight {
+  width: 92%;
+  margin: auto;
+  min-height: 49px;
+}
+#innerControls {
+  position: absolute;
+  top: 0;
+  right: 1%;
+  z-index: 3;
+  gap: 2px;
+}
+#innerControls button {
+  min-width: 37px;
+  font-size: 23px;
+}
+#innerControls #innerInfo {
+  font-size: 13px;
+  min-width: 64px;
+  line-height: 1;
+}
+:is(.busy, .future, .ghost) #innerControls {
+  visibility: hidden;
+}
+.bigSigil svg {
+  width: 80px;
+  height: 80px;
+}
+.modifier {
+  color: #8df5ed;
+  font-size: 14px;
+}
+.foil61 .art {
+  box-shadow:
+    inset 0 0 12px #80f5ea,
+    inset -4px 6px 6px #ffa3db;
+}
+@media (max-height: 650px) {
+  .labNav button {
+    min-height: 33px;
+  }
+  #portal #journey {
+    margin: 2px auto !important;
+  }
+}

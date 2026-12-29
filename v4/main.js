@@ -1,3 +1,8 @@
+import { boardTitle, boardControls, coreInfo } from './coreUI.js'
+import { sandbox, laboratory, equipment } from './lab.js'
+import { runeForge } from './runeForge.js'
+import { runes } from './runes.js'
+import { randomBoard, eventLabel, glyphs, rules } from './boards.js'
 import { paintPower } from './powerUI.js'
 import { eliteName, arts, eliteText } from './valor.js'
 import { hunts, awaken, intention, traitText } from './instinct.js'
@@ -88,8 +93,9 @@ function currentRun() {
 window.addEventListener('storage', (e) => {
   if (e.key === key && e.newValue === null) location.reload()
 })
-const data = load(),
-  opts = data.opts,
+let data = load(),
+  liveData = null
+const opts = data.opts,
   sound = audio(opts)
 let view,
   busy = false,
@@ -105,6 +111,7 @@ $('#left').innerHTML = $('#right').innerHTML = spinPath
 $('.prefs').innerHTML =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6h4m4 0h12M2 12h12m4 0h4M2 18h6m4 0h10"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>'
 function save() {
+  if (data.sandbox) return
   try {
     localStorage.setItem(key, JSON.stringify(data))
   } catch {
@@ -120,6 +127,8 @@ function screen(id) {
   $('#overlay').close()
   for (const name of [
     'menu',
+    'lab',
+    'forgeRunes',
     'builder',
     'fight',
     'road',
@@ -135,8 +144,10 @@ function menu() {
   challenge = false
   travelling = false
   sound.realm(0)
+  if (data.sandbox) return labHome()
   screen('menu')
   const p = profile(data)
+  $('#runeMenu').textContent = 'Runes · ' + (runes[p.runeId]?.name || 'Forge')
   $('#learn').textContent = p.lessons?.length
     ? 'Campagne · ' + p.lessons.length + ' / 15'
     : 'Campagne · Apprendre à jouer'
@@ -170,7 +181,7 @@ function menu() {
     ? 'Nouveau combat'
     : data.encounter >= 4
       ? 'Affronter · ' + e.name
-      : 'Entrer dans la Crypte'
+      : 'Combat libre · Plateau aléatoire'
   $('#start').classList.remove('primary')
   $('#choose').innerHTML =
     `<small>Rencontre 0${data.encounter + 1} / 08</small>${e.name}`
@@ -260,6 +271,58 @@ function learn() {
   screen('school')
   academy(data, save, lessonStart, menu)
 }
+function forge() {
+  screen('forgeRunes')
+  runeForge(data, save, sound, menu)
+}
+function labHome() {
+  screen('lab')
+  teaching = travelling = challenge = false
+  sound.realm(0)
+  laboratory(data, {
+    leave() {
+      data = liveData
+      liveData = null
+      menu()
+    },
+    reset() {
+      data = sandbox(liveData)
+      labHome()
+    },
+    wheel: () => $('#edit').click(),
+    book: () => books(),
+    pack: () => $('#vault').click(),
+    forge() {
+      if (data.profile.runeId >= 0 && data.profile.runeId != null)
+        data.profile.runeLevels[data.profile.runeId] = data.cfg.lv
+      screen('forgeRunes')
+      runeForge(data, save, sound, () => {
+        data.cfg.lv = data.profile.runeLevels[data.profile.runeId] || 1
+        labHome()
+      })
+    },
+    draw() {
+      screen('collection')
+      collection(data.packTest, () => {}, sound, labHome)
+    },
+    trip() {
+      data.gear = data.cfg.gear.slice()
+      travel()
+    },
+    learn,
+    start(base) {
+      data.gear = data.cfg.gear.slice()
+      base.relicLimit = data.gear.length
+      begin(false, { base })
+    },
+  })
+}
+btn('#labMenu', () => {
+  liveData = data
+  data = sandbox(liveData)
+  labHome()
+})
+btn('#runeMenu', forge)
 btn('#learn', learn)
 btn('#journey', travel)
 btn('#vault', () => {
@@ -447,6 +510,8 @@ function begin(replay = false, trial = null) {
     base.alchemy = true
     base.odyssey = true
     enchant(awaken(base, data.encounter), data)
+    equipment(base, data.profile)
+    randomBoard(base)
   }
   data[challenge ? 'challenge' : 'run'] = {
     day: replay ? currentRun().day : trial?.day,
@@ -545,7 +610,7 @@ function guide() {
         : ''
     }
     ${base.odyssey && base.magic ? '<p><b>✦ ' + arts[base.heroClass][0] + '</b> · ' + arts[base.heroClass][2] + '</p><p>Touchez le blason en haut à gauche de la roue. À 4 points d’élan, préparez votre ultime sans PM. ' + arts[base.heroClass][1] + ' pour gagner 2 points au lieu de 1.</p>' : ''}
-    ${base.eliteType != null ? '<p>' + eliteText(data.trip, base.trip) + '</p>' : ''}
+    ${travelling && base.eliteType != null ? '<p>' + eliteText(data.trip, base.trip) + '</p>' : ''}
     ${base.magic ? '<p>' + heroes[base.heroClass].name + ' · ' + heroes[base.heroClass].desc + '</p><p>+3 faiblesse · −3 résistance. Contact à un siège, distance à partir de trois. ' + (base.passives?.includes('forbidden') ? 'Un deuxième sort coûte 3 PV.' : 'Un sort par tour.') + ' Une défausse par tour.</p>' : ''}
     ${
       base.ascent
@@ -561,12 +626,14 @@ function guide() {
     }
     ${relics(base.passives)}
     ${base.charm ? '<p>' + (base.charm === 'fang' ? 'Croc de verre · +2 PV par attaque qui blesse la cible principale.' : 'Ressort royal · 3 PM au premier tour.') + '</p>' : ''}
+ ${base.core || base.inner || base.rule || base.splitMode ? '<button id="explainCore">Rune et règle du plateau</button>' : ''}
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
  <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><button id="settings">Réglages</button>`,
   )
+  if ($('#explainCore')) btn('#explainCore', () => coreInfo(plan().s))
   btn('#codex', () => codex(guide))
   if (base.alchemy)
     btn('#synergies', () => modal('Synergies', recipeGrid(data.profile)))
@@ -591,6 +658,7 @@ function plan() {
   return { s, ...resolve(s, r.target) }
 }
 function cardLabel(s, id) {
+  if (s.mute === id) return 'Éclipse · ' + cards[id].name
   return spent(s, id)
     ? '<span class="unlit">◷ ' + cards[id].name + ' · inactive</span>'
     : sign(id, s) +
@@ -672,12 +740,13 @@ function info(s, next, i, current = null, acted = false, event = null) {
   const life = current || u
   const shield = life.shield
   const delta = v.hp - u.hp
+  const mod = s.inner?.[u.slot]
   const guard = v.shield !== u.shield && !current ? ' → ' + v.shield : ''
   const forecast = !current && delta ? ' → ' + v.hp : ''
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
  <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous' + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
- <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : (elite ? '<small>' + elite + ' · </small>' : '') + cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
+ <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : (elite ? '<small>' + elite + ' · </small>' : '') + cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${mod ? '<span class="modifier">' + glyphs[mod][0] + '</span>' : ''}${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
 function showStats(s, next, snapshot, events = []) {
   $('#rivals').innerHTML = s.units
@@ -793,6 +862,20 @@ function instructions(s, next, notes) {
         ' T' +
         next.upcoming.turn
   }
+  if (s.upcoming.rule) {
+    line = eventLabel(s.upcoming)
+    if (
+      s.turn === scheduled.turn &&
+      next.upcoming.turn === scheduled.turn + 1 &&
+      notes.some((n) => n.includes('reporté'))
+    )
+      line = 'Report · ' + eventLabel(next.upcoming)
+    else if (notes.includes('Rotation annulée')) line = 'Rotation annulée'
+  }
+  if (s.jam) line = 'Cran 2 PM · ' + line
+  if (s.coreMode) line = rules[s.coreMode][0] + ' · ' + line
+  if (!s.inner && next.inner) line = 'Phase II · Scission après résolution'
+  if (s.inner && s.splitMode === 'boss') line = 'Centre ↺ 1 · ' + line
   if (next.result) line = next.result + ' prévue'
 
   if (s.result) line = s.result
@@ -834,7 +917,8 @@ function paint(delta = 0) {
     { s, next, notes, events } = plan()
   const tip = lessonHint(s, r, next)
   const power = events[0]?.power
-  view.show({ ...s, aim: r.target, power }, delta)
+  view.show({ ...s, aim: r.target, power, look: data.opts.look }, delta)
+  boardControls(s, apply)
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
@@ -844,9 +928,11 @@ function paint(delta = 0) {
         ? sites[s.trip].name
         : challenge
           ? 'Défi'
-          : s.duel != null
-            ? encounterOf(s).name
-            : 'La Crypte') +
+          : s.rule || s.lab
+            ? boardTitle(s)
+            : s.duel != null
+              ? encounterOf(s).name
+              : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
     (tip ? '' : ' / ' + s.limit) +
@@ -1048,7 +1134,13 @@ function apply(type, n, victim) {
     paint()
     return
   }
-  if ((n < 0 && type !== 'turn') || !maneuver(s, op)) {
+  if (type === 'inner' && !maneuver(s, op))
+    return notice(
+      s.splitMode === 'boss'
+        ? 'Le boss contrôle cet anneau'
+        : 'PM insuffisants',
+    )
+  if ((n < 0 && type !== 'turn' && type !== 'inner') || !maneuver(s, op)) {
     notice(
       type === 'turn'
         ? 'Plus de points · Annulez une manœuvre'
@@ -1087,7 +1179,13 @@ btn('#undo', () => {
   paint(-d)
 })
 function peek(n) {
-  if (future || Math.abs(n) > draft(currentRun()).points || n === ghost) return
+  if (
+    future ||
+    Math.abs(n) * (currentRun().base.jam ? 2 : 1) >
+      draft(currentRun()).points ||
+    n === ghost
+  )
+    return
   const delta = n - ghost
   ghost = n
   paint(delta)
@@ -1102,7 +1200,8 @@ function preview() {
   $('#fight').classList.toggle('future', future)
   view.forecast(future)
   if (!future) return paint(-steps)
-  view.show(next, steps)
+  view.show({ ...next, look: data.opts.look }, steps)
+  boardControls(next, apply)
   $('#seats').replaceChildren()
   showStats(next, next)
   $('#forecast').textContent =
@@ -1114,7 +1213,7 @@ function preview() {
       ? lessons[next.lesson][0]
       : travelling
         ? sites[next.trip].name
-        : 'La Crypte') +
+        : boardTitle(next)) +
     ' <span>· Tour ' +
     next.turn +
     ' prévu</span>'
@@ -1203,6 +1302,13 @@ function angle(e) {
 }
 cv.onpointerdown = (e) => {
   if (future || busy || gesture || currentRun()?.base.result) return
+  if (view.coreHit?.(e.clientX, e.clientY)) return coreInfo(plan().s)
+  const inside = view.innerHit?.(e.clientX, e.clientY) ?? -1
+  if (inside >= 0) {
+    cv.setPointerCapture(e.pointerId)
+    gesture = { id: e.pointerId, inside, start: angle(e) }
+    return
+  }
   const slot = view.hit(e.clientX, e.clientY)
   if (slot < 0) return
   if (mode === 'swap' || mode === 'wake') return apply(mode, slot)
@@ -1216,7 +1322,9 @@ cv.onpointermove = (e) => {
   const change = Math.atan2(Math.sin(a), Math.cos(a)) / (Math.PI / 4)
   if (Math.abs(change) > 0.27) gesture.drag = true
   const n = Math.sign(change) * Math.min(2, Math.floor(Math.abs(change) + 0.67))
-  const cap = draft(currentRun()).points,
+  const cap = Math.floor(
+      draft(currentRun()).points / (currentRun().base.jam ? 2 : 1),
+    ),
     x = currentRun().offset + Math.max(-cap, Math.min(cap, n))
   if (n && x === currentRun().offset && !gesture.warn) {
     notice('Plus de points de manœuvre')
@@ -1229,6 +1337,15 @@ cv.onpointerup =
   cv.onlostpointercapture =
     (e) => {
       if (gesture?.id !== e.pointerId) return
+      if (gesture.inside != null) {
+        const g = gesture
+        gesture = null
+        if (e.type !== 'pointerup') return
+        const a = angle(e) - g.start,
+          delta = Math.atan2(Math.sin(a), Math.cos(a))
+        if (Math.abs(delta) < 0.24) return coreInfo(plan().s, g.inside)
+        return apply('inner', Math.sign(delta))
+      }
       if (e.type === 'pointerup') cv.onpointermove(e)
       const g = gesture
       gesture = null
@@ -1272,7 +1389,7 @@ async function play() {
   const { s, next, events, steps, notes } = plan()
   $('#fight').classList.remove('showSwipe')
   const wallet = { ...data.profile }
-  metrics.finish()
+  if (!data.sandbox) metrics.finish()
   busy = true
   $('#seats').replaceChildren()
   quick = false
@@ -1309,6 +1426,8 @@ async function play() {
       if (chapter) data.profile.packs++
       r.reward = '+25 XP' + (packs ? ' · +' + packs + ' Ringpack(s)' : '')
     }
+  } else if (data.sandbox) {
+    r.reward = 'Laboratoire · Aucun gain permanent'
   } else if (next.result && !r.reward) {
     r.reward = award(data, {
       mode: travelling ? 'trip' : challenge ? 'daily' : 'free',
@@ -1418,26 +1537,33 @@ async function play() {
     }
     if (
       !next.result &&
-      s.trip &&
-      (s.upcoming.turn === s.turn || (next.enraged && !s.enraged))
+      (((s.trip || s.rule) && s.upcoming.turn === s.turn) ||
+        (next.enraged && !s.enraged) ||
+        (!s.inner && next.inner))
     ) {
       const e = s.upcoming
       const phase = next.enraged && !s.enraged
-      const name = phase
-        ? 'Phase II · ' + (s.title || 'Janus') + ' s’éveille'
-        : notes.some((n) => n.startsWith('Événement reporté'))
-          ? 'Événement reporté'
-          : e.pair
-            ? 'Inversion des dalles'
-            : e.ice != null
-              ? 'Givre · ' + cards[e.ice].name
-              : e.engrave != null
-                ? 'Gravure · ' + cards[e.engrave].name
-                : e.blast
-                  ? 'Déflagration'
-                  : steps
-                    ? 'Roue ' + arrow(steps)
-                    : 'Roue immobile'
+      const name = notes.some((n) => n.includes('reporté'))
+        ? 'Événement reporté'
+        : !s.inner && next.inner
+          ? 'Scission · Le cœur s’ouvre'
+          : s.upcoming.rule
+            ? rules[s.rule][0]
+            : phase
+              ? 'Phase II · ' + (s.title || 'Janus') + ' s’éveille'
+              : notes.some((n) => n.startsWith('Événement reporté'))
+                ? 'Événement reporté'
+                : e.pair
+                  ? 'Inversion des dalles'
+                  : e.ice != null
+                    ? 'Givre · ' + cards[e.ice].name
+                    : e.engrave != null
+                      ? 'Gravure · ' + cards[e.engrave].name
+                      : e.blast
+                        ? 'Déflagration'
+                        : steps
+                          ? 'Roue ' + arrow(steps)
+                          : 'Roue immobile'
       $('#strike').textContent = name
       sound.accent(
         phase ? 'phase' : e.ice != null ? 'lock' : e.pair ? 'swap' : 'overload',
@@ -1519,6 +1645,7 @@ function result() {
       `<p>${currentRun().reward || ''}</p><p>${encounterOf(s).name} · ${s.turn} tour${s.turn === 1 ? '' : 's'} · ${s.units[0].hp} PV restants</p>${s.result === 'Égalité' ? '<p>La limite de tours est atteinte.</p>' : ''}<button id="restart" class="primary">Rejouer</button><button id="another">Changer de rencontre</button><button id="timeline">Voir le journal</button>`,
   )
   btn('#restart', () => begin(true))
+  if (data.sandbox) $('#another').textContent = 'Laboratoire'
   if (challenge) $('#another').textContent = 'Menu'
   btn('#another', menu)
   btn('#timeline', () =>

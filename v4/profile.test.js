@@ -108,3 +108,50 @@ test('Les trois défis permanents ne paient qu’une fois et distinguent chaque 
   award(data, event)
   assert.equal(p.amber, before)
 })
+
+import { upgrade, upgradeCost } from './ringpack.js'
+
+test('99 coffres, bonus persistants et aucune nouvelle récompense à la reprise', () => {
+  const data = {}
+  const p = profile(data)
+  earn(p, 9900)
+  let seed = 127
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 99; i++) {
+    const before = p.cardShards
+    const loot = openPack(p, random)
+    const g = p.gifts
+    assert.equal(p.cardShards - before, 1 + loot.filter((v) => v.value).length)
+    assert.ok(p.fragments[g.rune] >= g.fragments)
+    assert.ok(!g.unlocked || p.runeLevels[g.rune] === 1)
+    if (!i || g.holo != null) {
+      assert.ok(loot.some((d) => d.id === g.holo))
+      assert.ok(p.holo.includes(g.holo))
+    }
+  }
+  assert.equal(p.holo.length, new Set(p.holo).size)
+  assert.ok(p.pieces.every((n) => n === 2))
+  const saved = JSON.parse(JSON.stringify(data))
+  assert.equal(openPack(p), null)
+  assert.deepEqual(profile(saved), p)
+})
+
+test('Un ancien profil garde ses cartes et la fusion plafonne au niveau cinq', () => {
+  const data = {}
+  const p = profile(data)
+  for (const key of ['cardShards', 'cardLevels', 'holo', 'pieces'])
+    delete p[key]
+  const owned = p.owned.slice()
+  const id = owned.find((i) => cards[i].kind === 'attack')
+  profile(data)
+  assert.deepEqual(p.owned, owned)
+  assert.equal(p.cardLevels[id], 1)
+  assert.equal(upgrade(p, id), false)
+  p.cardShards = 14
+  p.amber = 50
+  assert.equal(upgrade(p, 60), false)
+  for (let i = 1; i <= 4; i++) assert.equal(upgrade(p, id), true)
+  assert.deepEqual([p.cardLevels[id], p.cardShards, p.amber], [5, 0, 0])
+  assert.equal(upgradeCost(p, id), null)
+  assert.equal(upgrade(p, id), false)
+})

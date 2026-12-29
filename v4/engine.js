@@ -783,6 +783,9 @@ const copy = (units) => units.map((u) => ({ ...u }))
 export function effective(s, id) {
   const card = cards[id]
   const extra =
+    (['attack', 'guard', 'heal'].includes(card.kind)
+      ? (s.cardLevels?.[id] || 1) - 1
+      : 0) +
     (s.marks?.includes(id) ? 3 : 0) +
     (s.rune === id && card.kind === 'attack' ? (s.trip === 'coals' ? 4 : 3) : 0)
   return extra ? { ...card, value: card.value + extra } : card
@@ -793,10 +796,17 @@ export function maneuver(s, op) {
   const { type, n } = op
   if (type === 'mirror' || type === 'ultimate') return powerMove(s, type, n)
   const points = s.points ?? 2
-  if (type === 'turn')
-    return points && Math.abs(n) === 1
-      ? { ...rotate(s, n), points: points - 1 }
-      : null
+  const cost = s.jam ? 2 : 1
+  if (type === 'inner' || type === 'turn') {
+    if (points < cost || Math.abs(n) !== 1) return null
+    if (type === 'inner')
+      return s.inner && s.splitMode !== 'boss'
+        ? { ...s, inner: shiftInner(s.inner, n), points: points - cost }
+        : null
+    const q = rotate(s, n)
+    if (s.inner && s.splitMode === 'opposite') q.inner = shiftInner(s.inner, -n)
+    return { ...q, points: points - cost }
+  }
   if (n < 0 || n > 7) return null
   const used = s.used ?? []
   const use = () => [...used, type]
@@ -967,28 +977,27 @@ function reposition(
     }
     const right = (b.slot + 1) & 7,
       left = (a.slot - 1) & 7
+    // Attraction et permutation peuvent séparer les deux visages.
+    const clear = (d) => [a, b].every((u) => ((u.slot + d) & 7) !== hero.slot)
     const fresh = skipped(1) || skipped(2)
     const attack =
       fresh &&
-      (free(units, right) && ready(right)
-        ? 1
-        : free(units, left) && ready(left)
-          ? -1
-          : 0)
+      (clear(1) && ready(right) ? 1 : clear(-1) && ready(left) ? -1 : 0)
     if (trip === 'vulcan' && enraged) {
-      if (free(units, right) && ready(right)) {
+      if (clear(1) && ready(right)) {
         move(a, 1)
         move(b, 1)
         return
       }
-      if (free(units, left) && ready(left)) {
+      if (clear(-1) && ready(left)) {
         move(a, -1)
         move(b, -1)
         return
       }
     }
     if (!attack && a.hp * 2 > a.max) return
-    const step = attack || (free(units, right) ? 1 : -1)
+    const step = attack || (clear(1) ? 1 : -1)
+    if (!clear(step)) return
     a.slot = (a.slot + step) & 7
     b.slot = (b.slot + step) & 7
     notes.push((title || 'Janus') + (step === 1 ? ' ↻' : ' ↺'))
@@ -996,11 +1005,19 @@ function reposition(
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
 import { powerMove, empower, endValor } from './valor.js'
+import { boardEnd, boardAction, forecast, shiftInner } from './boards.js'
+import {
+  runeAction,
+  runeAfter,
+  runeRevive,
+  runeRotation,
+  runeEnd,
+} from './runes.js'
 import { react } from './reactions.js'
 import { triggers } from './passives.js'
 import { advantage, recall, imitate, corrupt } from './instinct.js'
 import { casting, spells, familyOf } from './magic.js'
-import { refill } from './hand.js'
+import { refill, refreshHand } from './hand.js'
 import { ascend } from './ascend.js'
 export function resolve(s, targetIndex = 1) {
   const events = [],
@@ -1055,16 +1072,22 @@ export function resolve(s, targetIndex = 1) {
     const card = s.ids[user.slot],
       parts = []
     if (
+      s.inner?.[user.slot] === 'null' ||
+      s.mute === card ||
       user.stunned ||
       actor === spell?.muted ||
       (spent(s, card) && (actor !== 0 || !spell?.wake))
     ) {
       parts.push(
-        user.stunned
-          ? 'Revient au prochain tour'
-          : actor === spell?.muted
-            ? 'Silence'
-            : 'Dalle éteinte',
+        s.inner?.[user.slot] === 'null'
+          ? 'Néant'
+          : s.mute === card
+            ? 'Éclipse'
+            : user.stunned
+              ? 'Revient au prochain tour'
+              : actor === spell?.muted
+                ? 'Silence'
+                : 'Dalle éteinte',
       )
       if (!actor) perks?.rest(parts)
       events.push({
@@ -1082,7 +1105,14 @@ export function resolve(s, targetIndex = 1) {
     let c = perks
       ? perks.modify(original, actor, selected, card, parts)
       : original
-    const family = (!actor && spell?.tag) || familyOf(baseCard)
+    const family =
+      c.kind === 'attack' && s.inner?.[user.slot] === 'volt'
+        ? 'Foudre'
+        : (!actor && s.testElement && c.kind === 'attack'
+            ? s.testElement
+            : null) ||
+          (!actor && spell?.tag) ||
+          familyOf(baseCard)
     const boost =
       s.instinct && actor && c.kind === 'attack' && advantage(user, hero)
     if (boost) {
@@ -1092,9 +1122,14 @@ export function resolve(s, targetIndex = 1) {
     if (s.instinct && user.name === 'Mimique')
       c = imitate(s, next, actor, c, parts)
     if (s.odyssey) c = empower(s, actor, selected, c, parts)
+    if (s.inner || s.rule) c = boardAction(s, actor, c, parts)
+    if (s.core)
+      c = runeAction(s, next, actor, actor ? 0 : selected, c, family, parts)
     let reaction = null
     if (s.alchemy) {
       c = { ...c }
+      if (!actor && family === 'Poison' && c.kind === 'attack')
+        c.primer = 'poison'
       reaction = react(
         c,
         user,
@@ -1167,7 +1202,12 @@ export function resolve(s, targetIndex = 1) {
       parts.push('+' + gain + ' PV')
     }
     if (c.kind === 'attack') {
-      const loss = damage(target, c.value)
+      let loss = damage(target, c.value)
+      if (c.repeat && units[target].hp && user.hp) {
+        parts.push('Deuxième frappe')
+        loss += damage(target, c.value)
+      }
+      if (s.core) runeAfter(s, next, actor, target, loss, parts)
       if (c.burn && units[target].hp) {
         const u = units[target]
         const burn = Math.min(c.burn, u.hp)
@@ -1242,6 +1282,7 @@ export function resolve(s, targetIndex = 1) {
           delete u.thorns
         }
     }
+    if (s.core) runeRevive(s, next, parts)
     if (s.instinct) recall(s, units, parts)
     if (s.alchemy)
       for (const u of units)
@@ -1257,9 +1298,12 @@ export function resolve(s, targetIndex = 1) {
       actor,
       target,
       card,
+      ...(s.core || s.rule || s.inner
+        ? { family: c.primer === 'poison' ? 'Poison' : family }
+        : {}),
       ...(s.instinct
         ? {
-            family,
+            family: c.primer === 'poison' ? 'Poison' : family,
             ...(boost ? { boost: 3 } : {}),
             ...(drained ? { drained } : {}),
             ...(user.copied != null ? { copy: user.copied } : {}),
@@ -1289,6 +1333,7 @@ export function resolve(s, targetIndex = 1) {
         continue
       const loss = Math.min(7, u.hp)
       u.hp -= loss
+      if (s.core) runeRevive(s, next, notes)
       if (s.encounter === 3 && actor) units[3 - actor].hp = u.hp
       if (s.instinct) {
         delete u.shattered
@@ -1336,9 +1381,12 @@ export function resolve(s, targetIndex = 1) {
       next.rune = upcoming.engrave
       notes.push(cards[next.rune].name + (s.trip === 'coals' ? ' +4' : ' +3'))
     }
-    next.upcoming = s.trip
-      ? eventFor(next, s.turn + (next.enraged ? 1 : 2))
-      : nextEvent(s, s.turn + encounters[s.encounter].period)
+    next.upcoming =
+      s.rule && s.rule !== 'native'
+        ? upcoming
+        : s.trip
+          ? eventFor(next, s.turn + (next.enraged ? 1 : 2))
+          : nextEvent(s, s.turn + encounters[s.encounter].period)
   } else if (upcoming.turn !== s.upcoming.turn)
     notes.push(
       (s.trip ? 'Événement reporté au tour ' : 'Rotation reportée au tour ') +
@@ -1359,10 +1407,11 @@ export function resolve(s, targetIndex = 1) {
     !next.spent.includes(upcoming.ice)
   )
     next.spent.push(upcoming.ice)
-  if (phase) {
+  if (phase && (!s.rule || s.rule === 'native') && s.trip) {
     next.upcoming = eventFor(next, next.upcoming.turn)
     notes.push((s.title || 'Janus') + ' · Phase II')
   }
+  if (s.core) steps = runeRotation(s, next, steps, notes)
   steps = steps % 8
   if (steps > 4) steps -= 8
   if (steps < -4) steps += 8
@@ -1372,8 +1421,15 @@ export function resolve(s, targetIndex = 1) {
   }
   reposition(next, notes, events)
   if (s.instinct && s.turn % 2 === 0) corrupt(next, notes)
+  if (s.core) runeEnd(s, next, notes)
+  boardEnd(s, next, upcoming, notes)
+  if (upcoming.rule && s.turn === upcoming.turn)
+    next.upcoming = forecast(next, s.turn + s.period)
   next.turn++
   finish()
+  if (upcoming.turn === s.turn && upcoming.rule === 'flux' && next.book)
+    refreshHand(next)
+
   return { next, events, steps, notes }
 }
 

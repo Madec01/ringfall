@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#100e17" />
     <link rel="icon" href="assets/192.png" />
     <link rel="manifest" href="game.webmanifest" />
-    <title>Ringfall V · L’anneau partagé</title>
+    <title>Ringfall VI · L’anneau partagé</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="game.js"></script>
   </head>
@@ -21,7 +21,7 @@
         <button id="prefs" class="prefs" aria-label="Réglages"></button>
       </nav>
       <section id="portal">
-        <h1>Ringfall <span>V</span></h1>
+        <h1>Ringfall <span>VI</span></h1>
         <div class="subtitle">L’anneau partagé</div>
         <button id="learn">Campagne · Apprendre à jouer</button
         ><button id="journey" class="primary">Partir en expédition</button>
@@ -32,14 +32,22 @@
           ><button id="later" aria-label="Rencontre suivante">›</button>
         </div>
         <p id="story"></p>
-        <button class="primary" id="start">Entrer dans la Crypte</button>
+        <button class="primary" id="start">
+          Combat libre · Plateau aléatoire
+        </button>
         <div class="vaultNav">
           <button id="edit">Atelier</button><button id="book">Grimoire</button
           ><button id="vault">Collection</button>
         </div>
+        <div class="labNav">
+          <button id="runeMenu">Runes</button
+          ><button id="labMenu">Laboratoire</button>
+        </div>
         <button id="options"></button>
       </section>
     </main>
+    <main id="lab" hidden></main>
+    <main id="forgeRunes" hidden></main>
     <main id="school" hidden></main>
     <main id="library" hidden></main>
     <main id="collection" hidden></main>
@@ -59,6 +67,7 @@
         <button id="left" aria-label="Tourner en sens antihoraire"></button>
         <button id="right" aria-label="Tourner dans le sens horaire"></button>
         <div id="seats"></div>
+        <div id="innerControls" hidden></div>
         <div id="strike" role="status"></div>
       </section>
       <div id="belt"><div id="player"></div></div>

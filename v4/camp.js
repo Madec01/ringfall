@@ -1,3 +1,5 @@
+import { equipment } from './lab.js'
+import { runes } from './runes.js'
 import { eliteText } from './valor.js'
 import { adapt, recap, challengeChoice } from './chronicle.js'
 import { landmarks, visit } from './detours.js'
@@ -110,7 +112,14 @@ export function camp(data, go, leave, save, sound) {
       prefs.long,
       prefs.ascent,
     )
-    t.build = { hero: p.hero, deck: p.deck.slice() }
+    t.build = {
+      hero: p.hero,
+      deck: p.deck.slice(),
+      runeLevels: p.runeLevels?.slice(),
+      runeId: p.runeId,
+      cardLevels: p.cardLevels?.slice(),
+      holo: p.holo?.slice(),
+    }
     adapt(t, p, prefs.challenge)
     if (p.hero === 1) {
       t.hp -= 4
@@ -225,7 +234,7 @@ export function camp(data, go, leave, save, sound) {
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>
  <div class="pack">${strip(t)}</div>
- <button id="prepBook">${heroes[p.hero].name} · Grimoire ›</button>
+ <p>Rune · ${runes[p.runeId]?.name || 'Sans rune'}</p><button id="prepBook">${heroes[p.hero].name} · Grimoire ›</button>
  <label class="oath"><input type="checkbox" id="oath" ${t.oath ? 'checked' : ''}><span>Serment des cendres<small>${p.hero === 1 ? 16 : 20} PV au départ · +20 ambre au boss final</small></span></label>
  <div class="travelGear">${t.gear.map((k) => '<div>' + jewel(k) + '</div>').join('')}</div>
  <p>Les cartes de votre collection sont disponibles en expédition. Touchez un lieu de la carte pour étudier le parcours.</p>`
@@ -383,6 +392,11 @@ export function camp(data, go, leave, save, sound) {
         delete data.journeyPrefs
       }
       if (next.build) enchant(next.fight.base, { profile: next.build })
+      if (next.build?.runeLevels) {
+        equipment(next.fight.base, next.build)
+        if (['janus', 'vesper', 'bront'].includes(site))
+          next.fight.base.splitMode = 'phase'
+      }
       data.trip = next
       save()
       sound.accent(act.kind === 'forge' ? 'overload' : 'align')

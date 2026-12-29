@@ -1,0 +1,203 @@
+#forgeRunes {
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#130f19d9, #100b17fa);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  font: 17px ale;
+}
+#forgeRunes header,
+.rfLine,
+.rfControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--gold);
+  gap: 8px;
+}
+#forgeRunes header {
+  font: 20px cin;
+  border-bottom: 1px solid var(--line);
+}
+#forgeRunes header button {
+  width: 46px;
+  height: 46px;
+  font: 26px ale;
+}
+.rfPage {
+  overflow: auto;
+  padding: 0 4% 12px;
+  flex: 1;
+}
+.rfLine {
+  min-height: 44px;
+  font-size: 16px;
+}
+.rfDetail {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 37% 1fr;
+  gap: 4%;
+}
+.rfDetail h2 {
+  color: var(--tone);
+  font: clamp(18px, 5vw, 25px) cin;
+  margin: 2px 0;
+}
+.rfDetail strong {
+  font-size: 15px;
+  color: var(--gold);
+}
+.rfDetail p {
+  margin: 4px 0;
+  line-height: 1.04;
+}
+.rfDetail p:first-of-type {
+  font-size: 15px;
+  color: var(--tone);
+}
+.rfVault {
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  border-radius: 50%;
+  box-shadow: 0 6px 12px #070410;
+  background: radial-gradient(#473736, #190f1e 67%, #997041 69%, #312231 70%);
+}
+.rfVault:before,
+.rfVault:after {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    #624327 0deg,
+    #edc988 4deg,
+    #684123 6deg,
+    #21111e 7deg 12deg
+  );
+  border-radius: 50%;
+  mask: radial-gradient(transparent 62%, black 63%);
+}
+.rfVault:after {
+  inset: 10%;
+  background: repeating-conic-gradient(
+    var(--tone) 0deg 2deg,
+    #38252e 3deg 20deg
+  );
+}
+.rfVault svg {
+  width: 74%;
+  filter: drop-shadow(0 0 7px var(--tone));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rfVault:not(.still):before {
+    animation: rfGear 36s linear infinite;
+  }
+  .rfVault:not(.still):after {
+    animation: rfGear 21s linear infinite reverse;
+  }
+  .rfVault.fusion svg {
+    animation: rfSpark 1s ease-out;
+  }
+  .rfVault.fusion:before {
+    animation: rfGear 1.3s ease-out 1;
+  }
+  @keyframes rfGear {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes rfSpark {
+    0% {
+      transform: rotate(-110deg) scale(0.5);
+    }
+    55% {
+      filter: brightness(3) drop-shadow(0 0 25px var(--tone));
+      transform: scale(1.25);
+    }
+  }
+}
+#forgeRunes q {
+  display: block;
+  font: italic 16px ale;
+  color: #ccb39e;
+  text-align: center;
+  margin: 14px auto 10px;
+}
+.rfPrice {
+  font-size: 16px;
+  line-height: 1.2;
+  padding: 10px 0;
+  text-align: center;
+  border-block: 1px solid var(--line);
+  color: #e6d3bc;
+}
+.rfPrice b {
+  color: var(--gold);
+}
+#sortRunes {
+  background: #231923;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px;
+  font: 16px ale;
+}
+.rfGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.rfGrid button {
+  min-width: 0;
+  background: #24192499;
+  border-radius: 8px;
+  padding: 6px 1px;
+  border: 1px solid var(--line);
+  font-size: clamp(14px, 3.8vw, 18px);
+}
+.rfGrid button[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: #493438;
+}
+.rfGrid svg {
+  width: 82%;
+  display: block;
+  margin: auto auto 4px;
+}
+.rfGrid small {
+  display: block;
+  color: #dbbf99;
+  font-size: 14px;
+}
+.rfGrid .unborn svg {
+  filter: grayscale(0.42) brightness(0.82);
+}
+.rfGrid p {
+  grid-column: 1/-1;
+}
+.rfControls {
+  border-top: 1px solid var(--line);
+  padding: 7px 4%;
+  background: #160f1d;
+}
+.rfControls button {
+  flex: 1;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@media (max-width: 389px) {
+  .rfGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rfDetail {
+    font-size: 16px;
+  }
+  .rfLine {
+    font-size: 15px;
+  }
+}

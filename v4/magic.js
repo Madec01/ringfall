@@ -656,6 +656,7 @@ export function usable(s, id, target = 1) {
   const k = s.ids[hero.slot],
     c = cards[k],
     op = s.ids[victim.slot]
+  if (s.inner?.[hero.slot] === 'null' || s.mute === k) return false
   if (s.spent?.includes(k)) return !!fx.wake
   if (fx.attack != null && c.kind !== 'attack') return false
   const active = !s.spent?.includes(op)
@@ -727,7 +728,10 @@ export function affinityBonus(s, target = 1, id = s.spell) {
     (s.spent.includes(key) && !fx.wake)
   )
     return 0
-  const tag = fx.tag || familyOf(c)
+  const tag =
+    s.inner?.[hero.slot] === 'volt'
+      ? 'Foudre'
+      : s.testElement || fx.tag || familyOf(c)
   const { weak, strong } = affinity(victim)
   const matches = (k) =>
     k === tag ||
@@ -795,7 +799,10 @@ export function casting(s, next, target) {
       }
     }
     if (c.kind !== 'attack') return c
-    const tag = fx.tag || familyOf(c)
+    const tag =
+      s.inner?.[hero.slot] === 'volt'
+        ? 'Foudre'
+        : s.testElement || fx.tag || familyOf(c)
     let extra = fx.attack || 0
     if (fx.echo) extra += Math.ceil(card.value / 2)
     if (fx.walk && moved(s)) extra += fx.walk

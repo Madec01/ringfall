@@ -67,6 +67,9 @@ export function manage(s, { type, n }) {
   }
   return { ...s, book, spell: s.spell === n ? null : s.spell }
 }
+export function refreshHand(s) {
+  for (const id of s.book.hand) s.book = replace(s.book, id)
+}
 export function refill(s, next) {
   if (!s.book) return
   next.book =

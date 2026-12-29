@@ -1,3 +1,4 @@
+import { astrolabe } from './astrolabe.js'
 import { emblem } from './emblems.js'
 import { affinityBonus } from './magic.js'
 import { orrery } from './orrery.js'
@@ -94,8 +95,12 @@ function badges(ids, spent, rune, s) {
     c.translate(-512, -512)
     ids.forEach((id, i) => {
       const card = effective(s, id),
-        asleep = spent.includes(id),
-        engraved = id === rune || s.marks?.includes(id)
+        asleep = spent.includes(id) || id === s.mute,
+        engraved =
+          id === s.chaos ||
+          id === s.twin ||
+          id === rune ||
+          s.marks?.includes(id)
       const { name, ink, path, rule } = emblem(card)
       const shade = shades[card.kind]
       const caption = card.kind === 'attack'
@@ -154,6 +159,14 @@ function badges(ids, spent, rune, s) {
         '#91603d',
         '#fdd490',
       ])
+      const holo = s.holo?.includes(id)
+      if (holo)
+        c.strokeStyle = gradient(c.createLinearGradient(-110, 0, 110, 15), [
+          '#7defff',
+          '#e77dff',
+          '#ffefa0',
+          '#91ffbf',
+        ])
       if (asleep) c.strokeStyle = '#877f9e'
       if (engraved) c.strokeStyle = '#ffde57'
       const active = id === s.ids[s.units[0].slot]
@@ -169,13 +182,24 @@ function badges(ids, spent, rune, s) {
             )
           : 0
       if (bonus) c.strokeStyle = bonus > 0 ? '#64ffe3' : '#ff846f'
-      c.lineWidth = bonus ? 10 : engraved ? 8 : 5
+      c.lineWidth = bonus ? 10 : engraved || holo ? 8 : 5
       c.stroke()
       c.textAlign = 'center'
       if (caption) {
         c.fillStyle = asleep ? '#d8cdec' : '#fff4d8'
         c.font = 'bold 56px sans-serif'
-        c.fillText(name, 0, 66, 201)
+        c.fillText(
+          id === s.mute
+            ? 'Éclipse'
+            : s.twin === id
+              ? '×2'
+              : s.testElement && id === s.ids[s.units[0].slot]
+                ? s.testElement
+                : name,
+          0,
+          66,
+          201,
+        )
       }
       if (caption) c.translate(0, -29)
       c.save()
@@ -324,6 +348,7 @@ export function plates(invalidate) {
   core.position.y = 0.045
   const spin = mechanism(core, brass)
   const jewels = orrery(core, rotor)
+  const center = astrolabe(group, core)
   flat(
     group,
     0,
@@ -538,6 +563,7 @@ export function plates(invalidate) {
   }
   function show(s, delta, reduced) {
     jewels.show(s)
+    center.show(s, reduced)
     const now = performance.now()
     if (
       !original.length ||
@@ -562,6 +588,8 @@ export function plates(invalidate) {
     }
     previous = s.spent || []
     const signature =
+      [s.mute, s.twin, s.chaos, s.testElement].join(':') +
+      '/' +
       previous.join(',') +
       '/' +
       s.rune +
@@ -569,6 +597,10 @@ export function plates(invalidate) {
       s.trip +
       '/' +
       s.marks +
+      '/' +
+      s.holo +
+      '/' +
+      s.cardLevels +
       '/' +
       [
         s.aim,
@@ -622,6 +654,7 @@ export function plates(invalidate) {
       else glow.material.color.setHex(0x43fada)
     }
     spin(t, angle)
+    center.tick(ms, reduced, Math.max(entry, lift))
     jewels.tick(t, angle, Math.max(entry, lift))
     pointers.forEach(
       (p, i) =>

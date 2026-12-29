@@ -1,10 +1,22 @@
-# RINGFALL V · L’anneau partagé
+# RINGFALL VI · L’anneau partagé
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 5.6.0 · Les héros du seuil**
+**Version 6.1.0 · Le cœur de la roue**
+
+- **Laboratoire → Foudre → Tester le combat → Résoudre** pour provoquer immédiatement une décharge sur une cible mouillée. Le sélecteur de combos prépare aussi les sept autres réactions. Un élément forcé remplace celui de vos attaques jusqu’à son retrait dans le Laboratoire.
+- **Laboratoire → Scission** pour commencer avec deux anneaux contre Janus. Touchez le centre pour lire les huit modificateurs. Glissez sur le petit anneau ou utilisez les flèches du centre. Les deux anneaux partagent les mêmes PM.
+- **Laboratoire → Ringpacks** pour ouvrir 99 coffres sur une copie de votre collection. **Collection complète** donne directement accès aux équipements. La flèche de retour au menu et le rechargement effacent les essais. Les préférences du Laboratoire ne modifient pas les règles des leçons de campagne.
+- **Runes** permet d’équiper une des 36 runes et de fusionner ses fragments jusqu’au niveau V. Trois sont offertes au départ. En collection, renforcer une dalle d’attaque, de garde ou de soin profite aussi aux ennemis. Les nouvelles parties libres et expéditions prennent en compte votre équipement au départ. Une partie déjà commencée garde ses règles.
+- **Combat libre** tire le décor et l’événement. Les leçons suivent un programme fixe. Le dernier combat de campagne et certains boss d’expédition ouvrent le second anneau à mi-vie.
+
+<img src="screenshots/v61/lab.png" width="216" alt="Laboratoire"> <img src="screenshots/v61/spark.png" width="216" alt="Décharge préparée"> <img src="screenshots/v61/chest.png" width="216" alt="Animation du coffre">
+
+Pour vérifier cette version, lancer `npm test` puis `node v4/stress61.mjs`. Ce dernier teste les 25 règles et les huit modes sur les modèles de roue avec un automate limité à un mouvement par tour. Il vérifie la stabilité des parties. Ses victoires ne mesurent pas la difficulté pour un joueur. Pour le parcours tactile, servir `dist` sur le port 3000 après `npm run build` et lancer `node v4/lab.mjs`. Les variables `URL`, `CHROME`, `SHOTS` et `ANIMATE=1` permettent de changer le site, le navigateur, le dossier des captures ou de conserver les animations.
+
+**Les héros du seuil**
 
 Choisissez votre héros dans **Grimoire → deuxième onglet**. Dans un nouveau combat libre ou une nouvelle expédition, touchez le blason en haut à gauche de la roue. À quatre points d’élan, vous pouvez préparer votre ultime, voir ses conséquences et annuler avant de résoudre. Les combats déjà commencés gardent leurs règles.
 

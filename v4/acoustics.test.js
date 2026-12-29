@@ -84,3 +84,61 @@ test('Les cinq ultimes ont des impacts distincts, sans traîne en accéléré', 
   }
   assert.equal(traces.size, 5)
 })
+
+import { schoolOf } from './elements.js'
+import { radialHit } from './astrolabe.js'
+
+test('Les huit familles ont leur effet sans sort, y compris les décharges en chaîne', () => {
+  for (const element of [
+    'Foudre',
+    'Feu',
+    'Eau',
+    'Glace',
+    'Terre',
+    'Lumière',
+    'Ombre',
+    'Poison',
+  ]) {
+    const event = { actor: 0, element, action: 'Épée' }
+    assert.equal(schoolOf(event), element)
+    assert.equal(schoolOf({ ...event, action: 'Vide' }), null)
+    const fx = []
+    strike(
+      (...args) => fx.push(args),
+      {},
+      { ...event, label: '', family: element },
+      cards[0],
+      740,
+    )
+    assert.ok(fx.length >= 2)
+  }
+  assert.equal(schoolOf({ reaction: 'shock', action: 'Épée' }), 'Foudre')
+})
+test('Les trois zones de toucher restent distinctes aux huit angles après scission', () => {
+  for (const size of [320, 393, 412]) {
+    const b = { left: 7, top: 58, width: size, height: size }
+    for (let i = 0; i < 8; i++) {
+      const hit = (r, zone, active = true) =>
+        radialHit(
+          b,
+          b.left + size * (0.5 + (r * Math.sin((i * Math.PI) / 4)) / 12.46),
+          b.top +
+            size *
+              (0.5 -
+                ((r * Math.cos((i * Math.PI) / 4) * 15) / Math.hypot(15, 10) +
+                  0.17) /
+                  12.46),
+          active,
+          zone,
+          true,
+        )
+      assert.equal(hit(0, 'core'), true)
+      assert.equal(hit(0, 'inner'), -1)
+      assert.equal(hit(1.25, 'inner'), i)
+      assert.equal(hit(1.25, 'inner', false), -1)
+      assert.equal(hit(1.25, 'card'), -1)
+      assert.equal(hit(3.14, 'card'), i)
+      assert.equal(hit(3.14, 'inner'), -1)
+    }
+  }
+})

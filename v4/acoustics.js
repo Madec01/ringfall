@@ -116,6 +116,7 @@ export function strike(hit, s, e, c, duration) {
       play('leather', 1.67, 0.028)
       play('wood', 1.37, 0.102)
       break
+    case 'Terre':
     case 'Marteau':
       play('rock', 0.84)
       play('weight', 0.76, 0.018)
@@ -139,7 +140,14 @@ export function strike(hit, s, e, c, duration) {
       play('hinge', 1.86, 0.059)
       play('steel', 1.7, 0.1, 0.4)
       break
+    case 'Poison':
+      play('hiss', 1.42)
+      play('leather', 0.64, 0.035, 0.42)
+      play('hinge', 0.55, 0.108, 0.36)
+      break
     case 'Foudre':
+      play('hiss', 2.67, 0.012, 0.52)
+      play('steel', 1.98, 0.048, 0.36)
       play('clack', 1.52)
       play('clack', 1.09, 0.06)
       play('weight', 0.72, 0.082)
@@ -171,6 +179,8 @@ export function strike(hit, s, e, c, duration) {
       play(Math.random() < 0.5 ? 'steel' : 'blade', blocked ? 0.79 : 0.96)
       play('wood', 1.21, 0.023, 0.82)
   }
+  if (/Deuxième frappe/.test(e.label))
+    play('weight', 1.25, duration * 0.00034, 0.84)
   if (e.drained || e.label.includes('revient')) play('hiss', 0.53, 0.125, 0.79)
   if (broken) {
     play('rim', 1.19, 0.07)

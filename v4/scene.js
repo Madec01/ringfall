@@ -1,3 +1,5 @@
+import { elements } from './elements.js'
+import { radialHit } from './astrolabe.js'
 import { catalyst } from './catalyst.js'
 import { legend, sigils, flourish } from './legend.js'
 import { duel } from './duel.js'
@@ -125,6 +127,7 @@ export function stage(canvas, opts = {}) {
   )
   const ground = arena(world)
   const invoke = invocation(world)
+  const castEffect = elements(world)
   let ghosts = []
   const echo = new T.MeshBasicMaterial({
     color: 0x9fe5ff,
@@ -170,7 +173,11 @@ export function stage(canvas, opts = {}) {
   const effect = impact(world, spots),
     burn = ashes(world, spots),
     trail = tracer(world)
+  let split = false,
+    hasRune = false
   function show(s, delta = 0) {
+    split = !!s.inner?.length
+    hasRune = !!s.core
     opening = false
     job = s.heroClass ?? 0
     bossTitle =
@@ -271,7 +278,10 @@ export function stage(canvas, opts = {}) {
     opening = false
     previous = playing?.units || units
     const card = pieces[actor]?.card
-    const family = spell?.tag || event.family || familyOf(card)
+    const family =
+      event.copy != null
+        ? spell?.tag || event.family || familyOf(card)
+        : event.family || spell?.tag || familyOf(card)
     const attack = (kind === 'attack' || event.power != null) && !event.blast
     const action = attack
       ? family === 'Arc'
@@ -281,7 +291,15 @@ export function stage(canvas, opts = {}) {
           : 'Épée'
       : weapons[kind]
     const element =
-      spell?.tag || (attack ? (family === 'Marteau' ? 'Terre' : family) : '')
+      event.reaction === 'toxic' ||
+      (after?.[target]?.mark === 'poison' &&
+        previous[target]?.mark !== 'poison')
+        ? 'Poison'
+        : attack
+          ? family === 'Marteau'
+            ? 'Terre'
+            : family
+          : ''
     const blocked =
       attack &&
       (previous[target]?.shield > (after?.[target]?.shield || 0) ||
@@ -293,6 +311,7 @@ export function stage(canvas, opts = {}) {
       action,
       element,
       reaction: event.reaction,
+      repeated: /Deuxième frappe/.test(event.label),
       ultimate: event.ultimate,
       job: actor === 0 ? job : null,
       evade: attack && !blocked && after?.[target]?.hp === previous[target]?.hp,
@@ -590,6 +609,17 @@ export function stage(canvas, opts = {}) {
         lit.intensity = 22 * Math.exp(-((p - 0.45) ** 2) / 0.024)
       }
     })
+    // Even when a slow device skips an impact frame, draw the crest once.
+    let phase = opts.reduced ? 0.465 : p
+    if (playing && !finaleClip) {
+      if (playing.repeated && !opts.reduced)
+        phase = p < 0.62 ? p * 0.96 : (p - 0.62) / 0.38
+      if (!playing.crested && p > 0.44) {
+        phase = 0.465
+        playing.crested = true
+      }
+    }
+    castEffect(playing, phase, spots, previous, units[playing?.actor]?.slot)
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)
@@ -627,13 +657,34 @@ export function stage(canvas, opts = {}) {
       dirty = true
     },
     hit(x, y) {
-      const b = canvas.getBoundingClientRect()
-      const dx = ((x - b.left) / b.width - 0.5) * span
-      const dz = (((y - b.top) / b.height - 0.5) * span + 0.12) / tilt
-      const r = Math.hypot(dx, dz)
-      return r < 1.53 || r > 4.77
-        ? -1
-        : (Math.round(Math.atan2(dx, -dz) / step) + 8) % 8
+      return radialHit(
+        canvas.getBoundingClientRect(),
+        x,
+        y,
+        split,
+        'card',
+        hasRune,
+      )
+    },
+    innerHit(x, y) {
+      return radialHit(
+        canvas.getBoundingClientRect(),
+        x,
+        y,
+        split,
+        'inner',
+        hasRune,
+      )
+    },
+    coreHit(x, y) {
+      return radialHit(
+        canvas.getBoundingClientRect(),
+        x,
+        y,
+        split,
+        'core',
+        hasRune,
+      )
     },
     focus(slot) {
       wheel.focus(slot)
