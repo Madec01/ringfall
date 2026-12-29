@@ -13,7 +13,7 @@ const places = [
 const stance = [-0.32, 0.45, -0.5]
 
 // Reuse a small set of silhouettes across impacts, even during a chain.
-function impact(scene) {
+function impact(scene, seats = places) {
   const group = new T.Group()
   scene.add(group)
   const material = new T.MeshBasicMaterial({
@@ -43,9 +43,9 @@ function impact(scene) {
   group.add(shards)
   return (e, p, c) => {
     group.visible =
-      !!e && !!places[e.target] && p > 0.26 && p < 1 && e.action !== 'Vide'
+      !!e && !!seats[e.target] && p > 0.26 && p < 1 && e.action !== 'Vide'
     if (!group.visible) return
-    const [x, z] = places[e.target]
+    const [x, z] = seats[e.target]
     const q = (p - 0.26) / 0.74
     const hit = Math.max(0, (p - 0.42) / 0.58)
     const heal = e.action === 'Soin',
@@ -208,7 +208,7 @@ function arrowFlight(scene) {
 
 // The last sparks of a fallen piece spiral out of its seal. One instance
 // buffer covers all casualties, including a simultaneous area attack.
-function ashes(scene) {
+function ashes(scene, seats = places) {
   const mesh = new T.InstancedMesh(
     new T.TetrahedronGeometry(0.104),
     new T.MeshBasicMaterial({
@@ -216,7 +216,7 @@ function ashes(scene) {
       depthWrite: false,
       blending: T.AdditiveBlending,
     }),
-    places.length * 22,
+    seats.length * 22,
   )
   const ember = new T.Object3D()
   const tint = new T.Color()
@@ -227,9 +227,9 @@ function ashes(scene) {
     if (!e || p <= 0.46 || p >= 1) return
     const age = (p - 0.46) / 0.54
     let count = 0
-    for (let i = 0; i < places.length; i++) {
+    for (let i = 0; i < seats.length; i++) {
       if (!alive[i] || e.units[i].hp > 0) continue
-      const [x, z] = places[i]
+      const [x, z] = seats[i]
       for (let j = 0; j < 22; j++) {
         const a = j * 2.39996 + age * 2.2,
           r = 0.11 + (0.82 * (j % 5)) / 5 + age * 0.64
@@ -541,3 +541,5 @@ export function stage(canvas, options) {
   }
   return api
 }
+
+export { impact, ashes, pedestals, smooth, impulse }

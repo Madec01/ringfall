@@ -1811,3 +1811,4 @@ main #forecast {
 .nextBoard > b {
   text-wrap: balance;
 }
+.tryIV{display:inline-block;margin:4px auto 0;padding:7px 15px;border:1px solid #c69356;border-radius:22px;background:#110d19ed;color:#ffe1a4;text-decoration:none;font:600 clamp(14px,2.1dvh,19px) ale}

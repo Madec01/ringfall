@@ -77,7 +77,7 @@ export function hall({
   <div class="mast"><button id="profile"><span class="level">${p.level}</span><span>${escape(p.name)}<small class="xp"><i style="width:${(100 * p.xp) / need(p.level)}%"></i></small></span></button>
   <div><button id="amber">◆ ${p.amber}</button><button id="installHome" data-install aria-label="Installer Ringfall" title="Installer Ringfall">${sigil('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}<span>Installer</span></button><button id="prefs" aria-label="Réglages">${$('#settings').innerHTML}</button></div></div>
   <button class="musicToggle"></button>
-  <div class="welcome"><div class="brand">Ringfall</div><div class="motto">Les anneaux du destin</div>
+  <div class="welcome"><div class="brand">Ringfall</div>${location.protocol === 'file:' ? '<div class="motto">Les anneaux du destin</div>' : '<a class="tryIV" href="v4/">Essayer Ringfall IV · Anneau unique ›</a>'}
   <div class="start">
   ${active ? `<button class="primary" id="resume">Reprendre <small>${boards[s?.board || run?.board || 0].name} · ${run ? 'Étape ' + (run.step + 1) : 'Tour ' + s.turn}</small></button>` : ''}
   <button id="campaign" class="${active ? 'secondary' : 'primary'}">${sigil(icons[3])} Campagne <small>${p.chapters || 0}/5</small></button>

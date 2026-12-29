@@ -1,3 +1,4 @@
+import { tracker } from './v4/compare.js'
 import { legend, cardIcon } from './legend.js'
 import { turntable } from './workshop.js'
 import { openCombos, comboName } from './combos.js'
@@ -22,6 +23,7 @@ import { stage } from './scene.js'
 import { audio } from './audio.js'
 import { read, write } from './save.js'
 import { move, card, cards, aim, intent, resolve, help } from './rules.js'
+const compareTurns = tracker(3)
 const $ = (s) => document.querySelector(s),
   btn = (s, f) => ($(s).onclick = f)
 const opts = {
@@ -309,6 +311,10 @@ function resetMode() {
   view?.focus?.(-1)
 }
 function draw(previous = null) {
+  if (!busy && !s.result)
+    compareTurns.observe(
+      JSON.stringify([s.rings, s.target, s.used, s.cardTarget]),
+    )
   resetMode()
   sound.score(s, busy)
   view.show(s, selected, p.look)
@@ -888,6 +894,7 @@ function showLog() {
   )
 }
 function resume() {
+  compareTurns.reset()
   dialog.close()
   $('#hall').hidden = true
   $('main').hidden = false
@@ -1172,6 +1179,7 @@ btn('#go', async () => {
     return
   }
   if (s.result) return end()
+  compareTurns.finish()
   const teaching = !$('#lesson').hidden
   lesson(5)
   busy = true

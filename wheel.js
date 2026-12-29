@@ -1288,3 +1288,6 @@ function projection(group) {
   }
   return { render, layer }
 }
+
+// Shared mechanical workbench for the experimental one-ring board.
+export { body, mechanism, paint, flat, line, trim, disc, sector, gradient, glyphs }

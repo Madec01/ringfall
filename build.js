@@ -28,8 +28,23 @@ await build({
   },
   legalComments: 'inline',
 })
+mkdirSync('dist/v4', { recursive: true })
+cpSync('v4/index.html', 'dist/v4/index.html')
+writeFileSync(
+  'dist/v4/style.css',
+  ['v4/style.css', 'v4/builder.css']
+    .map((f) => readFileSync(f, 'utf8'))
+    .join('\n'),
+)
+await build({
+  entryPoints: ['v4/main.js'],
+  outfile: 'dist/v4/game.js',
+  minify: true,
+  bundle: true,
+  legalComments: 'inline',
+})
 const files = readdirSync('dist', { recursive: true }).filter(
-  (x) => !['assets', 'sw.js'].includes(x),
+  (x) => !['assets', 'v4', 'sw.js'].includes(x),
 )
 const integrity = Object.fromEntries(
   files.sort().map((file) => [

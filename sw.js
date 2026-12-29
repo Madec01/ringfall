@@ -30,9 +30,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return
-  const path =
+  const relative =
     new URL(request.url).pathname.slice(new URL(scope).pathname.length) ||
     'index.html'
+  const path = relative === 'v4/' ? 'v4/index.html' : relative
   if (!Object.hasOwn(files, path)) return
   event.respondWith(
     (async () => {

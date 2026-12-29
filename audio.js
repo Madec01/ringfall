@@ -1,6 +1,6 @@
 import { write } from './save.js'
 // A shared score bus keeps the volume independent from Foley and room tone.
-export function audio(opt) {
+export function audio(opt, prefix = '') {
   let ctx,
     fx,
     air,
@@ -46,7 +46,7 @@ export function audio(opt) {
     }
   }
   async function decode(file) {
-    const response = await fetch(file)
+    const response = await fetch(prefix + file)
     if (!response.ok) throw Error('HTTP ' + response.status)
     return ctx.decodeAudioData(await response.arrayBuffer())
   }

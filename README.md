@@ -1,5 +1,9 @@
 # RINGFALL · Les anneaux du destin
 
+**[Essayer Ringfall IV · L’anneau partagé](https://madec01.github.io/ringfall/v4/)** · [Règles, captures et bilan du prototype](V4.md)
+
+Le prototype se joue dans la Crypte avec une seule roue de huit cartes. Les deux versions coexistent. La page principale et les fonctionnalités décrites ci-dessous restent celles de Ringfall III.
+
 Jeu tactique en français de MaDeC Games. Les deux camps partagent les mêmes trois couronnes. Tourner l’une d’elles modifie jusqu’à trois intentions en un seul geste.
 
 [**Jouer sur GitHub Pages**](https://madec01.github.io/ringfall/) · [Téléchargements](https://github.com/Madec01/ringfall/releases/latest) · [Crédits](CREDITS.md) · [Feuille de route](ROADMAP.md)
