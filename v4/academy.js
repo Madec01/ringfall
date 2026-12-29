@@ -1,6 +1,5 @@
 import { create, wheels } from './engine.js'
 import { enchant, starter } from './hand.js'
-import { affinityBonus } from './magic.js'
 export const chapters = ['L’éveil', 'La maîtrise', 'Les épreuves']
 export const lessons = [
   [
@@ -21,7 +20,7 @@ export const lessons = [
   ],
   [
     'Les os fragiles',
-    'Le Squelette craint le Marteau. Cherchez ses 3 dégâts supplémentaires.',
+    'Le Squelette retire 3 dégâts aux arcs et subit 3 dégâts de plus au marteau.',
     0,
     ['Squelette'],
     [10],
@@ -134,7 +133,11 @@ export function school(i, data) {
     Object.assign(s.units[j + 1], { name, hp: life[j], max: life[j] }),
   )
   s.units[0].hp = s.units[0].max = i < 5 ? 28 : 32
-  if (i === 2) [s.ids[1], s.ids[4]] = [s.ids[4], s.ids[1]]
+  if (i === 2) {
+    s.ids[1] = 3
+    s.ids[3] = 1
+    s.ids[4] = 11
+  }
   if (i === 3 || i === 6) [s.ids[3], s.ids[4]] = [s.ids[4], s.ids[3]]
   if (i >= 2)
     enchant(s, i < 10 ? { profile: { hero: 0, deck: starter() } } : data)
@@ -166,32 +169,6 @@ export function school(i, data) {
     history: [],
     log: [],
   }
-}
-export function prompt(s, r) {
-  if (s.lesson == null || s.result) return null
-  const i = s.lesson
-  if (i >= 4 || s.turn !== 1) return null
-  const good = [
-    s.ids[4] === 3 && s.units[0].slot === 4,
-    s.units[0].slot === 3 && s.ids[3] === 3,
-    affinityBonus(s, 1) > 0,
-    s.spell === 0,
-  ][i]
-  return good
-    ? [
-        'La lame est à vous. Résolvez.',
-        'L’ennemi garde sa carte. Résolvez.',
-        'Marteau 7 + faiblesse 3. Résolvez.',
-        'Braise et faiblesse au feu. Résolvez.',
-      ][i]
-    : r.history.length
-      ? 'Annulez pour retrouver le geste indiqué.'
-      : [
-          'Touchez la flèche ↻ à droite.',
-          'Touchez le + en bas à droite.',
-          'Repérez +3 Marteau sous le Squelette.',
-          'Glissez Braise sur la roue.',
-        ][i]
 }
 export function academy(data, save, go, leave) {
   const root = document.querySelector('#school')

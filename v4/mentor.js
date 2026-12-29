@@ -1,0 +1,232 @@
+import { cards, effective } from './engine.js'
+import { affinity, affinityBonus, spells, bestiary, familyOf } from './magic.js'
+import { art, atlasArt, modal } from './cards.js'
+
+export function lessonHint(s, r, next) {
+  if (s.lesson == null || s.lesson > 3 || s.turn !== 1 || s.result || r.skip)
+    return null
+  const i = s.lesson,
+    hero = s.units[0],
+    id = s.ids[hero.slot]
+  const win = next.result === 'Victoire'
+  const done =
+    win &&
+    [
+      id === 3 && hero.slot === 4,
+      id === 3 && hero.slot === 3,
+      id === 1,
+      s.spell === 0 && id === 3,
+    ][i]
+  if (done)
+    return {
+      ok: true,
+      focus: '#go',
+      lines: [
+        [
+          'Votre lame remplace votre bouclier.',
+          '8 dégâts pour ses 8 PV. Frappez en premier !',
+        ],
+        [
+          'Vous avez changé de carte, lui garde la sienne.',
+          'Votre lame lui enlève ses 8 PV avant son attaque.',
+        ],
+        [
+          'Marteau 7 + faiblesse 3 = 10 dégâts',
+          'Bravo ! Le Squelette perd ses 10 PV avant de jouer.',
+        ],
+        [
+          'Épée 8 + Braise 2 + faiblesse au feu 3 = 13',
+          'Bravo ! Votre épée enflammée tue le Vampire avant sa riposte.',
+        ],
+      ][i],
+    }
+  if (r.history.length)
+    return {
+      focus: '#undo',
+      lines: [
+        win
+          ? 'Vous pouvez gagner autrement.'
+          : next.units[1].hp
+            ? 'Il lui restera ' + next.units[1].hp + ' PV.'
+            : 'Essayons le geste de la leçon.',
+        'Touchez Annuler pour reprendre l’exercice.',
+      ],
+    }
+  return {
+    focus: ['#right', '[data-seat="3"]', '#right', '[data-spell="0"]'][i],
+    lines: [
+      [
+        'Vous jouez tous les deux la carte devant vous.',
+        'Touchez ↻ à droite pour amener la lame devant votre chevalier.',
+      ],
+      [
+        'Vous pouvez aussi laisser la roue en place.',
+        'Touchez le + en bas à droite pour déplacer seulement votre chevalier.',
+      ],
+      [
+        'Arc 5 − résistance 3 = 2 dégâts',
+        'Le Squelette craint le marteau. Touchez ↻ à droite pour essayer cette arme.',
+      ],
+      [
+        'Votre épée retire 8 PV sur 13. Il en reste 5.',
+        'Glissez Braise sur la roue. Le feu ajoute 2 dégâts et le Vampire en subit 3 de plus.',
+      ],
+    ][i],
+  }
+}
+
+export function calculation(s, event) {
+  if (event?.power == null) return ''
+  const id = event.card,
+    base = effective(s, id).value
+  const delta = affinityBonus(s, event.target)
+  const extra = event.power - base - delta
+  const target = s.units[event.target]
+  const line = (name, value) =>
+    '<div><span>' + name + '</span><b>' + value + '</b></div>'
+  const change = (n) => (n > 0 ? '+' + n : '−' + Math.abs(n))
+  const label = s.spell == null ? 'Autres effets' : spells[s.spell].name
+  const fire = s.spell === 0 && s.heroClass === 0
+  return (
+    '<section class="arithmetic"><h3>Votre attaque</h3>' +
+    line(cards[id].name, base) +
+    (extra
+      ? line(
+          label + (fire ? ' (3 − 1 du Chevalier)' : ' et modificateurs'),
+          change(extra),
+        )
+      : '') +
+    (delta
+      ? line(
+          delta > 0
+            ? 'Faiblesse · ' + affinity(target).weak
+            : 'Résistance · ' + affinity(target).strong,
+          change(delta),
+        )
+      : '') +
+    line('Puissance avant protection', event.power) +
+    line(
+      target.name + ' après votre action',
+      target.hp + ' → ' + event.units[event.target].hp + ' PV',
+    ) +
+    '</section>'
+  )
+}
+
+export function codex(back) {
+  const d = modal(
+    'Codex',
+    `<button id="guideReturn">‹ Retour au guide</button>
+ <p>◆ désigne votre cible. Le losange bleu indique votre siège. Touchez + pour marcher ou ↻ pour tourner la roue. Chaque geste coûte un point de manœuvre.</p>
+ <div class="fieldbook">${[
+   [3, 'Attaque', 'L’épée indique la puissance de la dalle.'],
+   [
+     4,
+     'Garde',
+     'Le bouclier absorbe des dégâts jusqu’à votre prochaine action.',
+   ],
+   [7, 'Soin', 'La croix rend des PV sans dépasser le maximum.'],
+   [
+     2,
+     'Éclipse',
+     'Le symbole barré indique une carte sans action. Le sablier, lui, indique une carte en recharge.',
+   ],
+ ]
+   .map(
+     ([i, title, msg]) => art(i) + '<p><b>' + title + '</b><br>' + msg + '</p>',
+   )
+   .join('')}
+ ${atlasArt(spells[0].art)}<p><b>Sort</b><br>Un par tour, gratuit. Glissez-le sur la roue. Vous pouvez aussi toucher sa carte puis Préparer.</p></div>
+ <p>Une faiblesse ajoute 3 dégâts. Une résistance en retire 3. Seule la cible principale reçoit ce bonus ou cette réduction.</p>
+ <h3>Bestiaire</h3>${Object.entries(bestiary)
+   .map(
+     ([name, v]) =>
+       '<div class="folio"><b>' +
+       name +
+       '</b><span>+3 ' +
+       v.weak +
+       '</span><small>−3 ' +
+       v.strong +
+       '</small></div>',
+   )
+   .join('')}
+ <details><summary>Familles des 60 dalles</summary>${cards.map((c) => '<p>' + c.name + ' · ' + familyOf(c) + '</p>').join('')}</details>`,
+  )
+  d.querySelector('#guideReturn').onclick = back
+}
+
+export function introduction(i) {
+  const steps = [
+    [
+      'La roue est partagée',
+      'Votre chevalier est en bas. Le Squelette est en haut. Chacun joue la carte devant lui.',
+      'Tourner la roue change les deux actions. Vous pourrez annuler avant de confirmer.',
+    ],
+    [
+      'Un pas ou un cran ?',
+      'Déplacez votre chevalier vers un siège libre pour changer de carte sans aider votre ennemi.',
+      'Un pas coûte un point de manœuvre, comme une rotation. Vous en avez deux par tour.',
+    ],
+    [
+      'Pourquoi seulement 2 dégâts ?',
+      'Votre Salve tire des flèches. Le Squelette résiste aux arcs et retire 3 dégâts sur les 5 prévus.',
+      'Le Squelette est faible face au marteau. Ajoutez 3 dégâts aux 7 de cette arme. Tournez la roue pour comparer.',
+    ],
+    [
+      'Trois sorts, un seul choix',
+      'Les trois cartes du bas sont vos sorts. Vous pouvez en ajouter un à votre action sans dépenser de point de manœuvre.',
+      'Braise transforme la lame en arme de feu. Son bonus de 3 passe à 2 avec le Chevalier.',
+      'Le Vampire est faible au feu. Il subit encore 3 dégâts. Votre épée peut donc lui retirer ses 13 PV.',
+    ],
+    [
+      'Deux visages, une vie',
+      'Janus joue les deux cartes devant lui. Frapper un visage réduit les points de vie des deux. Visez celui qui a le moins de protection.',
+    ],
+    [
+      'Choisir sa cible',
+      'Touchez le nom d’un ennemi pour le viser. Le losange marque votre cible. Si vous la tuez, elle ne peut plus attaquer.',
+    ],
+    [
+      'Mouillez puis électrisez',
+      'Ajoutez Marée à une attaque pour mouiller l’Automate. Au tour suivant, trouvez une autre attaque et ajoutez Foudre.',
+      'La décharge ajoute 3 dégâts et sèche la cible. La faiblesse de l’Automate à la foudre en ajoute encore 3.',
+    ],
+    [
+      'Préparez une riposte',
+      'Votre talisman Contretemps agit tout seul. Jouez un bouclier pour absorber des dégâts. Au tour suivant, attaquez pour gagner 3 dégâts.',
+      'Vos deux autres reliques se trouvent près de vos PV. Touchez-en une puis sa cible. Elles sont gratuites, chacune une fois par combat.',
+    ],
+    [
+      'Rallumez une dalle',
+      'Le sablier indique une dalle éteinte. Laissez-la sur un siège vide pendant un tour ou jouez Remontoir pour l’utiliser immédiatement.',
+    ],
+    [
+      'Une arme à double tranchant',
+      'Une gravure renforce une carte pour tout le monde. Avant de tourner, vérifiez quelle carte recevra chacun des deux visages de Janus.',
+    ],
+  ][i]
+  let n = 1
+  const d = modal(steps[0], '', 'storyGuide')
+  function page() {
+    d.innerHTML =
+      '<small>Le guide · ' +
+      n +
+      ' / ' +
+      (steps.length - 1) +
+      '</small><h2>' +
+      steps[0] +
+      '</h2><div class="fieldbook">' +
+      ([3, 6, 8].includes(i)
+        ? atlasArt(spells[i === 3 ? 0 : i === 6 ? 5 + n : 8].art)
+        : art(i === 2 ? (n === 1 ? 11 : 1) : i === 7 ? 4 : 3)) +
+      '<p>' +
+      steps[n] +
+      '</p></div><button class="primary" id="readNext">' +
+      (n === steps.length - 1 ? 'À moi de jouer' : 'Suite ›') +
+      '</button><button id="skipIntro">Passer l’explication</button>'
+    d.querySelector('#readNext').onclick = () =>
+      ++n === steps.length ? d.close() : page()
+    d.querySelector('#skipIntro').onclick = () => d.close()
+  }
+  page()
+}

@@ -1,8 +1,9 @@
 import { archive, paintHand } from './grimoire.js'
 import { enchant, manage } from './hand.js'
 import { heroes, spells, affinity, affinityBonus, usable } from './magic.js'
-import { academy, school, lessons, prompt } from './academy.js'
+import { academy, school, lessons } from './academy.js'
 import { ascentRules } from './ascend.js'
+import { introduction, lessonHint, calculation, codex } from './mentor.js'
 let teaching = false
 import { profile, award, collection, earn } from './profile.js'
 import { relics } from './cartography.js'
@@ -77,6 +78,9 @@ function currentRun() {
         ? data.challenge
         : data.run
 }
+window.addEventListener('storage', (e) => {
+  if (e.key === key && e.newValue === null) location.reload()
+})
 const data = load(),
   opts = data.opts,
   sound = audio(opts)
@@ -230,6 +234,13 @@ function lessonStart(i, restart = false) {
     data.lesson = school(i, data)
   save()
   enter()
+  if (
+    i < 10 &&
+    !data.lesson.skip &&
+    !data.lesson.history.length &&
+    data.lesson.base.turn === 1
+  )
+    introduction(i)
 }
 function learn() {
   teaching = false
@@ -326,7 +337,7 @@ function prefs() {
           `<label>${label}<input data-pref="${k}" ${k in sliders ? 'type="range" min="0" max="100" value="' + opts[k] + '"' : 'type="checkbox" ' + (opts[k] ? 'checked' : '')}></label>`,
       )
       .join('') +
-      '<button id="analysis">Statistiques des tours</button><button id="teach">Réactiver le tutoriel du duel</button><div id="appOptions"></div>',
+      '<button id="analysis">Statistiques des tours</button><button id="teach">Réactiver le tutoriel du duel</button><div id="appOptions"></div><button id="wipe">Réinitialiser le jeu</button>',
   )
   d.querySelectorAll('input').forEach(
     (input) =>
@@ -362,6 +373,23 @@ function prefs() {
     btn('#clearStats', () => {
       clearRecords()
       d.close()
+    })
+  })
+  btn('#wipe', () => {
+    modal(
+      'Tout effacer ?',
+      `<p>Sur ce navigateur, vous perdrez vos combats, votre campagne, vos roues, votre grimoire, vos cartes, vos coffres, votre ambre, vos tenues, vos statistiques et vos réglages. Le jeu restera installé.</p><p>Cette suppression est définitive.</p><button class="primary" id="keep">Annuler et tout garder</button><button id="erase">Effacer ma progression</button>`,
+    )
+    btn('#keep', prefs)
+    btn('#erase', () => {
+      try {
+        localStorage.removeItem('ringfall4.prototype.1')
+        clearRecords()
+        localStorage.removeItem(key)
+        location.reload()
+      } catch {
+        notice('Effacement impossible sur ce navigateur')
+      }
     })
   })
   btn('#teach', () => {
@@ -432,6 +460,7 @@ function enter() {
   const s = currentRun().base
   $('#fight').classList.toggle('voyage', travelling || teaching)
   $('#fight').classList.toggle('studying', teaching)
+  $('#fight').classList.toggle('lowMotion', opts.reduced)
   $('#fight').classList.toggle('ritual', !!s.book)
   $('#fight').classList.toggle('crowd', s.units.length > 3)
   $('#fight').classList.toggle('noGear', !currentRun().gear.length)
@@ -489,7 +518,7 @@ function guide() {
       : travelling
         ? sites[base.trip].name
         : 'La Crypte',
-    `<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Après une action non offensive, les ennemis cherchent une attaque voisine.' : encounters[base.encounter].desc}</p>
+    `<button id="codex">Codex illustré</button>${teaching && base.lesson < 10 ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Après une action non offensive, les ennemis cherchent une attaque voisine.' : encounters[base.encounter].desc}</p>
     ${base.magic ? '<p>' + heroes[base.heroClass].name + ' · ' + heroes[base.heroClass].desc + '</p><p>+3 faiblesse · −3 résistance. Contact à un siège, distance à partir de trois. Un sort et une défausse par tour.</p>' : ''}
     ${
       base.ascent
@@ -511,6 +540,16 @@ function guide() {
  <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p><button id="report">Détail du tour</button><button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><button id="settings">Réglages</button>`,
   )
+  btn('#codex', () => codex(guide))
+  if (teaching && base.lesson < 10) {
+    btn('#explain', () => introduction(base.lesson))
+    btn('#bypass', () => {
+      currentRun().skip = !currentRun().skip
+      save()
+      $('#overlay').close()
+      paint()
+    })
+  }
   btn('#settings', prefs)
   btn('#tryAgain', reset)
   btn('#report', report)
@@ -534,12 +573,13 @@ function report() {
   const { s, next, events, notes } = plan()
   modal(
     'Tour ' + s.turn,
-    events
-      .map(
-        (e) =>
-          `<p><b>${s.units[e.actor].name} · ${cards[e.card].name}</b><br>${s.units[e.target].name} · ${e.label}</p>`,
-      )
-      .join('') +
+    calculation(s, events[0]) +
+      events
+        .map(
+          (e) =>
+            `<p><b>${s.units[e.actor].name} · ${cards[e.card].name}</b><br>${s.units[e.target].name} · ${e.label}</p>`,
+        )
+        .join('') +
       `<p>${next.result || notes.join(' · ') || 'Les cartes restent en place.'}</p>` +
       (next.result
         ? ''
@@ -564,7 +604,9 @@ function report() {
     ),
   )
 }
-btn('#forecast', preview)
+btn('#forecast', () =>
+  $('#fight').classList.contains('guided') ? report() : preview(),
+)
 
 function info(s, next, i, current = null, acted = false) {
   const u = s.units[i],
@@ -575,19 +617,22 @@ function info(s, next, i, current = null, acted = false) {
   const factor = i && s.magic ? affinityBonus(s, i) : 0
   const f = affinity(u)
   const tip =
-    i && s.magic && f.weak
-      ? '<span class="weak">' +
-        (u.wet ? 'Mouillé · ' : '') +
-        '<span class="' +
-        (factor > 0 ? 'active' : '') +
-        '">+3 ' +
-        f.weak +
-        '</span> <span class="' +
-        (factor < 0 ? 'active' : '') +
-        '">−3 ' +
-        f.strong +
-        '</span></span>'
-      : ''
+    i && s.magic && f.weak && s.units.length === 2
+      ? `<span class="weak"><span class="${factor > 0 ? 'active' : ''}">Faiblesse · ${f.weak} +3</span> <span class="${factor < 0 ? 'active' : ''}">Résistance · ${f.strong} −3</span></span>` +
+        (u.wet ? 'Mouillé' : '')
+      : i && s.magic && f.weak
+        ? '<span class="weak">' +
+          (u.wet ? 'Mouillé · ' : '') +
+          '<span class="' +
+          (factor > 0 ? 'active' : '') +
+          '">+3 ' +
+          f.weak +
+          '</span> <span class="' +
+          (factor < 0 ? 'active' : '') +
+          '">−3 ' +
+          f.strong +
+          '</span></span>'
+        : ''
   const life = current || u
   const shield = life.shield
   const delta = v.hp - u.hp
@@ -725,7 +770,7 @@ function instructions(s, next, notes) {
       change(-loss) +
       ' PV'
   }
-  const hint = prompt(s, r)
+  const hint = lessonHint(s, r, next)?.lines[1]
   if (hint && !ghost) line = hint
   $('#forecast').textContent = '◉ ' + line
   $('#forecast').title = 'Voir le prochain tour'
@@ -736,7 +781,9 @@ function instructions(s, next, notes) {
 function paint(delta = 0) {
   const r = currentRun(),
     { s, next, notes, events } = plan()
-  view.show(s, delta)
+  const tip = lessonHint(s, r, next)
+  const power = events[0]?.power
+  view.show({ ...s, aim: r.target, power }, delta)
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
@@ -749,8 +796,7 @@ function paint(delta = 0) {
           : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
-    ' / ' +
-    s.limit +
+    (tip ? '' : ' / ' + s.limit) +
     '</span>'
   $('#objective').textContent = teaching
     ? s.lesson < 4
@@ -788,20 +834,74 @@ function paint(delta = 0) {
   position(s, next)
   equip(s)
   paintHand(s, r.target, apply, () => busy || gesture || future || !!s.result)
-  if (teaching && s.turn === 1 && s.lesson < 4 && !s.result) {
-    const select = r.history.length
-      ? next.result === 'Victoire'
-        ? '#go'
-        : '#undo'
-      : ['#right', '[data-seat="3"]', '#go', '[data-spell="0"]'][s.lesson]
-    $('#fight')
-      .querySelectorAll('.taught')
-      .forEach((el) => el.classList.remove('taught'))
-    $(select)?.classList.add('taught')
-  } else
-    $('#fight')
-      .querySelectorAll('.taught')
-      .forEach((el) => el.classList.remove('taught'))
+  const guided = tip && !ghost
+  const board = $('#fight')
+  board
+    .querySelectorAll('.taught')
+    .forEach((el) => el.classList.remove('taught'))
+  board.classList.toggle('guided', !!guided)
+  board.classList.toggle(
+    'showSwipe',
+    !!guided && tip.focus === '[data-spell="0"]' && !opts.reduced,
+  )
+  if (guided) {
+    $(tip.focus)?.classList.add('taught')
+    $('#objective').textContent = tip.lines[0]
+    $('#forecast').textContent = tip.lines[1]
+    $('#forecast').title = 'Comprendre le calcul'
+  }
+  if (teaching && !r.skip && s.lesson === 6 && s.book && !s.result) {
+    const wet = s.units[1].wet
+    const id = wet ? 7 : 6
+    const ready = usable(s, id, 1) && s.book.hand.includes(id)
+    $('#objective').textContent =
+      s.spell === 6
+        ? 'Marée mouille la cible pour le tour suivant'
+        : s.spell === 7 && wet
+          ? 'Décharge ! +3 sur la cible mouillée'
+          : ready
+            ? wet
+              ? 'Cible mouillée ! Jouez Foudre.'
+              : 'Jouez Marée pour mouiller l’Automate.'
+            : wet
+              ? 'Cherchez une attaque pour lancer Foudre'
+              : 'Marée puis Foudre sur la même cible'
+    if (ready && s.spell == null)
+      $('[data-spell="' + id + '"]')?.classList.add('taught')
+  }
+  if (teaching && !r.skip && s.lesson === 7)
+    $('#objective').textContent = s.counter
+      ? 'Riposte prête · votre attaque gagne 3 dégâts'
+      : next.counter
+        ? 'Garde ! +3 à votre attaque au prochain tour'
+        : 'Prenez un bouclier pour préparer une riposte'
+  if (
+    teaching &&
+    !r.skip &&
+    s.lesson === 8 &&
+    s.book?.hand.includes(8) &&
+    usable(s, 8, r.target)
+  ) {
+    $('#objective').textContent =
+      s.spell === 8
+        ? 'Cette dalle peut agir ce tour'
+        : 'Dalle éteinte ? Jouez Remontoir.'
+    if (s.spell == null) $('[data-spell="8"]')?.classList.add('taught')
+  }
+  if (power != null && s.magic) {
+    const action = $('#player .what')
+    const shield = action.querySelector('small')?.outerHTML || ''
+    const net =
+      s.units[events[0].target].hp - events[0].units[events[0].target].hp
+    action.innerHTML =
+      (shield || s.units.length > 3 ? '' : cards[events[0].card].name + ' · ') +
+      '<b>' +
+      net +
+      ' dégâts</b>' +
+      shield
+    action.closest('button').title = 'Voir le calcul des dégâts'
+    action.closest('button').onclick = report
+  }
   if (!s.result)
     metrics.observe(
       s.ids.join(',') +
@@ -1073,6 +1173,7 @@ async function play() {
   const r = currentRun()
   if (r.base.result) return result()
   const { s, next, events, steps, notes } = plan()
+  $('#fight').classList.remove('showSwipe')
   metrics.finish()
   busy = true
   $('#seats').replaceChildren()

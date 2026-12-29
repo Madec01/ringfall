@@ -135,13 +135,26 @@ export function paintHand(s, target, apply, blocked) {
     if (!usable(s, id, target)) return 'Incompatible'
     const after = resolve({ ...s, spell: id }, target).next.units
     const delta = after.map((u, i) => u.hp - outcomes[i].hp)
+    if (
+      s.lesson === 3 &&
+      s.turn === 1 &&
+      id === 0 &&
+      s.ids[s.units[0].slot] === 3
+    )
+      return 'Feu +2 · faiblesse +3'
+    const saved =
+      delta[0] > 0 && after[0].hp <= s.units[0].hp && [4, 5].includes(id)
     const g = after[0].shield - outcomes[0].shield
     return (
       [
         delta[target]
           ? 'Cible ' + (delta[target] > 0 ? '+' : '') + delta[target] + ' PV'
           : '',
-        delta[0] ? 'Vous ' + (delta[0] > 0 ? '+' : '') + delta[0] + ' PV' : '',
+        saved
+          ? delta[0] + ' dégâts évités'
+          : delta[0]
+            ? 'Vous ' + (delta[0] > 0 ? '+' : '') + delta[0] + ' PV'
+            : '',
         g ? 'Garde ' + (g > 0 ? '+' : '') + g : '',
       ]
         .filter(Boolean)

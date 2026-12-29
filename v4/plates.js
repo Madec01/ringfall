@@ -1,3 +1,4 @@
+import { affinityBonus } from './magic.js'
 import { orrery } from './orrery.js'
 import { windowAtlas } from './cards.js'
 import * as T from 'three'
@@ -153,7 +154,20 @@ function badges(ids, spent, rune, s) {
       ])
       if (asleep) c.strokeStyle = '#877f9e'
       if (engraved) c.strokeStyle = '#ffde57'
-      c.lineWidth = engraved ? 8 : 5
+      const active = id === s.ids[s.units[0].slot]
+      const bonus =
+        s.magic && s.aim && !asleep
+          ? affinityBonus(
+              {
+                ...s,
+                ids: s.ids.map((v, k) => (k === s.units[0].slot ? id : v)),
+              },
+              s.aim,
+              active ? s.spell : null,
+            )
+          : 0
+      if (bonus) c.strokeStyle = bonus > 0 ? '#64ffe3' : '#ff846f'
+      c.lineWidth = bonus ? 10 : engraved ? 8 : 5
       c.stroke()
       c.save()
       if (asleep) {
@@ -181,11 +195,15 @@ function badges(ids, spent, rune, s) {
         c.stroke(new Path2D(cut))
       }
       c.restore()
-      c.fillStyle = '#fffbec'
+      c.fillStyle = bonus > 0 ? '#92fff0' : bonus < 0 ? '#ffa28f' : '#fffbec'
       c.font = 'bold 96px sans-serif'
       c.textAlign = 'center'
       c.fillText(
-        engraved ? card.value : card.value || Math.abs(card.steps || 0) || '–',
+        active && s.magic && s.power != null
+          ? s.power
+          : engraved
+            ? card.value
+            : card.value || Math.abs(card.steps || 0) || '–',
         39,
         31,
         104,
@@ -540,7 +558,23 @@ export function plates(invalidate) {
     }
     previous = s.spent || []
     const signature =
-      previous.join(',') + '/' + s.rune + '/' + s.trip + '/' + s.marks
+      previous.join(',') +
+      '/' +
+      s.rune +
+      '/' +
+      s.trip +
+      '/' +
+      s.marks +
+      '/' +
+      [
+        s.aim,
+        s.power,
+        s.spell,
+        s.units[0].slot,
+        s.ids[s.units[0].slot],
+        s.units[s.aim]?.name,
+        s.units[s.aim]?.slot,
+      ].join(':')
     if (signature !== inactive) {
       inactive = signature
       labels.material.map?.dispose()

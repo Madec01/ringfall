@@ -38,7 +38,20 @@ try {
   const read = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   for (let i = 0; i < 4; i++) {
+    if (i === 2) await p.setViewportSize({ width: 320, height: 568 })
+    if (i >= 2) await snap('intro' + i)
+    if (i === 0) await tap('#skipIntro')
+    else for (let j = 0; j < (i === 3 ? 3 : 2); j++) await tap('#readNext')
     await snap('lesson' + i)
+    if (i === 2) {
+      assert.match(await p.innerText('#objective'), /2 dégâts/)
+      await tap('#right')
+      assert.match(await p.innerText('#objective'), /10 dégâts/)
+      await snap('hammer')
+      await tap('#undo')
+      await tap('#right')
+    }
+
     if (i === 0) await tap('#right')
     if (i === 1) await tap('[data-seat="3"]')
     if (i === 3) {
@@ -51,13 +64,22 @@ try {
       const box = await p.locator('[data-spell="0"]').boundingBox()
       await p.mouse.move(box.x + 22, box.y + 30)
       await p.mouse.down()
-      await p.mouse.move(170, 390, { steps: 5 })
+      await p.mouse.move(155, 252, { steps: 5 })
       await p.mouse.up()
       await snap('braise')
+      assert.match(await p.innerText('#objective'), /13/)
+      await tap('#forecast')
+      await snap('total')
+      await tap('#close')
+      await tap('#help')
+      await tap('#codex')
+      await snap('guide')
+      await tap('#close')
     }
     await tap('#go')
     await tap('#nextLesson')
   }
+  await tap('#readNext')
   for (const [width, height] of [
     [320, 568],
     [412, 915],

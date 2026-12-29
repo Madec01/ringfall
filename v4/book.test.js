@@ -64,3 +64,23 @@ test('Les quinze leçons sont gagnables avec le grimoire initial', () => {
     assert.equal(s.result, 'Victoire', lessons[i][0])
   }
 })
+test('La leçon montre une résistance avant de faire chercher la faiblesse', () => {
+  const r = school(2, data())
+  const first = resolve(r.base)
+  assert.equal(first.events[0].power, 2)
+  assert.equal(first.next.units[1].hp, 8)
+  r.history.push({ type: 'turn', n: 1 })
+  const hit = resolve(draft(r))
+  assert.equal(hit.events[0].power, 10)
+  assert.equal(hit.next.result, 'Victoire')
+  assert.equal(hit.events.length, 1)
+})
+test('Braise distingue la puissance de la dalle, le rôle et la faiblesse', () => {
+  const { base } = school(3, data())
+  const normal = resolve(base)
+  assert.equal(normal.events[0].power, 8)
+  const fire = resolve({ ...base, spell: 0 })
+  assert.equal(fire.events[0].power, 13)
+  assert.equal(fire.next.units[0].hp, base.units[0].hp)
+  assert.equal(fire.next.units[1].hp, 0)
+})

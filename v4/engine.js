@@ -1124,6 +1124,7 @@ export function resolve(s, targetIndex = 1) {
       actor,
       target,
       card,
+      ...(!actor && c.kind === 'attack' ? { power: c.value } : {}),
       label: parts.join(' · '),
       units: copy(units),
     })
