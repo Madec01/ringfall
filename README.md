@@ -1,14 +1,18 @@
-# RINGFALL IV · L’anneau partagé
+# RINGFALL V · L’anneau partagé
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 4.4.0 · Les cinq sceaux** — Choisissez « Partir en expédition ». Les cinq rencontres sont tirées parmi 17, avec deux embranchements et trois boss possibles. Après chaque étape, cumulez des reliques passives ou acceptez un marché mystérieux. Le serment des cendres limite votre départ à 20 PV et rapporte 20 ambres si vous gagnez.
+**Version 5.0.0 · Le grimoire**. Commencez par **Campagne · Apprendre à jouer**. Les quinze combats vont du premier cran de roue au duel contre Janus. En leçon 4, glissez Braise sur la roue et regardez la prévision du Vampire. En leçon 7, préparez Marée puis Foudre sur la même cible.
 
-<img src="screenshots/v44/map.png" width="216" alt="Carte du voyage"> <img src="screenshots/v44/nox412.png" width="216" alt="Nox"> <img src="screenshots/v44/loot.png" width="216" alt="Ringpack">
+<img src="screenshots/v5/braise.png" width="216" alt="Braise contre le Vampire"> <img src="screenshots/v5/library.png" width="216" alt="Grimoire"> <img src="screenshots/v5/nox412.png" width="216" alt="Nox">
 
-Dans **Collection**, ouvrez vos Ringpacks, fabriquez des cartes ou essayez les tenues en 3D. Chaque niveau rapporte un coffre. Les cartes des trois roues enregistrées et de la roue Équilibre sont acquises au premier lancement de cette version. En combat libre, vous pouvez toujours essayer les 60 cartes. La sauvegarde reste locale.
+Dans **Grimoire**, choisissez le héros et ses douze sorts. Consultez le bestiaire pour repérer les faiblesses et résistances. Dans **Atelier**, agencez huit dalles. Les deux camps utilisent vos dalles. Seul le héros utilise vos sorts.
+
+Dans **Collection**, ouvrez les Ringpacks, fabriquez des cartes parmi les 60 dalles et 60 sorts ou essayez les tenues en 3D. Chaque niveau rapporte un coffre. Les douze premiers sorts sont acquis. Votre collection et vos roues restent sur votre appareil.
+
+**Partir en expédition** propose cinq combats ou une traversée de dix combats avec deux boss différents dans les six royaumes. Une première victoire débloque la première des dix ascensions. Le serment des cendres reste facultatif.
 
 **Défi du jour** propose chaque jour à minuit UTC une roue imposée face à deux ennemis prêts à attaquer. Le moteur vérifie que le délai est réalisable sans relique. Le record local privilégie la victoire la plus rapide, puis les PV restants. Le combat libre conserve sa propre sauvegarde.
 

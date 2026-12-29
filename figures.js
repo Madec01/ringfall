@@ -28,19 +28,32 @@ const realms = [
   [0xf5bd5e, 0xbe8644, 0x553633, 0xffda65, 0xffda65],
 ]
 export function figure(i, look = {}, realm = 0, boss = false, role = '') {
+  const calling = i ? 0 : look?.heroClass || 0
+  const rogue = calling === 1,
+    alchemist = calling === 2,
+    engineer = calling === 3,
+    cursed = calling === 4
+  const ghost = role === 'Spectre',
+    construct = role === 'Automate',
+    golem = role === 'Golem',
+    vampire = role === 'Vampire',
+    mage = role === 'Mage'
+  const drowned = role.startsWith('Nérée'),
+    winter = role.startsWith('Ymir'),
+    reaper = role.startsWith('Morne')
   const nox = role.startsWith('Nox'),
     forge = role.startsWith('Vulcain'),
     janus = role.startsWith('Janus')
   const archer = role === 'Archer',
-    assassin = role === 'Assassin',
+    assassin = role === 'Assassin' || rogue,
     guard = role === 'Gardien'
   const second = role.endsWith('II')
   const knight = !i
-  const mantle = nox || assassin || archer
-  const furnace = forge || guard
+  const mantle = nox || assassin || archer || mage || ghost || reaper
+  const furnace = forge || guard || construct || golem
   boss = !!boss && i === 1
   look = i ? {} : look || {}
-  const dye = dyes[look.dye] || dyes[0]
+  const dye = dyes[look.dye] || dyes[[0, 4, 2, 5, 3][calling]] || dyes[0]
   const world = realms[realm] || realms[0]
   const plate = [
     [0x8397b3, 0xb3cad7],
@@ -49,6 +62,9 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     [0xe7b444, 0xffdf88],
   ][look.armor] || [0x8397b3, 0xb3cad7]
   const signs = [dye[2], world[3], world[4]]
+  if (calling) signs[0] = [0, 0x68ffcf, 0xabff43, 0xff8829, 0xec6fe6][calling]
+  if (vampire) signs[i] = 0xff1543
+  if (reaper) signs[i] = 0x72ffbc
   if (nox) signs[i] = second ? 0x9cebff : 0xf9a8ff
   if (forge) signs[i] = second ? 0xff691c : 0xffd23c
   const iron = 0x374458,
@@ -72,7 +88,13 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     skin = world[1],
     mint = realm && i ? world[1] : 0x919957,
     pine = 0x335025,
-    bone = world[0],
+    bone = construct
+      ? 0xad7852
+      : golem
+        ? 0x787585
+        : vampire
+          ? 0x9b869c
+          : world[0],
     tooth = 0xfff4da,
     ivory = 0xc6a67d
   const pieces = new T.Group()
@@ -238,19 +260,30 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     return put(n, g, [0, 0, 0], c)
   }
   const shade = i === 1 ? 0x382630 : i === 2 ? 0x3e322e : 0x1d273b
-  const patina = nox
-    ? 0x332454
-    : furnace
-      ? 0x4a3540
-      : janus
-        ? realm === 3
-          ? 0x628aba
-          : 0x936337
-        : i === 1
-          ? 0x81503c
-          : i === 2
-            ? 0x786054
-            : steel
+  const patina =
+    reaper || rogue
+      ? 0x262537
+      : winter
+        ? 0x4c8eb7
+        : drowned
+          ? 0x136b77
+          : construct || engineer
+            ? 0xb06831
+            : golem
+              ? 0x62575f
+              : nox
+                ? 0x332454
+                : furnace
+                  ? 0x4a3540
+                  : janus
+                    ? realm === 3
+                      ? 0x628aba
+                      : 0x936337
+                    : i === 1
+                      ? 0x81503c
+                      : i === 2
+                        ? 0x786054
+                        : steel
   const edge = i === 1 ? 0xd19968 : i === 2 ? 0xb78b4b : silver
   // Narrow gilded hour marks and matte paving on the coin.
   for (let k = 0; k < 24; k++) {
@@ -291,6 +324,8 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     [-0.49, i === 1 ? -0.22 : 0.1, i === 1 ? -0.19 : 0.02],
   )
   head.scale.set(i === 2 ? 0.595 : 0.47, i === 2 ? 0.645 : 0.53, 0.52)
+  if (golem || winter) body.scale.set(1.13, 0.96, 1.08)
+  if (rogue || vampire) body.rotation.z = 0.105
   if (archer) head.scale.multiplyScalar(0.9)
   head.joint = 2
   // Feet turned out with separate sabatons, ankle wraps, knee plates and cuisses.
@@ -670,7 +705,7 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
       bar(arm, bone, [elbow[0] - 0.063, elbow[1], elbow[2]], hand, 0.027, 0.022)
       ell(arm, ivory, elbow, 0.067, 0.067, 0.06)
     }
-    if (i !== 1 || armed || boss) {
+    if (i !== 1 || armed || boss || golem || construct) {
       const lerp = (t) => V(elbow).lerp(V(hand), t).toArray()
       bar(arm, patina, lerp(0.13), lerp(0.86), 0.128, 0.089, 9)
       for (let k = 0; k < 3; k++)
@@ -708,8 +743,27 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
           10,
         )
       }
-      if (knight || boss) shoulder.scale.setScalar(furnace ? 1.46 : 1.26)
-      if (knight || janus) {
+      if (knight || boss || construct || golem)
+        shoulder.scale.setScalar(furnace ? 1.46 : 1.26)
+      if (winter || golem) {
+        for (let l = 0; l < 3; l++) {
+          const spike = node(
+            shoulder,
+            [s * (l - 0.8) * 0.119, 0.12, 0],
+            [0.1 * l, 0, s * (0.42 - l * 0.4)],
+          )
+          jewel(
+            spike,
+            winter ? 0x83dbff : 0x988590,
+            [0, 0.15, 0],
+            0.111,
+            0.34 - l * 0.061,
+            0.12,
+          )
+          jewel(spike, signs[i], [0, 0.145, 0.096], 0.026, 0.156, 0.016, 1)
+        }
+      }
+      if ((knight && !calling) || janus) {
         // Three overlapping, folded vanes pinned to each pauldron.
         for (let j = 0; j < 3; j++) {
           const root = [s * 0.04, 0.09 - j * 0.077, 0.162],
@@ -772,9 +826,42 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
           0.042,
         )
       const weapon =
-        look.weapon ||
-        (i && realm === 1 ? 1 : i && realm === 2 ? 2 : i && realm === 4 ? 3 : 0)
-      if (archer) {
+        alchemist || mage || ghost
+          ? 3
+          : engineer || winter || golem || construct
+            ? 1
+            : drowned
+              ? 2
+              : look.weapon ||
+                (i && realm === 1
+                  ? 1
+                  : i && realm === 2
+                    ? 2
+                    : i && realm === 4
+                      ? 3
+                      : 0)
+      if (reaper || cursed) {
+        bar(handle, ebony, [0, -0.52, 0], [0, 1.03, 0], 0.057)
+        for (let j = 0; j < 7; j++) {
+          const at = (k, dr) => [
+            0.31 - (0.99 + dr) * Math.sin(k * 0.237),
+            -0.016 + (0.99 + dr) * Math.cos(k * 0.237),
+            0,
+          ]
+          const narrow = (k) => 0.21 * (1 - k / 7)
+          const a = at(j, narrow(j)),
+            b = at(j + 1, narrow(j + 1))
+          facet(
+            handle,
+            j % 2 ? edge : steel,
+            [a, b, at(j + 1, 0), at(j, 0)],
+            [...at(j + 0.5, 0.06).slice(0, 2), 0.063],
+          )
+          bar(handle, signs[i], at(j, 0), at(j + 1, 0), 0.025, 0.016, 6, 1)
+        }
+        jewel(handle, gold, [0, 1, 0.075], 0.148, 0.22, 0.076)
+        jewel(handle, signs[i], [0, 1, 0.117], 0.072, 0.154, 0.069, 1)
+      } else if (archer) {
         // The entire recurve and string are bound to the weapon hand.
         const bow = node(handle, [0, 0, 0.032], [0.23, 0, -0.81])
         for (const d of sides) {
@@ -966,7 +1053,42 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         jewel(handle, gold, [0, 0.262, 0.074], 0.114, 0.136, 0.07)
         jewel(handle, signs[i], [0, 0.26, 0.139], 0.054, 0.085, 0.043, 1)
       }
-    } else if (!i && look.shield !== 1) {
+    } else if (alchemist) {
+      const flask = node(arm, hand, [-0.3, 0, -0.1])
+      ell(flask, 0x0b5b39, [0, -0.07, 0], 0.25, 0.25, 0.25)
+      ell(
+        flask,
+        signs[0],
+        [0, -0.11, 0.048],
+        0.229,
+        0.19,
+        0.228,
+        undefined,
+        12,
+        1,
+      )
+      cyl(flask, brass, [0, 0.143, 0], 0.126, 0.083, 0.194)
+      cyl(flask, light, [0, 0.179, 0], 0.129, 0.129, 0.072)
+      for (let j = 0; j < 4; j++)
+        jewel(
+          flask,
+          signs[0],
+          [0.04 * Math.sin(j), 0.25 + j * 0.135, 0.11],
+          0.042,
+          0.059,
+          0.042,
+          1,
+        )
+    } else if (engineer || construct) {
+      const cog = node(arm, hand, [-0.64, 0, 0])
+      put(cog, new T.TorusGeometry(0.36, 0.086, 6, 20), [0, 0, 0], brass)
+      for (let j = 0; j < 12; j++) {
+        const tooth = node(cog, [0, 0, 0], [0, 0, (j * Math.PI) / 6])
+        put(tooth, new T.BoxGeometry(0.115, 0.157, 0.157), [0, 0.43, 0], gold)
+        if (!(j % 2)) bar(tooth, iron, [0, 0.31, 0], [0, 0, 0.097], 0.057)
+      }
+      jewel(cog, signs[i], [0, 0, 0.117], 0.173, 0.187, 0.136, 1)
+    } else if (!i && !rogue && !cursed && look.shield !== 1) {
       const shield = node(arm, [0.58, 1.148, 0.558], [-0.6, 0.182, -0.159])
       const kite = [
         [0, 0.54, 0],
@@ -1069,7 +1191,19 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         }
       jewel(wall, light, [0, 0.02, 0.162], 0.103, 0.58, 0.066)
       jewel(wall, signs[i], [0, 0.045, 0.223], 0.057, 0.267, 0.036, 1)
-    } else if (archer || nox || forge || janus || assassin) {
+    } else if (
+      archer ||
+      nox ||
+      forge ||
+      janus ||
+      assassin ||
+      cursed ||
+      reaper ||
+      ghost ||
+      mage ||
+      drowned ||
+      winter
+    ) {
       const charm = node(arm, hand, [-0.58, 0, 0.11])
       if (archer || assassin) {
         bar(charm, hide, [0, -0.224, 0], [0, 0.482, 0], 0.031)
@@ -1150,7 +1284,10 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
         )
     }
   }
-  if (!i && (look.helm === 1 || look.helm === 3)) {
+  if (rogue) {
+    // The mask sits inside the folded cowl below.
+    ell(head, ebony, [0, 0, 0], 0.427, 0.492, 0.427)
+  } else if (!i && (look.helm === 1 || look.helm === 3)) {
     const h = locks[look.hairColor] || locks[0],
       f = faces[look.skin] || faces[0]
     ell(head, f, [0, 0.091, 0], 0.462, 0.494, 0.429, undefined, 18)
@@ -1371,7 +1508,32 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     )
     jewel(head, gold, [0, 0.318, 0.491], 0.082, 0.139, 0.089)
     jewel(head, signs[i], [0, 0.318, 0.564], 0.036, 0.084, 0.027, 1)
-    if (look.helm === 2) {
+    if (engineer || alchemist) {
+      for (const d of sides) {
+        put(
+          head,
+          new T.TorusGeometry(0.173, 0.061, 6, 14),
+          [d * 0.218, 0.142, 0.53],
+          gold,
+        )
+        ell(
+          head,
+          signs[i],
+          [d * 0.218, 0.142, 0.505],
+          0.145,
+          0.145,
+          0.1,
+          undefined,
+          9,
+          1,
+        )
+      }
+      if (engineer)
+        for (let k = -1; k <= 1; k++) {
+          cyl(head, brass, [k * 0.221, 0.66, -0.139], 0.1, 0.139, 0.41)
+          cyl(head, ebony, [k * 0.221, 0.875, -0.139], 0.13, 0.089, 0.045)
+        }
+    } else if (look.helm === 2 || cursed) {
       for (const d of sides) {
         const a = [d * 0.441, 0.271, 0],
           b = [d * 0.759, 0.409, -0.164],
@@ -1687,10 +1849,20 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
       0.038,
     )
   }
-  if (i) {
+  if (i || rogue) {
     if (mantle) {
       // A folded pointed cowl with a deep recess and a luminous eye slit.
-      const cloth = nox ? 0x351354 : assassin ? 0x123443 : 0x50244e
+      const cloth = reaper
+        ? 0x151f26
+        : ghost
+          ? 0x277274
+          : rogue
+            ? navy
+            : nox
+              ? 0x351354
+              : assassin
+                ? 0x123443
+                : 0x50244e
       const piping = nox ? 0xb992ef : assassin ? 0x52d4c3 : 0xffbf73
       loft(
         head,
@@ -1806,7 +1978,101 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
       }
     }
   }
-  if ((i && boss && !forge && !nox && !guard) || (!i && look.helm === 3)) {
+  if (construct || golem) {
+    loft(
+      chest,
+      patina,
+      [
+        [0.943, 0.337, 0.278],
+        [1.468, 0.483, 0.405],
+        [1.619, 0.317, 0.32],
+      ],
+      8,
+      0.044,
+    )
+    jewel(chest, signs[i], [0, 1.336, 0.394], 0.118, 0.191, 0.076, 1)
+    loft(
+      head,
+      patina,
+      [
+        [-0.38, 0.349, 0.474],
+        [0.216, 0.535, 0.536],
+        [0.533, 0.41, 0.42],
+        [0.677, 0.147, 0.194],
+      ],
+      8,
+      0.062,
+    )
+    bar(head, ebony, [-0.363, 0.062, 0.5], [0.363, 0.062, 0.5], 0.097)
+    bar(
+      head,
+      signs[i],
+      [-0.263, 0.062, 0.591],
+      [0.263, 0.062, 0.591],
+      0.031,
+      0.031,
+      6,
+      1,
+    )
+  }
+  if (mage) {
+    cyl(head, wine, [0, 0.5, -0.05], 0.81, 0.754, 0.119)
+    cyl(head, 0x312341, [0, 0.923, -0.134], 0.527, 0.043, 1.023)
+    jewel(head, signs[i], [0, 0.68, 0.283], 0.094, 0.181, 0.076, 1)
+  }
+  if (winter || drowned) {
+    for (let d of sides) {
+      for (let k = 0; k < 4; k++) {
+        const q = node(
+          head,
+          [d * (0.134 + 0.139 * k), 0.25, -0.016],
+          [0, 0, -d * (0.02 + 0.32 * k)],
+        )
+        jewel(
+          q,
+          winter ? 0x91ccfe : gold,
+          [0, 0.244, 0],
+          0.158,
+          0.684 - 0.064 * k,
+          0.234,
+        )
+        jewel(q, signs[i], [0, 0.289, 0.188], 0.045, 0.313, 0.047, 1)
+      }
+    }
+  }
+  if (vampire || cursed || drowned) {
+    for (let d of sides) {
+      const pts = [
+        [d * 0.212, 1.25, -0.176],
+        [d * 0.909, 2.38, -0.382],
+        [d * 1.193, 1.356, -0.391],
+        [d * 0.86, 1.031, -0.367],
+        [d * 0.648, 0.653, -0.272],
+      ]
+      const membrane = drowned ? 0x188993 : vampire ? 0xa5123b : 0x55217c
+      facet(chest, membrane, pts, [d * 0.558, 1.533, -0.326])
+      for (let k = 1; k < 5; k++)
+        bar(
+          chest,
+          drowned ? brass : ebony,
+          [d * 0.909, 2.38, -0.382],
+          pts[k === 1 ? 0 : k],
+          0.042,
+          0.011,
+          5,
+        )
+      if (vampire)
+        bar(
+          head,
+          tooth,
+          [d * 0.174, -0.134, 0.424],
+          [d * 0.158, -0.392, 0.467],
+          0.053,
+          0,
+        )
+    }
+  }
+  if ((i && janus) || (!i && look.helm === 3 && !rogue)) {
     const crown = node(head, [0, 0.445, 0.006], [0.129, 0, 0])
     cyl(crown, brass, [0, 0, 0], 0.559, 0.59, 0.11, 12)
     cyl(crown, gold, [0, 0.024, 0], 0.602, 0.609, 0.065, 12)
@@ -1830,6 +2096,25 @@ export function figure(i, look = {}, realm = 0, boss = false, role = '') {
     }
   }
 
+  if (reaper) {
+    const relic = node(chest, [0, 1.872, -0.312], [-0.36, 0, 0])
+    for (const d of sides) {
+      line(
+        relic,
+        ivory,
+        [
+          [d * 0.283, 0.104, 0],
+          [d * 0.631, 0.374, 0],
+          [d * 0.786, 0.877, 0],
+        ],
+        0.064,
+      )
+      for (let k = 0; k < 3; k++) {
+        const n = [d * (0.549 + k * 0.07), 0.321 + k * 0.139, 0]
+        bar(relic, ivory, n, [n[0] + d * 0.253, n[1] + 0.183, 0], 0.056, 0.004)
+      }
+    }
+  }
   if (nox || janus) {
     const halo = node(chest, [0, 1.876, -0.335], [-0.42, 0, 0.1])
     if (janus) {
@@ -2073,6 +2358,7 @@ export function updateFigure(m, t, pose = {}) {
     arrival = 0,
     weapon = '',
     reduced = false,
+    cast = 0,
   } = pose
   const side = m.userData.side
   const [, chest, head, arm, shield, cape] = m.children[0].skeleton.bones
@@ -2086,7 +2372,8 @@ export function updateFigure(m, t, pose = {}) {
       0.24 * damage +
       0.66 * death +
       0.19 * arrival -
-      0.14 * heal,
+      0.14 * heal -
+      0.18 * cast,
     side *
       (0.052 * breath +
         0.4 * wind -
@@ -2106,17 +2393,18 @@ export function updateFigure(m, t, pose = {}) {
       (heavy ? 1.12 : 0.41) * strike +
       0.14 * damage -
       0.43 * heal +
-      0.34 * arrival,
+      0.34 * arrival -
+      0.72 * cast,
     side * (0.27 * wind - (bow ? 0.12 : 0.79) * strike - 0.28 * heal),
     side * (0.03 * breath + 0.65 * wind - 0.34 * strike + 0.18 * heal),
   )
   shield.rotation.set(
-    0.027 * breath - 0.42 * block - 0.1 * strike - 0.28 * heal,
+    0.027 * breath - 0.42 * block - 0.1 * strike - 0.28 * heal - 0.56 * cast,
     -side * (0.13 * wind + 0.31 * block),
     side * 0.16 * block,
   )
   cape.rotation.set(
-    0.043 * breath + 0.26 * strike + 0.29 * arrival,
+    0.043 * breath + 0.26 * strike + 0.29 * arrival + 0.31 * cast,
     0.15 * chest.rotation.y,
     -side * (0.051 * breath + 0.25 * wind),
   )

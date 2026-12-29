@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { wheels, resolve } from './engine.js'
-import { chart, loot, claim, nextSeed } from './roads.js'
+import { chart, loot, claim, nextSeed, depths } from './roads.js'
 import { sites, voyage, embark, conclude, service } from './expedition.js'
 import { pick, itinerary } from './trials.mjs'
 
@@ -22,7 +22,10 @@ test('Le parcours change de premier lieu, de troisième lieu et de boss après u
     )
     for (const key of map.flat()) seen.add(key)
   }
-  assert.deepEqual(seen, new Set(Object.keys(sites)))
+  assert.deepEqual(
+    seen,
+    new Set(Object.keys(sites).filter((k) => !(k in depths))),
+  )
 })
 test('Chaque don est unique, durable et impossible à obtenir deux fois', () => {
   const events = new Set()

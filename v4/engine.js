@@ -826,7 +826,7 @@ export function maneuver(s, op) {
 }
 const distance = (a, b) => Math.min((a - b) & 7, (b - a) & 7)
 function reposition(
-  { units, encounter, ids, spent, trip, title, enraged },
+  { units, encounter, ids, spent, trip, title, enraged, ascent },
   notes,
   events,
 ) {
@@ -859,7 +859,10 @@ function reposition(
     )
   function seek(i) {
     const u = units[i]
-    if (!u.hp || (!skipped(i) && trip !== 'blades' && trip !== 'kiln'))
+    if (
+      !u.hp ||
+      (!skipped(i) && !ascent && trip !== 'blades' && trip !== 'kiln')
+    )
       return false
     const step = [1, -1].find((d) => {
       const slot = (u.slot + d) & 7
@@ -867,6 +870,22 @@ function reposition(
     })
     move(u, step)
     return !!step
+  }
+  if (units[3]?.hp && !seek(3)) follow(units[3], hero)
+  if (trip === 'nereus' || trip === 'morne' || trip === 'ymir') {
+    if (trip === 'ymir' && !enraged) return
+    if (trip === 'morne') {
+      if (!seek(1)) follow(a, hero)
+      if (!seek(2)) follow(b, hero)
+      return
+    }
+    const direction = trip === 'nereus' && enraged ? -1 : 1
+    const d = [direction, -direction].find((step) =>
+      [a, b].every((u) => free(units, (u.slot + step) & 7)),
+    )
+    move(a, d)
+    move(b, d)
+    return
   }
   if (
     (trip === 'twins' || trip === 'hounds' || (trip === 'nox' && enraged)) &&
@@ -934,6 +953,9 @@ function reposition(
 }
 const sign = (steps) => (steps > 0 ? '↻ ' : '↺ ') + Math.abs(steps)
 import { triggers } from './passives.js'
+import { casting } from './magic.js'
+import { refill } from './hand.js'
+import { ascend } from './ascend.js'
 export function resolve(s, targetIndex = 1) {
   const events = [],
     notes = []
@@ -949,6 +971,15 @@ export function resolve(s, targetIndex = 1) {
     targetIndex > 0 && units[targetIndex]?.hp
       ? targetIndex
       : units.findIndex((u, i) => i && u.hp)
+  const spell = s.magic ? casting(s, next, selected) : null
+  function finish() {
+    if (spell) {
+      next.origin = hero.slot
+      refill(spell.id === s.spell ? s : { ...s, spell: null }, next)
+      next.spell = null
+    }
+    ascend(s, next, notes)
+  }
   for (const [actor, user] of units.entries()) {
     for (const u of units)
       if (u.owner === actor) {
@@ -959,8 +990,11 @@ export function resolve(s, targetIndex = 1) {
     if (!user.hp) continue
     const card = s.ids[user.slot],
       parts = []
-    if (spent(s, card)) {
-      parts.push('Dalle éteinte')
+    if (
+      actor === spell?.muted ||
+      (spent(s, card) && (actor !== 0 || !spell?.wake))
+    ) {
+      parts.push(actor === spell?.muted ? 'Silence' : 'Dalle éteinte')
       if (!actor) perks?.rest(parts)
       events.push({
         actor,
@@ -972,7 +1006,8 @@ export function resolve(s, targetIndex = 1) {
       })
       continue
     }
-    const original = effective(s, card)
+    const baseCard = effective(s, card)
+    const original = spell ? spell.modify(baseCard, actor, parts) : baseCard
     const c = perks
       ? perks.modify(original, actor, selected, card, parts)
       : original
@@ -1021,6 +1056,17 @@ export function resolve(s, targetIndex = 1) {
     }
     if (c.kind === 'attack') {
       const loss = damage(target, c.value)
+      if (c.burn && units[target].hp) {
+        const u = units[target]
+        const burn = Math.min(c.burn, u.hp)
+        u.hp -= burn
+        if (!u.hp) {
+          u.shield = 0
+          u.owner = null
+          delete u.thorns
+        }
+        parts.push('Brûlure −' + burn + ' PV')
+      }
       if (!actor) perks?.recover(target, loss, heal, parts)
       if (!actor && s.charm === 'fang' && loss && user.hp) heal(2)
       if (c.drain && user.hp) {
@@ -1122,7 +1168,10 @@ export function resolve(s, targetIndex = 1) {
         : s.trip
           ? 'Défaite'
           : 'Égalité'
-  if (next.result) return { next, events, steps: 0, notes }
+  if (next.result) {
+    finish()
+    return { next, events, steps: 0, notes }
+  }
   const phase =
     (s.boss || s.trip === 'janus') &&
     !s.enraged &&
@@ -1157,6 +1206,7 @@ export function resolve(s, targetIndex = 1) {
   // Une dalle est disponible dès qu’elle a passé une résolution sans occupant.
   next.spent = events.filter((e) => !e.blast).map((e) => e.card)
   perks?.recharge(upcoming, notes)
+  spell?.recharge()
   if (
     upcoming.turn === s.turn &&
     upcoming.ice != null &&
@@ -1176,15 +1226,50 @@ export function resolve(s, targetIndex = 1) {
   }
   reposition(next, notes, events)
   next.turn++
+  finish()
   return { next, events, steps, notes }
 }
 
 export function eventFor(s, turn) {
   const x = (s.seed ^ Math.imul(turn, 0x85ebca6b)) >>> 0
+  if (
+    turn === s.turn + 2 &&
+    ((s.ascent >= 3 && !s.boss) || (s.ascent >= 10 && s.trip === 'janus'))
+  )
+    turn--
   const e = { turn, steps: 0 }
   const attacks = s.ids.filter((id) => cards[id].kind === 'attack')
   const mark = attacks[x % attacks.length]
+  const seat = s.units[0].slot
+  if (s.lastStand)
+    return { ...e, blast: [(seat + 7) % 8, seat, (seat + 1) % 8] }
+  if (s.trip?.startsWith('abyss')) {
+    switch (s.realm) {
+      case 0:
+        return { ...e, blast: [seat, (seat + 2) % 8] }
+      case 1:
+        return { ...e, engrave: mark }
+      case 2:
+        return { ...e, pair: [s.ids[seat], s.ids[(seat + 4) % 8]] }
+      case 3:
+        return { ...e, ice: s.ids[seat] }
+      case 4:
+        return { ...e, pair: [s.ids[x % 8], s.ids[(x + 1) % 8]] }
+      case 5:
+        return { ...e, steps: x & 1 ? 3 : -3 }
+    }
+  }
   switch (s.trip) {
+    case 'morne':
+      return s.enraged
+        ? { ...e, blast: [seat, (seat + 4) % 8] }
+        : { ...e, ice: s.ids[seat] }
+    case 'nereus':
+      return s.enraged
+        ? { ...e, pair: [s.ids[seat], s.ids[(seat + 4) % 8]] }
+        : { ...e, steps: 2 }
+    case 'ymir':
+      return s.enraged ? { ...e, ice: mark } : { ...e, ice: s.ids[seat] }
     case 'bridge':
       return { ...e, steps: 2 }
     case 'moon':

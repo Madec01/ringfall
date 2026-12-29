@@ -1,9 +1,11 @@
-import { others, chart } from './roads.js'
+import { arm } from './ascend.js'
+import { others, chart, depths } from './roads.js'
 import { prepare } from './passives.js'
 import { cards, create, valid, eventFor } from './engine.js'
 
 export const sites = {
   ...others,
+  ...depths,
   gate: {
     name: 'La herse',
     zone: 0,
@@ -97,13 +99,21 @@ export function startTrip(ids, gear, seed) {
     fight: null,
   }
 }
-export function voyage(ids, gear, seed, oath = false) {
+export function voyage(
+  ids,
+  gear,
+  seed,
+  oath = false,
+  long = false,
+  ascent = 0,
+) {
   return {
     ...startTrip(ids, gear, seed),
     oath,
     hp: oath ? 20 : 30,
     max: oath ? 20 : 30,
-    map: chart(seed),
+    map: chart(seed, long, ascent),
+    ascent,
     passives: [],
   }
 }
@@ -127,6 +137,16 @@ export function offers(t) {
 }
 export function paths(t) {
   const n = t.trail.length
+  if (n >= 5)
+    return (
+      [
+        ['market', 'forge', 'rest'],
+        ['swap', 'spring', 'fang', 'rest'],
+        ['market', 'forge', 'rest'],
+        ['pact', 'swap', 'rest'],
+        ['forge', 'swap', 'rest', 'spring', 'fang'],
+      ][n - 5] || []
+    )
   return (
     [
       ['march'],
@@ -176,7 +196,7 @@ export function service(t, { kind, a, b }) {
     q.ids[a] = b
   }
   if (kind === 'rest') {
-    q.hp = Math.min(t.max, t.hp + 10)
+    q.hp = Math.min(t.max, t.hp + (t.ascent >= 4 ? 6 : 10))
     if (q.hp === t.hp) {
       q.max += 3
       q.hp += 3
@@ -192,13 +212,16 @@ export function service(t, { kind, a, b }) {
     if (t.charm === kind) return null
     q.charm = kind
   }
-  if (t.trail.length === 4) {
+  if (t.trail.length === (t.map?.length || 5) - 1) {
     const recovery = Math.min(q.max - q.hp, q.embers)
     q.hp += recovery
     q.embers -= recovery
   }
   return valid(q.ids) ? q : null
 }
+export const deadline = (site, rank) =>
+  site.limit -
+  (rank >= 2 && site.elite ? 3 : rank >= 5 && site.foes === 3 ? 2 : 0)
 export function embark(t, site, action) {
   const n = t.trail.length
   const q = service(t, action)
@@ -212,7 +235,7 @@ export function embark(t, site, action) {
   base.realm = d.zone
   base.marks = q.marks.slice()
   base.charm = q.charm
-  base.limit = d.limit
+  base.limit = deadline(d, q.ascent)
   base.hunt = d.hunt || 0
   base.hold = !!d.hold
   base.units[0].hp = q.hp
@@ -221,6 +244,7 @@ export function embark(t, site, action) {
   if (q.charm === 'spring') base.points = 3
   if (base.boss) {
     if (site === 'nox') base.units[2].slot = 3
+    if (site === 'ymir' || site === 'nereus') base.units[2].slot = 2
     if (t.map && site === 'janus')
       for (const u of base.units.slice(1)) u.hp = u.max = 58
     base.title = d.name
@@ -231,7 +255,33 @@ export function embark(t, site, action) {
     base.passives = q.passives.slice()
     prepare(base)
   }
-  base.upcoming = eventFor(base, 2)
+  if (q.ascent) base.ascent = q.ascent
+  if (q.ascent >= 5 && base.boss) arm(base, 1, [])
+  if (q.ascent >= 5 && d.elite) {
+    arm(base, 1, [])
+    arm(base, 2, [])
+  }
+  if (q.ascent >= 7) {
+    const strongest = base.ids
+      .filter((id) => cards[id].kind === 'attack')
+      .sort(
+        (a, b) =>
+          cards[b].value +
+          (q.marks.includes(b) ? 3 : 0) -
+          cards[a].value -
+          (q.marks.includes(a) ? 3 : 0),
+      )[0]
+    base.spent = [strongest]
+  }
+  if (q.ascent >= 8 && !base.boss)
+    base.units.push({
+      ...base.units[1],
+      name: 'Squelette',
+      slot: 5,
+      hp: 12,
+      max: 12,
+    })
+  base.upcoming = eventFor(base, q.ascent === 10 && site === 'janus' ? 1 : 2)
   const gear = q.blessed ? ['jump', 'swap', 'wake'] : q.gear.slice()
   const fight = {
     gear,
@@ -258,14 +308,15 @@ export function conclude(t) {
     won,
     action: t.action,
   }
-  const trail = [...t.trail, entry]
+  const trail = [...t.trail, entry],
+    total = t.map?.length || 5
   return {
     ...t,
-    prize: !!t.map && won && trail.length < 5,
+    prize: !!t.map && won && trail.length < total,
     hp: entry.hp,
     trail,
     embers: t.embers + gain,
-    phase: !won ? 'lost' : trail.length === 5 ? 'won' : 'camp',
+    phase: !won ? 'lost' : trail.length === total ? 'won' : 'camp',
     fight: null,
   }
 }

@@ -151,6 +151,25 @@ export function arena(world) {
     ]),
   )
   cast(world, relief(0.068, 0.55, 6, 0.097), trimPosts)
+  // Lantern cages around the four ritual fires.
+  const spires = posts.flatMap(([x, , z]) =>
+    Array.from({ length: 6 }, (_, j) => {
+      const a = (j * Math.PI) / 3
+      return [
+        x + 0.684 * Math.sin(a),
+        0.103,
+        z + 0.684 * Math.cos(a),
+        j % 2 ? bronze : gold,
+        j % 2 ? 0.66 : 1,
+      ]
+    }),
+  )
+  cast(world, relief(0.007, 0.675, 5, 0.077), spires)
+  cast(
+    world,
+    new T.TorusGeometry(0.704, 0.034, 6, 24).rotateX(Math.PI / 2),
+    posts.map(([x, , z]) => [x, 0.162, z, gold]),
+  )
   const glow = paint(96, 1, (c) =>
     disc(
       c,
@@ -196,6 +215,16 @@ export function arena(world) {
   }
   return {
     show(s) {
+      const hue = [0xffbd76, 0xff622b, 0x57ffda, 0xb6efff, 0xe29cff, 0xffbe55][
+        s.realm || 0
+      ]
+      dust.material.color.setHex(hue)
+      fire.material.color.setHex(hue)
+      heat.material.color.setHex(
+        [0xffffff, 0xffae6a, 0x71ffcb, 0x99dbff, 0xcc99ff, 0xffdf8f][
+          s.realm || 0
+        ],
+      )
       seats.forEach((_, i) => {
         const actor = s.units.findIndex((u) => u.hp && u.slot === i)
         rims.setColorAt(

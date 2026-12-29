@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { profile, earn, award, openPack, craft } from './profile.js'
+import {
+  inventoryCard,
+  profile,
+  earn,
+  award,
+  openPack,
+  craft,
+} from './profile.js'
 import { cards, wheels } from './engine.js'
 test('La collection reprend les roues déjà enregistrées sans les changer', () => {
   const data = { sets: [{ ids: wheels[8].slice() }], solar: true }
@@ -25,16 +32,20 @@ test('Trois cartes distinctes, rare garantie, doublons en ambre et légendaire a
   earn(p, 800)
   for (let i = 0; i < 8; i++) {
     const before = p.amber,
-      size = p.owned.length
+      size = p.owned.length + p.learned.length
     const loot = openPack(p, () => 0.99999)
     assert.equal(new Set(loot.map((d) => d.id)).size, 3)
-    assert.ok(loot.some((d) => cards[d.id].rarity >= 1))
+    assert.ok(loot.some((d) => d.id >= 60) && loot.some((d) => d.id < 60))
+    assert.ok(loot.some((d) => inventoryCard(d.id).rarity >= 1))
     assert.equal(
-      loot.some((d) => cards[d.id].rarity === 3),
+      loot.some((d) => inventoryCard(d.id).rarity === 3),
       i === 7,
     )
     assert.equal(p.amber, before + loot.reduce((n, d) => n + d.value, 0))
-    assert.equal(p.owned.length, size + loot.filter((d) => !d.value).length)
+    assert.equal(
+      p.owned.length + p.learned.length,
+      size + loot.filter((d) => !d.value).length,
+    )
   }
   assert.equal(p.skins.length, 3)
   assert.equal(p.pity, 0)

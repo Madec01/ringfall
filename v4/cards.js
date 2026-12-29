@@ -19,7 +19,9 @@ export function sign(id, s) {
   return `<span class="sign ${c.kind}" aria-label="${families[c.kind]} ${c.value}"><svg viewBox="0 0 24 24" fill="currentColor"><path ${c.kind === 'move' && c.steps < 0 ? 'transform="translate(24 0) scale(-1 1)"' : ''} fill-rule="evenodd" d="${paths[c.kind]}"/></svg>${c.value || ''}</span>`
 }
 export function art(id) {
-  let i = cards[id].art
+  return atlasArt(cards[id].art)
+}
+export function atlasArt(i) {
   if (i >= 60) i += 4
   const n = i % 16
   return `<span class="art" style="background-image:url(${windowAtlas(Math.floor(i / 16))});background-position:${((n % 4) * 115 + 7.5) / 3.6}% ${i < 16 ? [1.5, 31.9, 62.4, 95.6][Math.floor(n / 4)] : (Math.floor(n / 4) * 115 + 7.5) / 3.6}%"></span>`

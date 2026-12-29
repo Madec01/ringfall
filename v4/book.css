@@ -1,0 +1,389 @@
+#portal #learn {
+  background: linear-gradient(90deg, #181529ee, #29344b, #181529ee);
+  color: #ede2c9;
+  border-color: #967951;
+  min-height: 42px;
+}
+#portal #journey {
+  margin: 1dvh auto 1.5dvh !important;
+}
+#portal #vault {
+  flex: 1.55;
+}
+#portal #vault small {
+  display: block;
+  width: fit-content;
+  margin: 1px auto;
+}
+#portal .vaultNav {
+  gap: 5px;
+}
+#library,
+#school {
+  display: flex;
+  flex-direction: column;
+  max-width: 620px;
+  background: linear-gradient(#130e19e8, #170f1bfa);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  text-align: center;
+}
+:is(#library, #school) header {
+  display: grid;
+  grid-template-columns: 58px 1fr 58px;
+  align-items: center;
+  font: 21px cin;
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+}
+:is(#library, #school) header button {
+  height: 48px;
+  color: var(--gold);
+  font: 28px ale;
+}
+:is(#library, #school) header span {
+  font: 17px ale;
+}
+.libScroll {
+  overflow: auto;
+  flex: 1;
+  padding: 12px 4%;
+  font: 17px ale;
+}
+.libTabs {
+  display: flex;
+  padding: 5px 3%;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.libTabs button,
+.libScroll > button,
+.classList button {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  background: #241924;
+  color: #eedaca;
+  font: 600 clamp(15px, 4vw, 18px) ale;
+}
+.libTabs button[aria-pressed='true'],
+.classList button[aria-pressed='true'] {
+  border-color: #ffdc95;
+  color: #ffe4ae;
+  background: linear-gradient(#53312e, #30202a);
+}
+.libScroll > button {
+  padding: 10px;
+  width: 100%;
+  margin: 7px auto;
+  color: #ffdd91;
+}
+.libScroll h3 {
+  margin: 12px 0;
+  color: var(--gold);
+}
+.folio {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(14px, 4.2vw, 18px);
+}
+.folio span,
+.weak span:first-child {
+  color: #92eacf;
+}
+.folio small,
+.weak span:last-child {
+  font-size: inherit;
+  color: #ffbbab;
+}
+.glossary {
+  text-align: left;
+  line-height: 1.42;
+  background: #211823;
+  padding: 12px;
+  border-radius: 12px;
+}
+.glossary p {
+  margin-bottom: 10px;
+}
+.glossary b {
+  color: #fbd88c;
+}
+.pages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 6px;
+  margin: 12px 0;
+}
+.pages button {
+  background: linear-gradient(#362735, #15111a);
+  border: 1px solid var(--rim, #b78849);
+  padding: 3px;
+  border-radius: 7px;
+  box-shadow: 0 6px 12px #100814;
+}
+.pages .art {
+  height: auto;
+  aspect-ratio: 1.24;
+  border-radius: 4px;
+}
+.pages b {
+  font: 600 clamp(14px, 4vw, 18px) ale;
+  display: block;
+  padding: 4px 0;
+}
+#heroPreview {
+  height: clamp(190px, 33dvh, 350px);
+  position: relative;
+  background: radial-gradient(closest-side, #60445c99, transparent);
+}
+#heroPreview canvas {
+  position: static;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.classList button,
+.missions button {
+  display: block;
+  width: 100%;
+  margin: 9px auto;
+  padding: 10px 13px;
+  text-align: left;
+  font: 16px ale;
+}
+.classList b,
+.missions b {
+  display: block;
+  color: var(--gold);
+  margin-bottom: 4px;
+  font: 17px cin;
+}
+.missions button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid #825837;
+  min-height: 94px;
+  background: #1f1621;
+  padding-left: 23%;
+  text-shadow: 0 1px 5px #000;
+}
+.missions button:before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: url(assets/realms.webp) var(--x) var(--y) / 300% 200%;
+  mask-image: linear-gradient(90deg, black, transparent);
+  z-index: -1;
+}
+.missions small {
+  font: 16px/1.1 ale;
+}
+#fight.ritual {
+  --quest: 0px;
+  grid-template-rows: clamp(32px, 5dvh, 54px) var(--quest) clamp(
+      28px,
+      4dvh,
+      44px
+    ) auto minmax(0, 1fr) auto clamp(72px, 12dvh, 128px) clamp(
+      52px,
+      8dvh,
+      78px
+    );
+}
+#fight.ritual.voyage {
+  --quest: 21px;
+}
+#fight.ritual #objective {
+  display: block;
+}
+#fight.noGear #belt {
+  grid-template-columns: 1fr;
+}
+#fight.ritual #rivals,
+#fight.ritual #player {
+  min-height: 0;
+  padding: 4px 1%;
+}
+#fight.ritual #belt {
+  min-height: clamp(48px, 7.3dvh, 72px);
+}
+.weak {
+  display: block;
+  font: 600 clamp(12px, 3.55vw, 16px)/1.2 ale;
+  color: #94d4ff;
+  margin-top: 3px;
+}
+.weak span.active {
+  border-bottom: 2px solid currentColor;
+  font-weight: 700;
+}
+.weak span.active:before {
+  content: '◆ ';
+}
+#fight.crowd #rivals {
+  gap: 2px;
+  align-items: start;
+}
+#fight.crowd #rivals .unit {
+  width: 33%;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+#fight.crowd .weak span {
+  display: block;
+}
+#hand {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 11%;
+  padding: 5px 3%;
+  gap: 5px;
+  background: linear-gradient(transparent, #110c18d9);
+  position: relative;
+}
+#hand button {
+  min-width: 0;
+  color: #ffebc5;
+  touch-action: none;
+}
+#hand .rune {
+  position: relative;
+  isolation: isolate;
+  border-radius: 8px;
+  border: 1px solid var(--rim, #936742);
+  background: #201326;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-shadow: 0 3px 9px #0e0812;
+}
+.rune .art {
+  position: absolute;
+  inset: 2px;
+  width: auto;
+  height: auto;
+  z-index: -1;
+  mask-image: linear-gradient(#000 22%, #0004 69%, transparent);
+  border-radius: 6px;
+}
+.rune b,
+.rune small {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 6px #000;
+  font: 600 clamp(14px, 4vw, 18px)/1.04 ale;
+}
+.rune small,
+#pile small {
+  font: 600 clamp(12px, 3.45vw, 15px)/1.05 ale;
+  color: #f5dcba;
+  display: block;
+  padding: 2px 0 4px;
+}
+#hand .rune[aria-pressed='true'],
+#hand .held {
+  box-shadow:
+    0 0 0 1px #ffdb82,
+    0 0 14px #fbb96788;
+  transform: translateY(-5px);
+  border-color: #fff1b1;
+}
+#hand .held {
+  z-index: 6;
+  transform: scale(1.13);
+}
+#pile {
+  font: 26px ale;
+  background: #221a2b;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+#fight.busy #hand,
+#fight.future #hand {
+  opacity: 0.23;
+  pointer-events: none;
+}
+#fight.aimSpell canvas {
+  filter: drop-shadow(0 0 9px #81fff9);
+}
+#fight .taught {
+  box-shadow:
+    0 0 0 2px #84ffdb,
+    0 0 16px #84ffdb !important;
+}
+#strike:not(:empty) {
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+  max-width: 94%;
+  font-size: 17px;
+}
+.spellAct {
+  display: flex;
+  gap: 6px;
+  position: sticky;
+  bottom: 0;
+  background: #1c1219;
+  padding: 5px 0;
+}
+.spellAct button {
+  min-width: 0;
+  flex: 1;
+}
+@media (max-height: 700px) {
+  #portal #learn {
+    min-height: 38px;
+    margin-top: 4px;
+  }
+  #portal #story {
+    display: none;
+  }
+  #portal #journey {
+    margin: 5px auto !important;
+  }
+  #portal #resume {
+    min-height: 38px;
+  }
+  #portal h1 {
+    font-size: min(11vw, 6dvh);
+  }
+  #fight.ritual #forecast {
+    font-size: 14px;
+  }
+  #fight.ritual #turn {
+    font-size: 14px;
+  }
+  #fight.ritual #belt {
+    min-height: 41px;
+  }
+  #fight.ritual .charm svg {
+    width: 28px;
+  }
+  #fight.ritual .charm span {
+    font-size: 11px;
+  }
+  #fight.ritual .weak {
+    font-size: 12px;
+    margin: 1px auto 0;
+  }
+  #fight.ritual #player .unit {
+    font-size: 14px;
+  }
+  #hand {
+    padding: 3px 2%;
+    gap: 4px;
+  }
+  #hand .rune b {
+    font-size: 14px;
+  }
+}

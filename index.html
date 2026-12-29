@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#100e17" />
     <link rel="icon" href="assets/192.png" />
     <link rel="manifest" href="game.webmanifest" />
-    <title>Ringfall IV · L’anneau partagé</title>
+    <title>Ringfall V · L’anneau partagé</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="game.js"></script>
   </head>
@@ -21,9 +21,10 @@
         <button id="prefs" class="prefs" aria-label="Réglages"></button>
       </nav>
       <section id="portal">
-        <h1>Ringfall <span>IV</span></h1>
+        <h1>Ringfall <span>V</span></h1>
         <div class="subtitle">L’anneau partagé</div>
-        <button id="journey" class="primary">Partir en expédition</button>
+        <button id="learn">Campagne · Apprendre à jouer</button
+        ><button id="journey" class="primary">Partir en expédition</button>
         <button class="primary" id="resume" hidden>Reprendre</button>
         <div id="match">
           <button id="earlier" aria-label="Rencontre précédente">‹</button
@@ -33,12 +34,14 @@
         <p id="story"></p>
         <button class="primary" id="start">Entrer dans la Crypte</button>
         <div class="vaultNav">
-          <button id="edit">Atelier</button
+          <button id="edit">Atelier</button><button id="book">Grimoire</button
           ><button id="vault">Collection</button>
         </div>
         <button id="options"></button>
       </section>
     </main>
+    <main id="school" hidden></main>
+    <main id="library" hidden></main>
     <main id="collection" hidden></main>
     <main id="road" hidden></main>
     <section id="builder" hidden></section>
@@ -59,6 +62,7 @@
         <div id="strike" role="status"></div>
       </section>
       <div id="belt"><div id="player"></div></div>
+      <div id="hand" hidden></div>
       <footer>
         <button id="undo">Annuler</button>
         <div id="budget"></div>

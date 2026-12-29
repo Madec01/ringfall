@@ -1,3 +1,8 @@
+import { spells } from './magic.js'
+import { initBook } from './hand.js'
+import { inspect, spellArt } from './grimoire.js'
+export const inventoryCard = (id) => (id < 60 ? cards[id] : spells[id - 60])
+const pocket = (p, id) => (id < 60 ? p.owned : p.learned)
 import { cards, wheels } from './engine.js'
 import { ranks, art, sign, detail, modal } from './cards.js'
 import { portrait } from './profilePortrait.js'
@@ -126,7 +131,7 @@ export function profile(data) {
       last: [],
     }
   }
-  const p = data.profile
+  const p = initBook(data.profile)
   if (data.solar && !p.skins.includes(1)) p.skins.push(1)
   return p
 }
@@ -159,6 +164,7 @@ export function award(
     p.day = day
     p.paid = []
   }
+  const total = data.trip?.map?.length || 5
   const trip = mode === 'trip',
     daily = mode === 'daily'
   const ref = daily ? 'daily' : mode + ':' + site
@@ -171,10 +177,14 @@ export function award(
     p.wins++
     if (daily && fresh) p.daily++
     if (trip && elite) p.elites++
-    if (trip && step === 5) {
+    if (trip && step === total) {
       p.clears++
+      p.ascent = Math.max(
+        p.ascent || 0,
+        Math.min(10, (data.trip?.ascent || 0) + 1),
+      )
       const t = data.trip
-      if (t?.trail.length === 4) {
+      if (t?.trail.length === total - 1) {
         if (
           ![...t.trail.map((r) => r.action), t.action].some(
             (a) => a?.kind === 'rest',
@@ -182,7 +192,7 @@ export function award(
         )
           p.ascetic = 1
         if (t.ids.every((id) => cards[id].rarity === 0)) p.commons = 1
-        if (t.oath && t.trail.filter((r) => r.gain === 4).length === 2)
+        if (t.oath && t.trail.filter((r) => r.gain === 4).length >= 2)
           p.blaze = 1
       }
       if (turns <= 6) p.swift = 1
@@ -194,7 +204,11 @@ export function award(
     ? (step === 1 && !fresh
         ? 0
         : won
-          ? 26 + step * 6 + (elite ? 14 : 0) + (step === 5 ? 44 : 0)
+          ? 26 +
+            step * 6 +
+            (step > 1 ? 2 * (data.trip?.ascent || 0) : 0) +
+            (elite ? 14 : 0) +
+            (step === total ? 44 : 0)
           : 6 + step * 3) + (discovery ? 12 : 0)
     : fresh
       ? won
@@ -228,18 +242,21 @@ export function openPack(p, random = Math.random) {
           : i === 2 || r < 0.4
             ? 1
             : 0
-    const pool = cards.filter(
-      (c) => c.rarity === tier && !drawn.some((d) => d.id === c.id),
+    const isSpell = i === 1 || (i === 2 && p.opened % 2 === 1)
+    const pool = (isSpell ? spells : cards).filter(
+      (c) =>
+        c.rarity === tier &&
+        !drawn.some((d) => d.id === c.id + (isSpell ? 60 : 0)),
     )
-    const id = pool[Math.floor(random() * pool.length)].id
-    const value = p.owned.includes(id) ? dust[tier] : 0
+    const id = pool[Math.floor(random() * pool.length)].id + (isSpell ? 60 : 0)
+    const value = pocket(p, id).includes(id % 60) ? dust[tier] : 0
     if (value) p.amber += value
-    else p.owned.push(id)
+    else pocket(p, id).push(id % 60)
     drawn.push({ id, value })
   }
   p.packs--
   p.opened++
-  p.pity = drawn.some((d) => cards[d.id].rarity === 3) ? 0 : p.pity + 1
+  p.pity = drawn.some((d) => inventoryCard(d.id).rarity === 3) ? 0 : p.pity + 1
   const skin =
     p.opened % 3 === 0
       ? outfits.findIndex((o, i) => i > 1 && !p.skins.includes(i))
@@ -251,25 +268,25 @@ export function openPack(p, random = Math.random) {
   return drawn
 }
 export function craft(p, id) {
-  const c = cards[id]
+  const c = inventoryCard(id)
   if (
     !c ||
     !Number.isInteger(id) ||
-    p.owned.includes(id) ||
+    pocket(p, id).includes(id % 60) ||
     p.amber < prices[c.rarity]
   )
     return false
   p.amber -= prices[c.rarity]
-  p.owned.push(id)
+  pocket(p, id).push(id % 60)
   p.crafted++
   badges(p)
   return true
 }
 
-export function collection(data, save, sound, leave) {
+export function collection(data, save, sound, leave, category = 0) {
   const root = document.querySelector('#collection'),
     p = profile(data)
-  let tab = p.packs ? 'Coffres' : 'Cartes',
+  let tab = p.packs && !category ? 'Coffres' : 'Cartes',
     filter = 'all',
     rarity = '',
     reveal = false,
@@ -287,8 +304,8 @@ export function collection(data, save, sound, leave) {
       .querySelectorAll('[' + attr + ']')
       .forEach((el) => (el.onclick = () => fn(el.getAttribute(attr))))
   const mini = ({ id, value }, i) => {
-    const c = cards[id],
-      known = p.owned.includes(id)
+    const c = inventoryCard(id),
+      known = pocket(p, id).includes(id % 60)
     return (
       '<button class="pMini rank' +
       c.rarity +
@@ -298,8 +315,9 @@ export function collection(data, save, sound, leave) {
       '" style="--i:' +
       i +
       '">' +
-      art(id) +
-      sign(id) +
+      (id < 60
+        ? art(id) + sign(id)
+        : spellArt(id - 60) + '<small>Sort</small>') +
       '<b>' +
       c.name +
       '</b><small>' +
@@ -316,13 +334,24 @@ export function collection(data, save, sound, leave) {
     )
   }
   function catalog() {
-    const list = cards.filter(
+    const list = (
+      category ? spells.map((c) => ({ ...c, id: 60 + c.id })) : cards
+    ).filter(
       (c) =>
         (rarity === '' || c.rarity === +rarity) &&
-        (filter === 'all' || p.owned.includes(c.id) === (filter === 'owned')),
+        (filter === 'all' ||
+          pocket(p, c.id).includes(c.id % 60) === (filter === 'owned')),
     )
     return (
-      '<div class="pFilter"><select aria-label="Acquisition" id="pFilter">' +
+      '<div class="libTabs"><button data-side="0" aria-pressed="' +
+      !category +
+      '">Dalles · ' +
+      p.owned.length +
+      '/60</button><button data-side="1" aria-pressed="' +
+      !!category +
+      '">Sorts · ' +
+      p.learned.length +
+      '/60</button></div><div class="pFilter"><select aria-label="Acquisition" id="pFilter">' +
       [
         ['all', 'Toutes'],
         ['owned', 'Acquises'],
@@ -397,7 +426,7 @@ export function collection(data, save, sound, leave) {
       (!reveal && p.last.length
         ? '<button id="pLast">Revoir le dernier tirage</button>'
         : '') +
-      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Trois cartes distinctes dont une rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p></details>'
+      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Trois cartes distinctes dont au moins une dalle, un sort et une carte rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p></details>'
     )
   }
   function wardrobe() {
@@ -494,7 +523,7 @@ export function collection(data, save, sound, leave) {
             k +
             '<small>' +
             {
-              Cartes: p.owned.length + '/60',
+              Cartes: p.owned.length + p.learned.length + '/120',
               Coffres: p.packs,
               Tenues: p.skins.length + '/6',
               Succès: p.badges.length + '/' + feats.length,
@@ -526,10 +555,11 @@ export function collection(data, save, sound, leave) {
     })
     bind('data-pcard', (v) => {
       const id = +v
-      detail(id)
-      if (p.owned.includes(id)) return
+      if (id < 60) detail(id)
+      else inspect(id - 60)
+      if (pocket(p, id).includes(id % 60)) return
       const d = document.querySelector('#overlay'),
-        price = prices[cards[id].rarity]
+        price = prices[inventoryCard(id).rarity]
       const button = document.createElement('button')
       button.id = 'pCraft'
       button.className = 'primary'
@@ -548,6 +578,10 @@ export function collection(data, save, sound, leave) {
       d.append(button)
     })
     if (tab === 'Cartes') {
+      bind('data-side', (v) => {
+        category = +v
+        draw()
+      })
       $('#pFilter').onchange = (e) => {
         filter = e.target.value
         draw()
@@ -583,7 +617,10 @@ export function collection(data, save, sound, leave) {
         skin = +v
         draw(true)
       })
-      cleanup = portrait($('#pStand canvas'), outfits[skin][3])
+      cleanup = portrait($('#pStand canvas'), {
+        ...outfits[skin][3],
+        heroClass: p.hero,
+      })
       $('#pWear').onclick = () => {
         const [name, , cost, look] = outfits[skin]
         if (!p.skins.includes(skin)) {

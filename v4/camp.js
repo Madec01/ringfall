@@ -1,3 +1,8 @@
+import { heroes } from './magic.js'
+import { deadline } from './expedition.js'
+import { enchant, initBook } from './hand.js'
+import { ascentRules, availableRank } from './ascend.js'
+import { regions } from './roads.js'
 import { atlas, treasure, relics } from './cartography.js'
 import { claim, nextSeed } from './roads.js'
 import { cards, wheels, wheelNames } from './engine.js'
@@ -17,7 +22,7 @@ import {
 } from './expedition.js'
 const $ = (q) => document.querySelector(q)
 const list = (q, f) => document.querySelectorAll(q).forEach(f)
-const numerals = ['I', 'II', 'III', 'IV', 'V']
+const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 const labels = {
   forge: 'Forge',
   swap: 'Échange',
@@ -47,10 +52,11 @@ function strip(q) {
     )
     .join('')
 }
-function stamps(n) {
+function stamps(n, total = 5) {
   return (
     '<div class="stamps">' +
     numerals
+      .slice(0, total)
       .map(
         (v, i) =>
           `<span class="${i === n ? 'on' : i < n ? 'taken' : ''}">${i < n ? '✓' : v}</span>`,
@@ -75,25 +81,75 @@ export function camp(data, go, leave, save, sound) {
     ...wheels.map((ids, i) => ({ ids, name: wheelNames[i] })),
   ]
   const usable = (s) => s.ids.every((id) => data.profile.owned.includes(id))
-  let index = usable(sets[data.index]) ? data.index : 3
-  let t = data.trip || voyage(sets[index].ids, data.gear, seed)
+  const p = initBook(data.profile)
+  const unlocked = availableRank(p)
+  const prefs = data.journeyPrefs || {
+    index: data.index,
+    long: false,
+    ascent: 0,
+    oath: false,
+  }
+  prefs.ascent = Math.min(unlocked, prefs.ascent)
+  let index = sets[prefs.index] && usable(sets[prefs.index]) ? prefs.index : 3
+  function newGame() {
+    const t = voyage(
+      sets[index].ids,
+      data.gear,
+      seed,
+      prefs.oath,
+      prefs.long,
+      prefs.ascent,
+    )
+    t.build = { hero: p.hero, deck: p.deck.slice() }
+    if (p.hero === 1) {
+      t.hp -= 4
+      t.max -= 4
+    }
+    return t
+  }
+  let t = data.trip || newGame()
+  const total = () => t.map?.length || 5
+  const title = () => (total() === 10 ? 'La traversée' : 'Les cinq sceaux')
+  const ascInfo = () =>
+    modal(
+      'Ascension ' + (t.ascent || 0),
+      '<p>Chaque victoire au plus haut rang ouvert débloque la difficulté suivante. Les effets se cumulent. Chaque rang ajoute 2 XP par victoire à partir de la deuxième étape.</p>' +
+        ascentRules
+          .map(
+            (a, i) =>
+              '<p class="rankRule ' +
+              (i < t.ascent ? 'activeRule' : '') +
+              '">' +
+              (i + 1) +
+              ' · ' +
+              a +
+              '</p>',
+          )
+          .join(''),
+    )
+  function prepareMenu() {
+    return `<div class="expedModes"><label><input id="longVoyage" type="checkbox" ${prefs.long ? 'checked' : ''}><span>Traversée<small>10 combats · 2 boss</small></span></label>
+   <select aria-label="Difficulté" id="ascent">${Array.from({ length: unlocked + 1 }, (_, i) => '<option value="' + i + '" ' + (i === t.ascent ? 'selected' : '') + '>' + (i ? 'Ascension ' + i : 'Classique') + '</option>').join('')}</select>
+   <button id="ascInfo" aria-label="Règles des ascensions">?</button></div>
+   ${t.ascent ? '<p class="rankTip">' + ascentRules[t.ascent - 1] + '</p>' : ''}`
+  }
   let n = t.trail.length
   let site = (t.map || forks)[n]?.[0],
     act = { kind: n ? '' : 'march' }
   function header() {
-    return `<header><button id="leave" aria-label="Retour au menu">‹</button><b>Les cinq sceaux</b><button id="abandon">${data.trip ? 'Quitter' : 'Guide'}</button></header>`
+    return `<header><button id="leave" aria-label="Retour au menu">‹</button><b>${title()}</b><button id="abandon">${data.trip ? 'Quitter' : 'Guide'}</button></header>`
   }
   function headEvents() {
     $('#leave').onclick = leave
     $('#abandon').onclick = () => {
       if (!data.trip)
         return modal(
-          'Les cinq sceaux',
-          '<p>Vainquez cinq rencontres avec une réserve commune de vie. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
+          title(),
+          '<p>Partagez vos PV entre cinq combats ou partez pour la traversée des six royaumes. Les deux boss de cette traversée attendent aux étapes 5 et 10. Faites glisser la carte pour voir la suite. Chaque victoire rapporte deux braises, quatre pour une élite. Choisissez une halte entre les combats.</p><p>Vos deux reliques se rechargent à chaque rencontre. Les pouvoirs de forge suivent la carte, même sous un ennemi. Les dépenses et la roue de voyage disparaissent à la fin de la partie.</p><p>La progression se sauvegarde automatiquement. Revenez au menu pour faire une pause.</p>',
         )
       modal(
         'Abandonner le voyage ?',
-        '<p>Votre progression dans ces cinq combats sera perdue. Vos roues enregistrées resteront intactes.</p><button id="quitTrip">Abandonner</button>',
+        '<p>Votre progression dans ce voyage sera perdue. Vos roues enregistrées resteront intactes.</p><button id="quitTrip">Abandonner</button>',
       )
       $('#quitTrip').onclick = () => {
         data.trip = null
@@ -121,6 +177,7 @@ export function camp(data, go, leave, save, sound) {
       )
       return
     }
+    const scroll = $('#road .roadBody')?.scrollTop || 0
     const q = service(t, act)
     const block = sites[site]
     root.innerHTML =
@@ -128,22 +185,24 @@ export function camp(data, go, leave, save, sound) {
       (t.map ? atlas(t, site) : stamps(n)) +
       `
  <div class="roadBody">
+ ${!n ? prepareMenu() : t.ascent ? '<button id="ascInfo" class="rankInfo">Ascension ' + t.ascent + ' · Règles ›</button>' : ''}
  <div class="roadStats"><span>♥ ${(q || t).hp} / ${(q || t).max} PV</span><span>◆ ${(q || t).embers} braises</span>${t.trail.length ? `<small>+${t.trail.at(-1).gain} gagnées</small>` : ''}</div>
- <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? 'Boss final' : 'Combat ' + (n + 1) + ' / 5'}</small><b>${sites[k].name}</b></button>`).join('')}</div>
- <h3>${block.goal} · ${block.limit} tours</h3><p>${block.rule}</p>
+ <div class="routes">${(t.map || forks)[n].map((k) => `<button class="place" data-site="${k}" aria-pressed="${site === k}" style="${landscape(sites[k].zone)}"><small>${sites[k].elite ? 'Élite · 4 braises' : sites[k].foes === 3 ? (n === total() - 1 ? 'Boss final' : 'Boss du passage') : regions[sites[k].zone]}</small><b>${sites[k].name}</b></button>`).join('')}</div>
+ <h3>${block.goal} · ${deadline(block, t.ascent)} tours</h3><p>${block.rule}</p>
  ${
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>
  <div class="pack">${strip(t)}</div>
- <label class="oath"><input type="checkbox" id="oath" ${t.oath ? 'checked' : ''}><span>Serment des cendres<small>20 PV au départ · +20 ambre si vous battez le boss</small></span></label>
+ <button id="prepBook">${heroes[p.hero].name} · Grimoire ›</button>
+ <label class="oath"><input type="checkbox" id="oath" ${t.oath ? 'checked' : ''}><span>Serment des cendres<small>${p.hero === 1 ? 16 : 20} PV au départ · +20 ambre au boss final</small></span></label>
  <div class="travelGear">${t.gear.map((k) => '<div>' + jewel(k) + '</div>').join('')}</div>
  <p>Les cartes de votre collection sont disponibles en expédition. Touchez un lieu de la carte pour étudier le parcours.</p>`
      : `<h3>Choisissez une halte</h3>
- ${n === 4 ? '<p>Après cette halte, chaque braise restante soigne 1 PV avant le boss, dans la limite de vos PV max.</p>' : ''}
+ ${n === total() - 1 ? '<p>Après cette halte, chaque braise restante soigne 1 PV avant le boss, dans la limite de vos PV max.</p>' : ''}
  <div class="services">${paths(t)
    .map(
      (k) =>
-       `<button data-kind="${k}" aria-pressed="${k === act.kind}" ${prices[k] > t.embers || (k === 'forge' && !t.ids.some((_, a) => service(t, { kind: k, a }))) || t.charm === k || (k === 'pact' && t.hp <= 5) ? 'disabled' : ''}>${labels[k]}<small>${k === t.charm ? 'Équipé' : prices[k] ? '◆ ' + prices[k] : k === 'pact' ? '−5 PV' : k === 'rest' ? (t.hp === t.max ? '+3 PV max' : '+10 PV') : 'Gratuit'}</small></button>`,
+       `<button data-kind="${k}" aria-pressed="${k === act.kind}" ${prices[k] > t.embers || (k === 'forge' && !t.ids.some((_, a) => service(t, { kind: k, a }))) || t.charm === k || (k === 'pact' && t.hp <= 5) ? 'disabled' : ''}>${labels[k]}<small>${k === t.charm ? 'Équipé' : prices[k] ? '◆ ' + prices[k] : k === 'pact' ? '−5 PV' : k === 'rest' ? (t.hp === t.max ? '+3 PV max' : t.ascent >= 4 ? '+6 PV' : '+10 PV') : 'Gratuit'}</small></button>`,
    )
    .join('')}</div>
  <p id="choice">${q ? summary() : 'Une seule halte avant le combat. Validez en partant.'}</p>
@@ -152,8 +211,14 @@ export function camp(data, go, leave, save, sound) {
  ${t.passives?.length ? '<details><summary>Reliques du voyage · ' + t.passives.length + '</summary>' + relics(t.passives) + '</details>' : ''}
  ${(q || t).charm ? `<p>Relique passive · ${charms[(q || t).charm]}</p>` : ''}
  </div>
- <div class="roadFoot"><button class="primary" id="depart" ${q ? '' : 'disabled'}>${n ? 'Partir' : 'Commencer'} · ${numerals[n]} / V</button></div>`
+ <div class="roadFoot"><button class="primary" id="depart" ${q ? '' : 'disabled'}>${n ? 'Partir' : 'Commencer'} · ${numerals[n]} / ${numerals[total() - 1]}</button></div>`
     headEvents()
+    $('#road .roadBody').scrollTop = scroll
+    if ($('#ascInfo')) $('#ascInfo').onclick = ascInfo
+    const track = $('#road .atlasTrack')
+    if (track)
+      track.scrollLeft =
+        track.scrollWidth * ((n + 0.5) / total()) - track.clientWidth / 2
     list(
       '[data-stop]',
       (el) =>
@@ -170,7 +235,7 @@ export function camp(data, go, leave, save, sound) {
             '<p>' +
               a.goal +
               ' · ' +
-              a.limit +
+              deadline(a, t.ascent) +
               ' tours</p><p>' +
               a.rule +
               '</p>',
@@ -178,10 +243,21 @@ export function camp(data, go, leave, save, sound) {
         }),
     )
     if (!n) {
-      $('#oath').onchange = (e) => {
-        t = voyage(t.ids, t.gear, t.seed, e.target.checked)
+      const configure = () => {
+        prefs.long = $('#longVoyage').checked
+        prefs.oath = $('#oath').checked
+        prefs.ascent = Number($('#ascent').value)
+        prefs.index = index
+        data.journeyPrefs = prefs
+        save()
+        t = newGame()
+        site = t.map[0][0]
         render()
       }
+      $('#oath').onchange =
+        $('#longVoyage').onchange =
+        $('#ascent').onchange =
+          configure
       sets.forEach((s, i) =>
         $('#travelSet').add(
           new Option((i < 3 ? 'Roue ' + (i + 1) + ' · ' : '') + s.name, i),
@@ -196,8 +272,7 @@ export function camp(data, go, leave, save, sound) {
       $('#travelSet').value = index
       $('#travelSet').onchange = (e) => {
         index = +e.target.value
-        t = voyage(sets[index].ids, data.gear, seed, t.oath)
-        render()
+        configure()
       }
     }
     list(
@@ -231,7 +306,9 @@ export function camp(data, go, leave, save, sound) {
       if (!n) {
         data.lastMap = next.map
         delete data.pendingSeed
+        delete data.journeyPrefs
       }
+      if (next.build) enchant(next.fight.base, { profile: next.build })
       data.trip = next
       save()
       sound.accent(act.kind === 'forge' ? 'overload' : 'align')
@@ -248,7 +325,7 @@ export function camp(data, go, leave, save, sound) {
     if (kind === 'rest')
       return t.max === t.hp
         ? 'Sanctuaire · +3 PV max et soin complet.'
-        : 'Sanctuaire · récupérez jusqu’à 10 PV.'
+        : 'Sanctuaire · récupérez jusqu’à ' + (t.ascent >= 4 ? 6 : 10) + ' PV.'
     return (
       descriptions[kind] +
       (kind in charms && t.charm ? ' Remplace ' + charms[t.charm] + '.' : '')
@@ -312,8 +389,9 @@ export function camp(data, go, leave, save, sound) {
   }
   function end() {
     const won = t.phase === 'won'
-    root.innerHTML = `<div class="roadBody finish"><small>Les cinq sceaux</small><h2>${won ? sites[t.site].name + ' est tombé' + (t.site === 'nox' ? 'e' : '') : 'Voyage interrompu'}</h2>
- ${stamps(t.trail.filter((s) => s.won).length)}
+    root.innerHTML = `<div class="roadBody finish"><small>${title()} · ${t.ascent ? 'Ascension ' + t.ascent : 'Classique'}</small><h2>${won ? sites[t.site].name + ' est tombé' + (t.site === 'nox' ? 'e' : '') : 'Voyage interrompu'}</h2>
+ ${stamps(t.trail.filter((s) => s.won).length, total())}
+ ${won && t.ascent < 10 ? '<p>Ascension ' + (t.ascent + 1) + ' disponible</p>' : ''}
  ${won ? `<div class="treasure"></div><h3>Armure du soleil</h3><p>Ornement débloqué · sans bonus de combat</p><button id="wear">${data.opts.look?.armor === 3 ? 'Reprendre l’armure d’acier' : 'Équiper l’armure'}</button>` : ''}
  ${t.oath && won ? '<p>Serment tenu · +20 ambre</p>' : ''}
  <p>Niveau ${data.profile.level} · ${data.profile.packs} Ringpack(s) en réserve</p>

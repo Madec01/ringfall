@@ -15,27 +15,137 @@ export function nextSeed(seed, previous) {
       !previous ||
       (m[0][0] !== previous[0][0] &&
         m[4][0] !== previous[4][0] &&
-        m[2][0] !== previous[2][0])
+        m[4][0] !== previous.at(-1)[0] &&
+        m[2][0] !== previous[2][0] &&
+        chart(seed, false, 1)[4][0] !== previous.at(-1)[0] &&
+        chart(seed, true)[9][0] !== previous.at(-1)[0] &&
+        chart(seed, true, 1)[9][0] !== previous.at(-1)[0])
     )
       return seed
     seed = (seed + 1) >>> 0
   }
   return seed
 }
-export function chart(seed) {
+export function chart(seed, long = false, ascent = 0) {
   let i = 0
   const pick = (...pool) => pool[draw(seed, ++i, pool.length)]
-  return [
+  const rows = [
     [pick('gate', 'bridge', 'hounds')],
     [pick('frost', 'moon'), pick('coals', 'flood')],
     [pick('tide', 'twins', 'kiln')],
     [pick('stars', 'harbour'), pick('elite', 'blades')],
     [pick('janus', 'nox', 'vulcan')],
   ]
+  if (ascent >= 2) rows[1] = ['coals', 'flood']
+  const chiefs = ['morne', 'vulcan', 'nereus', 'ymir', 'nox', 'janus']
+  if (ascent >= 1) rows[4] = [pick(...chiefs)]
+  if (!long) {
+    if (ascent === 10) rows[4] = ['janus']
+    return rows
+  }
+  if (ascent === 10 && rows[4][0] === 'janus')
+    rows[4] = [pick(...chiefs.slice(0, 5))]
+  const final =
+    ascent === 10 ? 'janus' : pick(...chiefs.filter((x) => x !== rows[4][0]))
+  // Les lieux imposés, puis les profondeurs, garantissent six royaumes distincts.
+  const visited = new Set([
+    { gate: 0, bridge: 2, hounds: 4 }[rows[0][0]],
+    { tide: 2, twins: 4, kiln: 1 }[rows[2][0]],
+    chiefs.indexOf(rows[4][0]),
+    chiefs.indexOf(final),
+  ])
+  const order = [0, 1, 2, 3, 4, 5].sort(
+    (a, b) => draw(seed, a + 100, 1e6) - draw(seed, b + 100, 1e6),
+  )
+  const depth = order
+    .filter((z) => !visited.has(z))
+    .concat(order.filter((z) => visited.has(z)))
+    .slice(0, 4)
+  depth.forEach((z, j) => {
+    const key = 'abyss' + z
+    rows.push(j % 2 ? [key, key + 'e'] : [key])
+  })
+  rows.push([final])
+  return rows
 }
 function site(name, zone, foes, life, limit, goal, rule, flags = {}) {
   return { name, zone, foes, life, limit, goal, rule, ...flags }
 }
+export const depths = {
+  morne: site(
+    'Morne',
+    0,
+    3,
+    [54, 54],
+    10,
+    'Exorcisez Morne',
+    'Les deux spectres vous traquent. La dalle de votre siège au moment du présage se fissure. À mi-vie, deux sièges opposés explosent pour 7 PV par tour.',
+  ),
+  nereus: site(
+    'Nérée',
+    2,
+    3,
+    [59, 59],
+    11,
+    'Arrêtez Nérée',
+    'Les deux courants avancent ensemble. La marée tourne la roue de deux crans. À mi-vie, Nérée change de sens et échange deux dalles opposées à chaque tour.',
+  ),
+  ymir: site(
+    'Ymir',
+    3,
+    3,
+    [56, 56],
+    11,
+    'Fendez Ymir',
+    'Deux piliers immobiles. Le gel frappe la dalle de votre siège au moment du présage. À mi-vie, les piliers avancent et une attaque gèle à chaque tour.',
+  ),
+}
+const domains = [
+  [
+    'Crypte',
+    'Les ossuaires',
+    'Deux sièges à deux crans de distance explosent pour 7 PV.',
+  ],
+  [
+    'Forge',
+    'Les scories',
+    'La chaleur grave une attaque pour les deux camps (+3).',
+  ],
+  [
+    'Temple englouti',
+    'Les abysses',
+    'Le courant permute une carte sous votre siège et sa voisine opposée.',
+  ],
+  [
+    'Sanctuaire gelé',
+    'Le glacier',
+    'Votre dalle au moment du présage gèle un tour.',
+  ],
+  ['Observatoire', 'Les gémeaux', 'Deux cartes voisines échangent leur place.'],
+  ['Horlogerie interdite', 'La spirale', 'La roue bondit de trois crans.'],
+]
+export const regions = domains.map(([name]) => name)
+domains.forEach(([, name, effect], zone) => {
+  depths['abyss' + zone] = site(
+    name,
+    zone,
+    1,
+    [23, 22],
+    8,
+    'Vainquez les éclaireurs',
+    effect,
+  )
+  depths['abyss' + zone + 'e'] = site(
+    name + ' · Fort',
+    zone,
+    2,
+    [26, 25],
+    9,
+    'Abattez la garde',
+    effect + ' Le fort absorbe 3 dégâts.',
+    { elite: true },
+  )
+})
 export const others = {
   bridge: site(
     'Le pont brisé',
@@ -148,6 +258,7 @@ const omens = [
 ]
 export function loot(t) {
   const n = t.trail.length
+  const beforeFinal = n < (t.map?.length || 5) - 1
   const deck = t.ids.map((id) => cards[id])
   const guard = deck.some((c) => c.kind === 'guard')
   const ok = {
@@ -155,14 +266,21 @@ export function loot(t) {
     riposte: guard,
     mantle: guard || deck.some((c) => c.guard || c.selfGuard),
     salve: deck.some((c) => c.kind === 'heal'),
-    prism: n < 4 && deck.some((c) => c.splash),
+    prism: beforeFinal && deck.some((c) => c.splash),
     music: deck.some((c) => c.steps),
     furnace: t.marks.length > 0,
-    hunter: n < 4,
+    hunter: beforeFinal,
   }
   const bag = Object.keys(passives).filter(
     (id) => !t.passives.includes(id) && ok[id] !== false,
   )
+  // Sur dix étapes les pactes doubles peuvent épuiser la réserve éligible.
+  if (bag.length < 2)
+    bag.push(
+      ...Object.keys(passives).filter(
+        (id) => !t.passives.includes(id) && !bag.includes(id),
+      ),
+    )
   const key = 100 * n + t.site.length * 7
   const options = [1, 2].map(
     (j) => bag.splice(draw(t.seed, key + j, bag.length), 1)[0],

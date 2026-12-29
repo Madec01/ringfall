@@ -44,7 +44,7 @@ export function treasure(t) {
 }
 export function atlas(t, current) {
   const n = t.trail.length
-  const col = (i) => 10 + 20 * i
+  const col = (i) => (50 + 100 * i) / t.map.length
   const pos = (row, j) => (row.length === 1 ? 50 : j ? 78 : 22)
   const path = (x, y, u, v, lit) =>
     '<path d="M' +
@@ -52,11 +52,11 @@ export function atlas(t, current) {
     ' ' +
     y +
     ' C' +
-    (x + 10) +
+    (x + 50 / t.map.length) +
     ' ' +
     y +
     ' ' +
-    (u - 10) +
+    (u - 50 / t.map.length) +
     ' ' +
     v +
     ' ' +
@@ -103,15 +103,17 @@ export function atlas(t, current) {
         '%" aria-label="' +
         a.name +
         '">' +
-        (i < n && selected ? '✓' : i === 4 ? '♛' : a.elite ? '✦' : i + 1) +
+        (i < n && selected ? '✓' : a.foes === 3 ? '♛' : a.elite ? '✦' : i + 1) +
         '</button>'
     }),
   )
   return (
-    '<div class="atlas"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
+    '<div class="atlasTrack"><div class="atlas' +
+    (t.map.length > 5 ? ' lengthy' : '') +
+    '"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
     lines +
     '</svg>' +
     nodes +
-    '</div>'
+    '</div></div>'
   )
 }

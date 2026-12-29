@@ -1,3 +1,4 @@
+import { orrery } from './orrery.js'
 import { windowAtlas } from './cards.js'
 import * as T from 'three'
 import {
@@ -54,6 +55,26 @@ function borders(c) {
     c.strokeStyle = '#ffdda47c'
     c.lineWidth = 0.013
     c.stroke()
+    // Clipped corners in darkened brass. Ivory lines catch the outside light.
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side, 1)
+      c.beginPath()
+      c.moveTo(1.59, -4.04)
+      c.lineTo(1.31, -3.39)
+      c.lineTo(1.245, -3.85)
+      c.lineTo(0.855, -4.219)
+      c.closePath()
+      c.fillStyle = gold
+      c.fill()
+      c.strokeStyle = '#422119'
+      c.lineWidth = 0.027
+      c.stroke()
+      disc(c, 1.386, -3.92, 0.109, '#4e331f')
+      disc(c, 1.363, -3.938, 0.076, '#f5cb89')
+      disc(c, 1.38, -3.918, 0.051, '#193d45')
+      c.restore()
+    }
     c.rotate(step / 2)
     for (let r of [2.05, 3.98, 4.35]) {
       disc(c, 0, -r, 0.092, '#1c0c14')
@@ -161,7 +182,7 @@ function badges(ids, spent, rune, s) {
       }
       c.restore()
       c.fillStyle = '#fffbec'
-      c.font = 'bold 91px sans-serif'
+      c.font = 'bold 96px sans-serif'
       c.textAlign = 'center'
       c.fillText(
         engraved ? card.value : card.value || Math.abs(card.steps || 0) || '–',
@@ -281,6 +302,7 @@ export function plates(invalidate) {
   core.scale.setScalar(1.64)
   core.position.y = 0.045
   const spin = mechanism(core, brass)
+  const jewels = orrery(core, rotor)
   flat(
     group,
     0,
@@ -393,16 +415,18 @@ export function plates(invalidate) {
   labels.frustumCulled = false
   labels.renderOrder = 3
   const attention = paint(1024, 4.85, marker)
-  const pointers = [0x88faff, 0xff995d, 0xff995d, 0xffeb82].map((color) => {
-    const m = flat(group, inner - 0.12, 4.85, 0.254, attention, {
-      transparent: true,
-      depthWrite: false,
-      color,
-    })
-    m.renderOrder = 2
-    m.visible = false
-    return m
-  })
+  const pointers = [0x88faff, 0xff995d, 0xff995d, 0xff995d, 0xffeb82].map(
+    (color) => {
+      const m = flat(group, inner - 0.12, 4.85, 0.254, attention, {
+        transparent: true,
+        depthWrite: false,
+        color,
+      })
+      m.renderOrder = 2
+      m.visible = false
+      return m
+    },
+  )
   function rotate(x, z, theta) {
     return [
       x * Math.cos(theta) - z * Math.sin(theta),
@@ -411,14 +435,21 @@ export function plates(invalidate) {
   }
   let lastAngle,
     lastLift = 0
-  function orient(angle, actor, lift) {
-    if (lastAngle === angle && !lift && !lastLift) return
+  let landing = -2000,
+    wasLanding = false
+  function orient(angle, actor, lift, birth) {
+    if (lastAngle === angle && !lift && !lastLift && !wasLanding && birth >= 1)
+      return
+    wasLanding = birth < 1
     lastLift = lift
     lastAngle = angle
     rotor.rotation.y = -angle
     for (let i = 0; i < 8; i++) {
       const theta = i * step + angle
-      const up = actor === ((i + target) & 7) ? lift * 0.37 : 0
+      const wave = Math.max(0, Math.min(1, (birth - (i % 4) * 0.123) * 1.62))
+      const up =
+        (actor === ((i + target) & 7) ? lift * 0.49 : 0) +
+        1.15 * (1 - wave) ** 2
       socket.rotation.y = -i * step
       socket.position.y = up
       socket.updateMatrix()
@@ -479,11 +510,12 @@ export function plates(invalidate) {
   )
   glow.visible = false
   function focus(slot) {
-    const ring = pointers[3]
+    const ring = pointers[4]
     ring.visible = slot >= 0
     ring.rotation.z = -slot * step
   }
   function show(s, delta, reduced) {
+    jewels.show(s)
     const now = performance.now()
     if (
       !original.length ||
@@ -526,13 +558,14 @@ export function plates(invalidate) {
       })
       color.needsUpdate = true
     }
-    pointers.slice(0, 3).forEach((m, i) => {
+    pointers.slice(0, 4).forEach((m, i) => {
       m.visible = !!s.units[i]?.hp
       if (m.visible) m.rotation.z = -step * s.units[i].slot
     })
   }
   function assemble() {
     start = performance.now()
+    landing = start
     from = (target - 2) * step
   }
   function tick(ms, reduced, entry, actor, lift, color) {
@@ -540,7 +573,7 @@ export function plates(invalidate) {
     const age = reduced ? 1 : Math.max(0, Math.min(1, (ms - start) / 345))
     const offset = (1 - age) ** 2 * (1 - 1.67 * age)
     const angle = target * step + (from - target * step) * offset
-    orient(angle, actor, lift)
+    orient(angle, actor, lift, reduced ? 1 : Math.max(0, (ms - landing) / 660))
     const wake =
       reduced || reactivated < 0 ? 0 : Math.max(0, 1 - (ms - awaken) / 520)
     glow.visible = !!(lift || wake)
@@ -551,6 +584,7 @@ export function plates(invalidate) {
       else glow.material.color.setHex(0x43fada)
     }
     spin(t, angle)
+    jewels.tick(t, angle, Math.max(entry, lift))
     pointers.forEach(
       (p, i) =>
         (p.material.opacity =

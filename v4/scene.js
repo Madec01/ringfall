@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { impact, ashes, pedestals, smooth, impulse } from '../scene.js'
 import { figure, disposeFigure, updateFigure } from '../figures.js'
+import { hue, sorcery } from './sorcery.js'
 import { cards } from './engine.js'
 import { plates } from './plates.js'
 
@@ -9,7 +10,7 @@ import { arena, seats, invocation } from './arena.js'
 const span = 12.46,
   tilt = 15 / Math.hypot(15, 10),
   step = Math.PI / 4
-const paired = (name) => /^(Janus|Nox|Vulcain)/.test(name)
+const paired = (name) => /^(Janus|Nox|Vulcain|Morne|Nérée|Ymir)/.test(name)
 const weapons = {
   attack: 'Épée',
   guard: 'Bouclier',
@@ -146,6 +147,13 @@ export function stage(canvas, opts = {}) {
     dirty = true
   }
   const pieces = pedestals(world)
+  const magic = sorcery(world)
+  const shadow = pieces[0].shadow.clone(),
+    sigil = pieces[0].sigil.clone()
+  shadow.material = shadow.material.clone()
+  sigil.material = sigil.material.clone()
+  pieces.push({ shadow, sigil, pose: {} })
+  world.add(shadow, sigil)
   const spots = pieces.map(() => [0, 0])
   const effect = impact(world, spots),
     burn = ashes(world, spots),
@@ -172,7 +180,10 @@ export function stage(canvas, opts = {}) {
         piece.sigil.visible = piece.shadow.visible = false
         return
       }
-      const look = s.look || opts.look || {}
+      const look = {
+        ...(s.look || opts.look || {}),
+        heroClass: s.heroClass || 0,
+      }
       const key = i ? u.name : JSON.stringify(look)
       if (key !== piece.key) {
         if (piece.m) {
@@ -181,23 +192,37 @@ export function stage(canvas, opts = {}) {
         }
         const twin = paired(u.name)
         const boss = u.name === 'Gardien' || twin
-        const realm = u.name.startsWith('Nox')
-          ? 4
-          : u.name.startsWith('Vulcain')
-            ? 1
-            : twin
-              ? i === 1
-                ? 5
-                : 3
-              : boss
+        const special = {
+          Morne: 0,
+          Nérée: 2,
+          Ymir: 3,
+          Spectre: 2,
+          Mage: 4,
+          Golem: 1,
+          Automate: 5,
+          Vampire: 0,
+          Gobelin: 0,
+        }[u.name.split(' ')[0]]
+        const realm =
+          special != null
+            ? special
+            : u.name.startsWith('Nox')
+              ? 4
+              : u.name.startsWith('Vulcain')
                 ? 1
-                : u.name === 'Archer'
-                  ? 4
-                  : u.name === 'Assassin'
-                    ? 2
-                    : 0
+                : twin
+                  ? i === 1
+                    ? 5
+                    : 3
+                  : boss
+                    ? 1
+                    : u.name === 'Archer'
+                      ? 4
+                      : u.name === 'Assassin'
+                        ? 2
+                        : 0
         piece.m = figure(
-          twin ? 1 : i,
+          !i ? 0 : /^(Gobelin|Vagabond|Archer)$/.test(u.name) ? 2 : 1,
           i ? look : { plinth: 2, cape: 2, ...look },
           realm,
           boss,
@@ -217,15 +242,17 @@ export function stage(canvas, opts = {}) {
     })
     for (const { model, i, slot } of ghosts)
       model.visible = !s.units[i]?.hp || s.units[i].slot !== slot
+    magic.show(s)
     ground.show(s)
     wheel.show(s, delta, opts.reduced)
     dirty = true
   }
-  function act(actor, target, kind, duration, after) {
+  function act(actor, target, kind, duration, after, spell = null) {
     previous = playing?.units || units
     const card = pieces[actor]?.card
     playing = {
       actor,
+      spell,
       target,
       action:
         kind === 'skip'
@@ -235,18 +262,20 @@ export function stage(canvas, opts = {}) {
             : card?.shatter
               ? 'Marteau'
               : weapons[kind],
-      element: /feu|braise|flamme|fournaise/i.test(card?.name)
-        ? 'Feu'
-        : card?.shatter
-          ? 'Terre'
-          : /glac|givre/i.test(card?.name)
-            ? 'Glace'
-            : '',
+      element:
+        spell?.tag ||
+        (/feu|braise|flamme|fournaise/i.test(card?.name)
+          ? 'Feu'
+          : card?.shatter
+            ? 'Terre'
+            : /glac|givre/i.test(card?.name)
+              ? 'Glace'
+              : ''),
       start: performance.now(),
       duration: Math.max(duration, 1),
       units: after || previous,
     }
-    lit.color.setHex(colors[kind] || 0xffdca9)
+    lit.color.setHex(spell ? hue(spell) : colors[kind] || 0xffdca9)
     entry = -2000
     dirty = true
   }
@@ -293,6 +322,7 @@ export function stage(canvas, opts = {}) {
     )
     ground.tick(t, angle)
     invoke(playing, p, units[playing?.actor]?.slot, lit.color)
+    magic.tick(playing, p, t, spots)
     trail(playing, p, spots, lit.color)
     effect(playing, p, lit.color)
     burn(
@@ -328,13 +358,18 @@ export function stage(canvas, opts = {}) {
       const hop = slot === from ? 0 : Math.sin(travel * Math.PI)
       const [a, b] = spots[i],
         [u, v] = seats[from]
+      // Opposite seats can exchange at once. Bend each path to the
+      // character's right so figures never travel through one another.
+      const bend = hop * Math.min(1.42, Math.hypot(a - u, b - v) * 0.145)
+      const curve = bend / Math.max(0.1, Math.hypot(a - u, b - v))
       const jumpSeats = Math.abs(((slot - from + 12) & 7) - 4) > 1
       const x =
           u +
           (a - u) * travel +
-          (jumpSeats ? 0 : 0.064 * a * hop) -
+          (jumpSeats ? curve * (b - v) : 0.064 * a * hop) -
           (slot === 2 || slot === 6 ? 0.23 * Math.sign(a) * travel : 0),
-        z = v + (b - v) * travel + (jumpSeats ? 0 : 0.064 * b * hop)
+        z =
+          v + (b - v) * travel + (jumpSeats ? curve * (u - a) : 0.064 * b * hop)
       m.visible = shadow.visible = scale > 0.001
       sigil.visible = time > 0 && time < 0.8
       if (sigil.visible) {
@@ -388,14 +423,12 @@ export function stage(canvas, opts = {}) {
         stature * (1 + 0.012 * Math.sin(2.64 * t + i)),
         stature,
       )
-      const side = i === 1 ? -1 : 1
+      const side = -m.userData.side
       const sideSeat = slot === 2 || slot === 6
       const base = sideSeat
-        ? i === 1 || paired(units[i].name)
-          ? slot === 2
-            ? 1.1
-            : -1.17
-          : -1.11
+        ? slot === 2
+          ? -0.68
+          : 0.68
         : -x * 0.167 + (i ? 0 : -0.21)
       m.rotation.set(
         (i ? 1 : -1) * (0.18 * strike - 0.1 * wind - 0.26 * damage),
@@ -407,6 +440,8 @@ export function stage(canvas, opts = {}) {
       )
       Object.assign(pose, {
         wind,
+        cast:
+          playing?.spell && playing.actor === i ? impulse(0, 0.19, 0.63, p) : 0,
         strike,
         block,
         damage,

@@ -42,10 +42,11 @@ try {
   await snap('menu')
   await tap('#journey')
   if (process.env.OATH) await tap('#oath')
+  if (process.env.LONG) await tap('#longVoyage')
   await snap('map')
   await tap('#depart')
   const initial = await read()
-  for (let n = 0; n < 5; n++) {
+  for (let n = 0; n < initial.trip.map.length; n++) {
     let t = (await read()).trip
     if (n) {
       if (t.prize) {
@@ -102,10 +103,10 @@ try {
     console.log(n, t.site, t.hp, t.marks)
     let s = t.fight.base
     while (!s.result) {
-      const { target, ops, next } = pick(s)
+      const { target, ops, next, spell } = pick(s)
       if (s.enraged && s.upcoming.turn === s.turn) await snap('rage')
       await p.evaluate(
-        ({ target, ops }) => {
+        ({ target, ops, spell }) => {
           const tap = (sel) => document.querySelector(sel).click()
           const foe = document.querySelector('[data-unit="' + target + '"]')
           if (foe.getAttribute('aria-pressed') !== 'true') foe.click()
@@ -117,10 +118,14 @@ try {
                   ? '#right'
                   : '#left',
             )
+          if (spell != null) {
+            tap('[data-spell="' + spell + '"]')
+            tap('#cast')
+          }
           tap('#go')
           tap('#go')
         },
-        { target, ops },
+        { target, ops, spell },
       )
       await p.waitForSelector('#fight:not(.busy)')
       s = (await read()).trip.fight.base

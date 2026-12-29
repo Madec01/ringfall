@@ -1,3 +1,4 @@
+import { usable } from './magic.js'
 import { resolve, maneuver, wheels, wheelNames, cards } from './engine.js'
 import { startTrip, embark, conclude, service } from './expedition.js'
 import { pathToFileURL } from 'node:url'
@@ -10,23 +11,35 @@ export function pick(s, style = 'balance') {
     tried.add(key)
     for (const [target, u] of q.units.entries()) {
       if (!target || !u.hp) continue
-      const { next } = resolve(q, target)
-      const hp = next.units[0].hp
-      const price = next.units
-        .slice(1)
-        .reduce(
-          (sum, v, i) =>
-            sum +
-            (v.hp ? 3 + v.hp + v.shield * 0.15 : 0) *
-              (s.hunt && s.hunt !== i + 1 ? 0.1 : s.encounter === 3 ? 0.5 : 1),
-          0,
-        )
-      const score =
-        (next.result === 'Victoire' ? 1e4 : next.result ? -1e4 : 0) +
-        hp * (style === 'rush' ? 0.25 : 0.8) -
-        price -
-        ops.length * 0.01
-      if (!best || score > best.score) best = { score, ops, target, next }
+      for (const spell of [
+        null,
+        ...(q.book && style !== 'plain'
+          ? q.book.hand.filter((id) => usable(q, id, target))
+          : []),
+      ]) {
+        const { next } = resolve(spell == null ? q : { ...q, spell }, target)
+        const hp = next.units[0].hp
+        const price = next.units
+          .slice(1)
+          .reduce(
+            (sum, v, i) =>
+              sum +
+              (v.hp ? 3 + v.hp + v.shield * 0.15 : 0) *
+                (s.hunt && s.hunt !== i + 1
+                  ? 0.1
+                  : s.encounter === 3
+                    ? 0.5
+                    : 1),
+            0,
+          )
+        const score =
+          (next.result === 'Victoire' ? 1e4 : next.result ? -1e4 : 0) +
+          hp * (style === 'rush' ? 0.25 : 0.8) -
+          price -
+          ops.length * 0.01
+        if (!best || score > best.score)
+          best = { score, ops, target, next, spell }
+      }
     }
     if (!q.points) return
     for (const n of [-1, 1]) {

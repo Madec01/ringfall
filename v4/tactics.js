@@ -1,3 +1,5 @@
+import { manage } from './hand.js'
+import { usable } from './magic.js'
 import { maneuver } from './engine.js'
 export const tools = {
   swap: [
@@ -28,10 +30,13 @@ export function jewel(type) {
 }
 export function draft(run, delta = 0) {
   let s = run.base
-  for (const op of run.history) s = maneuver(s, op)
+  for (const op of run.history)
+    s = ['cast', 'discard'].includes(op.type) ? manage(s, op) : maneuver(s, op)
   for (let i = 0; i < Math.abs(delta); i++)
     s = maneuver(s, { type: 'turn', n: Math.sign(delta) })
-  return s
+  return s.spell != null && !usable(s, s.spell, run.target)
+    ? { ...s, spell: null }
+    : s
 }
 export function seats(view, s, next, mode, apply, select) {
   const layer = document.querySelector('#seats')
