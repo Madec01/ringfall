@@ -2,7 +2,7 @@
 
 **[Essayer Ringfall IV · L’anneau partagé](https://madec01.github.io/ringfall/v4/)** · [Règles, captures et bilan du prototype](V4.md)
 
-Le prototype se joue dans la Crypte avec une seule roue de huit cartes. Les deux versions coexistent. La page principale et les fonctionnalités décrites ci-dessous restent celles de Ringfall III.
+Le prototype se joue dans la Crypte avec une seule roue de huit cartes. Les [60 cartes et 14 modèles](v4/catalogue.md) sont jouables. Le [prototype à 24 cartes](https://madec01.github.io/ringfall/v4classic/) reste disponible. La page principale et les fonctionnalités décrites ci-dessous restent celles de Ringfall III.
 
 Jeu tactique en français de MaDeC Games. Les deux camps partagent les mêmes trois couronnes. Tourner l’une d’elles modifie jusqu’à trois intentions en un seul geste.
 
