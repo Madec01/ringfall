@@ -1,3 +1,4 @@
+import { emblem } from './emblems.js'
 import { affinityBonus } from './magic.js'
 import { orrery } from './orrery.js'
 import { windowAtlas } from './cards.js'
@@ -11,19 +12,18 @@ import {
   disc,
   sector,
   gradient,
-  glyphs,
 } from '../wheel.js'
 import { cards, effective } from './engine.js'
 
 const step = Math.PI / 4,
   outer = 4.5,
   inner = 1.69
-const inks = {
-  attack: ['Épée', '#ffb77a', '#451f16'],
-  guard: ['Bouclier', '#93e7ff', '#122e49'],
-  heal: ['Soin', '#83ffd0', '#10372d'],
-  move: ['Écho', '#e5b3ff', '#391f4c'],
-  skip: ['Vide', '#d7d4ee', '#2a253a'],
+const shades = {
+  attack: '#451f16',
+  guard: '#122e49',
+  heal: '#10372d',
+  move: '#391f4c',
+  skip: '#2a253a',
 }
 function borders(c) {
   const gold = gradient(c.createLinearGradient(-5, -4, 5, 4), [
@@ -96,8 +96,9 @@ function badges(ids, spent, rune, s) {
       const card = effective(s, id),
         asleep = spent.includes(id),
         engraved = id === rune || s.marks?.includes(id)
-      const [key, ink, shade] = inks[card.kind] || inks.skip
-      const [, path, cut] = glyphs[key]
+      const { name, ink, path, rule } = emblem(card)
+      const shade = shades[card.kind]
+      const caption = card.kind === 'attack'
       c.save()
       c.translate(256 * (i % 4) + 128, 256 * Math.floor(i / 4) + 128)
       c.beginPath()
@@ -121,19 +122,20 @@ function badges(ids, spent, rune, s) {
         c.stroke()
         c.beginPath()
       }
-      c.moveTo(-92, -48)
+      const h = caption ? 81 : 53
+      c.moveTo(-92, -h)
       for (const [x, y] of [
-        [92, -48],
-        [113, -26],
-        [113, 26],
-        [92, 48],
-        [-92, 48],
-        [-113, 26],
-        [-113, -26],
+        [92, -h],
+        [113, -h + 21],
+        [113, h - 21],
+        [92, h],
+        [-92, h],
+        [-113, h - 21],
+        [-113, -h + 21],
       ])
         c.lineTo(x, y)
       c.closePath()
-      c.fillStyle = gradient(c.createLinearGradient(0, -47, 0, 45), [
+      c.fillStyle = gradient(c.createLinearGradient(0, -h, 0, h), [
         asleep ? '#372d4b' : engraved ? '#b33508' : shade,
         '#100d16',
         '#0d0a11',
@@ -169,8 +171,22 @@ function badges(ids, spent, rune, s) {
       if (bonus) c.strokeStyle = bonus > 0 ? '#64ffe3' : '#ff846f'
       c.lineWidth = bonus ? 10 : engraved ? 8 : 5
       c.stroke()
+      c.textAlign = 'center'
+      if (caption) {
+        c.fillStyle = asleep ? '#d8cdec' : '#fff4d8'
+        c.font = 'bold 56px sans-serif'
+        c.fillText(name, 0, 66, 201)
+      }
+      if (caption) c.translate(0, -29)
       c.save()
+      c.translate(-58, 0)
+      c.scale(card.steps < 0 ? -3.74 : 3.74, 3.74)
+      c.translate(-12, -12)
+      c.fillStyle = asleep ? '#a298ba' : ink
+      c.fill(new Path2D(path), rule)
+      c.restore()
       if (asleep) {
+        c.translate(46, 0)
         c.fillStyle = '#efe5ff'
         c.fill(
           new Path2D(
@@ -180,21 +196,8 @@ function badges(ids, spent, rune, s) {
         )
         c.fill(new Path2D('M-13 29L0 15L13 29Z M-12 -21L0 -7L12 -21Z'))
         c.restore()
-        c.restore()
         return
       }
-      c.translate(-60, 0)
-      if (card.steps < 0) c.scale(-1, 1)
-      c.scale(1.11, 1.11)
-      c.translate(-32, -32)
-      c.fillStyle = ink
-      c.fill(new Path2D(path), 'evenodd')
-      if (cut) {
-        c.strokeStyle = shade
-        c.lineWidth = 2
-        c.stroke(new Path2D(cut))
-      }
-      c.restore()
       c.fillStyle = bonus > 0 ? '#92fff0' : bonus < 0 ? '#ffa28f' : '#fffbec'
       c.font = 'bold 96px sans-serif'
       c.textAlign = 'center'
@@ -204,9 +207,9 @@ function badges(ids, spent, rune, s) {
           : engraved
             ? card.value
             : card.value || Math.abs(card.steps || 0) || '–',
-        39,
-        31,
-        104,
+        45,
+        34,
+        101,
       )
       c.restore()
     })
@@ -486,12 +489,13 @@ export function plates(invalidate) {
           uy - (s * x + c * z) / 15,
         )
       }
-      const x = s * 2.776,
-        z = -c * 2.776
-      numbers.setXYZ(4 * i, x - 0.992, 0.278 + up, z + 1.2)
-      numbers.setXYZ(4 * i + 1, x + 0.992, 0.278 + up, z + 1.2)
-      numbers.setXYZ(4 * i + 2, x + 0.992, 0.278 + up, z - 1.2)
-      numbers.setXYZ(4 * i + 3, x - 0.992, 0.278 + up, z - 1.2)
+      const radius = 3.04 - 0.19 * Math.max(0, -c) ** 10
+      const x = s * radius,
+        z = -c * radius
+      numbers.setXYZ(4 * i, x - 1.042, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 1, x + 1.042, 0.278 + up, z + 1.2)
+      numbers.setXYZ(4 * i + 2, x + 1.042, 0.278 + up, z - 1.2)
+      numbers.setXYZ(4 * i + 3, x - 1.042, 0.278 + up, z - 1.2)
     }
     mounts.instanceMatrix.needsUpdate =
       artGeo.attributes.position.needsUpdate =

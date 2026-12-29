@@ -4,7 +4,7 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-**Version 5.0.1 · Le grimoire**. Commencez par **Campagne · Apprendre à jouer**. Les quinze combats vont du premier cran de roue au duel contre Janus. En leçon 4, glissez Braise sur la roue et regardez la prévision du Vampire. En leçon 7, préparez Marée puis Foudre sur la même cible.
+**Version 5.0.2 · Le grimoire**. Commencez par **Campagne · Apprendre à jouer**. Les quinze combats vont du premier cran de roue au duel contre Janus. En leçon 4, glissez Braise sur la roue et regardez la prévision du Vampire. En leçon 7, préparez Marée puis Foudre sur la même cible.
 
 <img src="screenshots/v5/braise.png" width="216" alt="Braise contre le Vampire"> <img src="screenshots/v5/library.png" width="216" alt="Grimoire"> <img src="screenshots/v5/nox412.png" width="216" alt="Nox">
 

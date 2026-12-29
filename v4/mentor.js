@@ -1,6 +1,6 @@
 import { cards, effective } from './engine.js'
 import { affinity, affinityBonus, spells, bestiary, familyOf } from './magic.js'
-import { art, atlasArt, modal } from './cards.js'
+import { art, atlasArt, modal, sign } from './cards.js'
 
 export function lessonHint(s, r, next) {
   if (s.lesson == null || s.lesson > 3 || s.turn !== 1 || s.result || r.skip)
@@ -65,7 +65,7 @@ export function lessonHint(s, r, next) {
       ],
       [
         'Arc 5 − résistance 3 = 2 dégâts',
-        'Le Squelette craint le marteau. Touchez ↻ à droite pour essayer cette arme.',
+        'Repérez « Marteau » en bas à droite. Touchez ↻ pour le placer devant vous.',
       ],
       [
         'Votre épée retire 8 PV sur 13. Il en reste 5.',
@@ -113,13 +113,24 @@ export function calculation(s, event) {
   )
 }
 
+function example(id) {
+  return (
+    '<span class="sampleTile">' +
+    sign(id) +
+    '<b>' +
+    familyOf(id) +
+    '</b></span>'
+  )
+}
 export function codex(back) {
   const d = modal(
     'Codex',
     `<button id="guideReturn">‹ Retour au guide</button>
  <p>◆ désigne votre cible. Le losange bleu indique votre siège. Touchez + pour marcher ou ↻ pour tourner la roue. Chaque geste coûte un point de manœuvre.</p>
+ <p>Sur chaque attaque, lisez la famille sous le chiffre. La dalle de votre héros affiche sa puissance avant protection. Touchez-la pour lire la carte complète.</p>
+ <div class="familyKey">${[11, 1, 3, 0, 5, 12, 43, 9, 15, 50].map(example).join('')}</div>
  <div class="fieldbook">${[
-   [3, 'Attaque', 'L’épée indique la puissance de la dalle.'],
+   [3, 'Lame', 'La Lame de bronze est une attaque de la famille Lame.'],
    [
      4,
      'Garde',
@@ -169,7 +180,7 @@ export function introduction(i) {
     ],
     [
       'Pourquoi seulement 2 dégâts ?',
-      'Votre Salve tire des flèches. Le Squelette résiste aux arcs et retire 3 dégâts sur les 5 prévus.',
+      'La carte Salve porte le symbole Arc. Le Squelette résiste aux arcs. Sur les 5 dégâts de base, il en bloque 3.',
       'Le Squelette est faible face au marteau. Ajoutez 3 dégâts aux 7 de cette arme. Tournez la roue pour comparer.',
     ],
     [
@@ -218,7 +229,9 @@ export function introduction(i) {
       '</h2><div class="fieldbook">' +
       ([3, 6, 8].includes(i)
         ? atlasArt(spells[i === 3 ? 0 : i === 6 ? 5 + n : 8].art)
-        : art(i === 2 ? (n === 1 ? 11 : 1) : i === 7 ? 4 : 3)) +
+        : i === 2
+          ? example(n === 1 ? 11 : 1)
+          : art(i === 7 ? 4 : 3)) +
       '<p>' +
       steps[n] +
       '</p></div><button class="primary" id="readNext">' +

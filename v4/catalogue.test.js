@@ -72,3 +72,18 @@ test('Chaque carte fonctionne pour le héros et son adversaire', () => {
       )
     }
 })
+
+test('Toutes les attaques ont le symbole de leur famille sur la roue et les cartes', async () => {
+  const { emblem } = await import('./emblems.js')
+  const { familyOf } = await import('./magic.js')
+  const shapes = new Map()
+  for (const card of cards) {
+    const { name, path } = emblem(card)
+    assert.equal(name, familyOf(card))
+    assert.ok(sign(card.id).includes('d="' + path + '"'))
+    if (shapes.has(name)) assert.equal(path, shapes.get(name))
+    shapes.set(name, path)
+  }
+  assert.equal(new Set(shapes.values()).size, 14)
+  assert.notEqual(shapes.get('Arc'), shapes.get('Marteau'))
+})
