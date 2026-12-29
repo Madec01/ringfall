@@ -966,3 +966,171 @@ main[data-mode='card'] #u2.dropTarget {
 main[data-mode='card'] #lesson {
   display: none;
 }
+.legendTabs,
+.symbolGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.symbolGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#legend .legendTabs button,
+#hall .legendTabs button,
+#legend .symbolGrid button {
+  margin: 0;
+  padding: 4px 0;
+  min-height: 38px;
+  font: 600 16px ale;
+  color: #ffe9bf;
+}
+#legend .symbolGrid button {
+  font-size: 15px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: #100d17;
+  border-color: #584036;
+}
+#legend button[aria-pressed='true'] {
+  background: #42302c;
+  border-color: #ebbf71;
+}
+#legend .symbolGrid .equipped {
+  border-color: #85e0d7;
+  color: #98f6e8;
+}
+#legend h4 {
+  font: 600 16px ale;
+  color: #ffe1a3;
+  margin: 10px 0 5px;
+}
+.symbolGrid img,
+.markRow svg {
+  width: 26px;
+  height: 26px;
+}
+.markRow svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+}
+#meaning,
+.markRow {
+  font: 16px/1.14 ale;
+  padding: 9px 0;
+  border-bottom: 1px solid #76554377;
+}
+#meaning {
+  min-height: 76px;
+}
+.markRow {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+}
+.markRow i {
+  font: 600 16px ale;
+  text-align: center;
+  color: #91ede5;
+}
+main[data-coach='prev'] #prev,
+main[data-coach='u1'] #u1,
+main[data-coach='u2'] #u2,
+main[data-coach='entrave'] #hand [data-card='2'],
+main[data-coach='go'] #go {
+  outline: 2px solid #77fff2;
+  outline-offset: -2px;
+  box-shadow: 0 0 10px #4bdcde8f;
+  border-radius: 6px;
+}
+main[data-mode='future'] #lesson {
+  display: none;
+}
+main:not([data-mode='card'], [data-mode='future']) #lesson:not([hidden]) {
+  position: fixed;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: min(100%, 560px);
+  max-width: 100%;
+  height: calc(var(--head) + var(--strip));
+  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 5px;
+  font: clamp(14px, 4vw, 17px)/1.08 ale;
+  border: 0;
+  border-bottom: 1px solid #88643e;
+  border-radius: 0;
+  box-shadow: none;
+  background: #17121fff;
+  z-index: 10;
+}
+main #lesson b {
+  display: block;
+  color: #ffdd97;
+  margin-bottom: 2px;
+}
+main #lesson button {
+  display: block;
+  font: 600 14px ale;
+  padding: 2px 6px;
+  height: calc((var(--head) + var(--strip) - 6px) / 2);
+  width: 100%;
+  margin: 1px 0;
+  white-space: nowrap;
+}
+main #lesson #skip {
+  border: 0;
+  background: none;
+  color: #eee0d5;
+}
+@media (max-height: 630px) {
+  main:not([data-mode='card'], [data-mode='future']) #lesson:not([hidden]) {
+    font-size: 13px;
+  }
+}
+#primer {
+  max-width: 480px;
+  margin: auto;
+  font: 18px/1.2 ale;
+}
+#primer .exampleLine {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+#primer .exampleLine div {
+  padding: 9px 0;
+  border-radius: 8px;
+  font: 16px ale;
+  color: #c7bac8;
+  background: #100b15;
+  border: 1px solid #6d4d36;
+  text-align: center;
+}
+#primer .exampleLine b,
+#primer .exampleLine img {
+  display: block;
+  color: #ffdea4;
+  margin: 3px auto;
+}
+#primer .exampleLine img {
+  width: 38px;
+  height: 38px;
+  margin: 9px auto;
+}
+main[data-coach='undo'] #undo {
+  outline: 2px solid #77fff2;
+}
+@media (max-height: 650px) {
+  #primer {
+    font: 16px/1.08 ale;
+  }
+  #primer .exampleLine div {
+    font-size: 14px;
+  }
+}

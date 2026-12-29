@@ -1,3 +1,4 @@
+import { legend, cardIcon } from './legend.js'
 import { turntable } from './workshop.js'
 import { openCombos, comboName } from './combos.js'
 import {
@@ -83,7 +84,7 @@ function renderHand() {
   $('#hand').innerHTML = ids
     .map((i) => {
       let c = cards[i]
-      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA, ${c.desc}" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span><strong>${c.name}</strong><small>${faces[i]}</small><em title="${c.kind === 'ring' ? 'Anneau' : 'Ennemi'}">${icon(c.kind === 'ring' ? 'M20 5v6h-6M20 11a8 8 0 1 0-2 7' : 'M12 1v6m0 10v6M1 12h6m10 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2')}</em></span></button>`
+      return `<button data-card="${i}" class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA, ${c.desc}" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span><strong>${c.name}</strong><small>${faces[i]}</small><em title="${c.kind === 'ring' ? 'Anneau' : 'Ennemi'}">${cardIcon(c.kind === 'ring')}</em></span></button>`
     })
     .join('')
   document.querySelectorAll('.card').forEach((el, k) => {
@@ -312,13 +313,20 @@ function draw(previous = null) {
   sound.score(s, busy)
   view.show(s, selected, p.look)
   const banner = $('#forecast')
-  const compact = s.upcoming
-    ? announcement(s)
-        .replace('Fracture temporelle', 'Fracture')
-        .replace('Inversion des pôles', 'Inversion')
-        .replace('Engrenage grippé', 'Blocage')
-        .replace('Fin du tour', 'Ce tour')
-    : ''
+  const compact =
+    s.upcoming?.kind === 'fracture' && !s.upcoming.cancelled
+      ? (s.turn === s.upcoming.turn
+          ? 'Après ce tour'
+          : 'Fin du tour ' + s.upcoming.turn) +
+        ' · Rotation · ' +
+        s.upcoming.label
+      : s.upcoming
+        ? announcement(s)
+            .replace('Fracture temporelle', 'Fracture')
+            .replace('Inversion des pôles', 'Inversion')
+            .replace('Engrenage grippé', 'Blocage')
+            .replace('Fin du tour', 'Ce tour')
+        : ''
   const current = s.active?.label || forecast(s)
   const arrow = icon(
     'M2 12Q12 -2 22 12Q12 26 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -417,6 +425,7 @@ btn('#next', () => turn(1))
 btn('#ring', () => {
   selected = (selected + 1) % 3
   draw()
+  if ($('main').dataset.lesson === '0') lesson(0)
   focusRing()
 })
 btn('#undo', () => {
@@ -424,6 +433,7 @@ btn('#undo', () => {
     s = history.pop()
     save()
     draw()
+    if (!$('#lesson').hidden) lesson(history.length ? 1 : 0)
     sound.play('move')
   }
 })
@@ -503,8 +513,7 @@ function target(i) {
     return
   }
   if (i && !$('#lesson').hidden && +$('main').dataset.lesson < 3) {
-    lesson(2)
-    if (s.target === i) return
+    if (s.target === i) return lesson(2)
   }
   if (busy) return
   if (!i || s.target === i) return inspect(i)
@@ -513,6 +522,7 @@ function target(i) {
     s = aim(s, i)
     save()
     draw()
+    if (!$('#lesson').hidden && +$('main').dataset.lesson < 3) lesson(2)
     sound.play('tap')
   }
 }
@@ -713,55 +723,122 @@ function chooseCard(i) {
   )
 }
 function lesson(n) {
-  const box = $('#lesson')
-  const stages = [
+  const box = $('#lesson'),
+    main = $('main')
+  box.hidden = n >= 5
+  delete main.dataset.coach
+  if (box.hidden) {
+    delete main.dataset.lesson
+    return write('intro32', true)
+  }
+  const h = intent(s, 0),
+    first = s.units[1]
+  const alive = [1, 2].filter((i) => s.units[i].hp)
+  const other = alive.find((i) => i !== s.target) ?? alive[0]
+  const named = (i) =>
+    ({ Gobelin: 'le Gobelin', Squelette: 'le Squelette' })[s.units[i].name] ||
+    s.units[i].name
+  const targetName = named(other)
+  const next = resolve(s).next
+  const left = move(s, 0, -1)
+  const opening =
+    s.turn === 1 &&
+    s.board === 0 &&
+    selected === 0 &&
+    first.name === 'Squelette' &&
+    intent(s, 1).action === 'Épée' &&
+    left &&
+    intent(left, 1).action === 'Vide'
+  const trial = card(s, 2, s.target)
+  const entrave = trial && resolve(trial).next.units[0].hp > next.units[0].hp
+  const canPlay = s.deck
+    .slice(0, 4)
+    .find((id) => [0, 1, 2].some((k) => card(s, id, k)))
+  const e = s.upcoming
+  const rotate = e?.kind === 'fracture' && !e.cancelled
+
+  if (n === 0 && !move(s, selected, -1)) n = 1
+  if (n === 2 && (s.used != null || canPlay == null)) n = 3
+  const steps = [
     [
-      'Les trois anneaux',
-      'Les trois glyphes au-dessus des cartes forment votre action. Tournez un anneau avec les flèches.',
+      'Battez les deux ennemis',
+      opening
+        ? 'Touchez ↺ à gauche d’Action pour priver le Squelette de son attaque.'
+        : 'Vous êtes en bas. Tournez un anneau avec ↺ et observez les trois actions.',
+      'prev',
     ],
     [
-      'Une roue partagée',
-      'Un cran coûte 1 PA et change aussi les intentions ennemies. Touchez un ennemi pour le viser.',
+      intent(s, 1).action === 'Vide' && first.hp
+        ? first.name + ' sur Vide · il passe'
+        : display([h.action, h.element, h.property].join(' · ')),
+      'Les anneaux sont partagés. Touchez ' + targetName + ' pour le viser.',
+      'u' + other,
     ],
     [
       'Une carte par tour',
-      'Glissez une carte sur un ennemi ou un anneau selon sa cible. Vérifiez la cible puis confirmez.',
+      entrave
+        ? 'Glissez Entrave sur ' +
+          named(s.target) +
+          ' puis confirmez pour réduire son attaque.'
+        : 'Touchez une carte, choisissez sa cible puis Jouer. Les gemmes indiquent vos PA.',
+      entrave ? 'entrave' : 'hand',
     ],
     [
-      'Avant de frapper',
-      'Les barres montrent les pertes prévues. Annuler rend vos PA. Résoudre lance les actions dans l’ordre 1, 2, 3.',
+      'Vos PV · ' + s.units[0].hp + ' → ' + next.units[0].hp,
+      'Les numéros donnent l’ordre. Touchez Résoudre pour jouer ce tour.',
+      'go',
     ],
     [
-      'À vous de jouer',
-      'Touchez un de vos trois glyphes pour comparer les rotations. Retrouvez le simulateur dans le guide.',
+      rotate ? 'Rotation après le tour ' + e.turn : 'Prévoir le prochain tour',
+      rotate
+        ? e.label + ' · La roue tournera seule. Aperçu montre le prochain tour.'
+        : 'Touchez le bandeau pour voir la suite sans dépenser de PA.',
+      'forecast',
     ],
   ]
-  box.hidden = n >= stages.length
-  if (box.hidden) {
-    delete $('main').dataset.lesson
-    return write('intro32', true)
+  if (
+    n === 1 &&
+    history.length === 1 &&
+    s.turn === 1 &&
+    s.board === 0 &&
+    h.action === 'Soin' &&
+    h.label === 'Soin 0' &&
+    intent(history[0], 0).action === 'Épée'
+  ) {
+    steps[n] = [
+      'Un soin sans effet',
+      'Vos PV sont déjà au maximum. Touchez Annuler pour récupérer votre PA.',
+      'undo',
+    ]
   }
-  $('main').dataset.lesson = n
-  const [title, desc] = stages[n]
-  box.innerHTML = `<div><b>${n + 1}/5 · ${title}</b> ${desc}</div><div><button id="learn">${n === 4 ? 'Compris' : 'Suite'}</button><button id="skip">Passer</button></div>`
+  const [title, desc, coach] = steps[n]
+  main.dataset.lesson = n
+  main.dataset.coach = coach
+  box.innerHTML = `<div aria-live="polite"><b>${n + 1}/5 · ${title}</b>${desc}</div><div><button id="learn">${n === 4 ? 'Aperçu' : n === 2 ? 'Sans carte' : 'Symboles'}</button><button id="skip">${n === 4 ? 'Terminer' : 'Passer'}</button></div>`
   btn('#skip', () => lesson(5))
-  btn('#learn', () => lesson(n + 1))
+  btn('#learn', () => {
+    if (n === 4) {
+      lesson(5)
+      preview()
+    } else if (n === 2) lesson(3)
+    else legend(modal, s)
+  })
 }
 btn('#info', () =>
   modal(
     'Les anneaux',
-    '<button id="openCombo">Combinaisons</button><button id="logView">Journal</button><button id="deckNow">Pioche</button><h3>' +
+    '<button id="combatLegend">Pictogrammes</button><button id="guide">Tutoriel</button><button id="openCombo">Combinaisons</button><button id="logView">Journal</button><button id="deckNow">Pioche</button><h3>' +
       boards[s.board || 0].name +
       '</h3>' +
       boards[s.board || 0].desc +
       '<p>' +
       roles[s.role || 0].join(' · ') +
       '</p>' +
-      help +
-      '<button id="guide">Revoir le tutoriel</button>',
+      help,
   ),
 )
 $('article').addEventListener('click', (e) => {
+  if (e.target.id === 'combatLegend') legend(modal, pending?.q ?? s)
   if (e.target.id === 'openCombo') openCombos(p, s, modal)
   if (e.target.id === 'logView') showLog()
   if (e.target.id === 'deckNow')
@@ -790,6 +867,8 @@ $('article').addEventListener('click', (e) => {
     )
   if (e.target.id === 'guide') {
     dialog.close()
+    selected = 0
+    draw()
     lesson(0)
   }
 })
@@ -820,6 +899,7 @@ function resume() {
   else {
     $('#lesson').hidden = true
     delete $('main').dataset.lesson
+    delete $('main').dataset.coach
   }
 }
 function start(journey, variant = 0, chapter = null) {

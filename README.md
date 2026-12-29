@@ -18,7 +18,13 @@ Dans **Plateaux**, consultez les indices visuels et les règles des six royaumes
 
 ## Gestes et tutoriel
 
-Le premier combat propose cinq étapes. **Guide → Tutoriel interactif** relance la leçon. Le bouton **?** permet aussi de la revoir en cours de jeu.
+**Tutoriel → Tutoriel interactif** explique la première ligne de la Crypte puis guide cinq gestes dans le combat. Si une partie est déjà en cours, la leçon reprend sur celle-ci. En combat, **? → Tutoriel** permet de revoir les consignes.
+
+**Codex → Pictogrammes** présente les 18 glyphes. Touchez-en un pour connaître son effet. L’onglet **Combat** explique les signes des cartes, des intentions et des barres de vie. En combat, **? → Pictogrammes** met en évidence votre combinaison actuelle.
+
+<img src="screenshots/v35/intro.png" width="220" alt="Lire sa ligne"> <img src="screenshots/v35/step2.png" width="220" alt="Réduire les dégâts"> <img src="screenshots/v35/symbols.png" width="220" alt="Codex des pictogrammes">
+
+Dans la Crypte classique, la Fracture tourne une couronne de 1 à 3 crans après les actions tous les trois tours. La direction et la couronne sont tirées à l’avance. Le bandeau annonce le tour de la rotation et permet de voir le prochain tour, y compris le déplacement lorsqu’il est imminent.
 
 Faites glisser une couronne ou touchez-la puis utilisez les flèches. Maintenez un secteur et relâchez pour comparer les rotations. Les trois glyphes au-dessus de la main indiquent votre combinaison. **Force** ajoute la moitié de la puissance de base, arrondie à l’inférieur. Le Codex permet de tester les combinaisons.
 

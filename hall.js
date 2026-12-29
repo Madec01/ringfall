@@ -1,3 +1,5 @@
+import { glyph } from './alignment.js'
+import { legend } from './legend.js'
 import { openCombos } from './combos.js'
 import { forge } from './smith.js'
 import { chapters, banner, terrainGuide } from './campaign.js'
@@ -82,7 +84,7 @@ export function hall({
   <div class="modes"><button id="free" class="secondary">Combat libre</button>
   <button id="run" class="secondary">Expédition</button>
   <button id="daily">${sigil(icons[4])} Défi du jour</button><button id="atlas">Plateaux</button></div></div></div>
-  <div class="dock">${['Codex', 'Ringpacks', 'Atelier', 'Guide'].map((t, i) => `<button id="dock${i}">${sigil(icons[i])}${t}${i === 1 && (p.pack || p.packs) ? '<b>' + (p.packs + Number(!!p.pack)) + '</b>' : ''}</button>`).join('')}</div>`
+  <div class="dock">${['Codex', 'Ringpacks', 'Atelier', 'Tutoriel'].map((t, i) => `<button id="dock${i}">${sigil(icons[i])}${t}${i === 1 && (p.pack || p.packs) ? '<b>' + (p.packs + Number(!!p.pack)) + '</b>' : ''}</button>`).join('')}</div>`
     sound.controls()
     listen('#installHome', () => install(modal))
     atMenu()
@@ -246,12 +248,13 @@ export function hall({
   function guide() {
     screen(
       'Guide',
-      '<button class="primary" id="teach">Tutoriel interactif</button><button id="guideCombos">Codex des combinaisons</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
+      '<button class="primary" id="teach">Tutoriel interactif</button><button id="guideLegend">Pictogrammes</button><button id="guideCombos">Codex des combinaisons</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
         help +
         `<h3>La main</h3><p>Le deck contient 12 cartes. Jouez une carte par tour. Elle rejoint la défausse, ou le fond de la pioche si elle est persistante. Sans carte jouée, la première carte quitte la main. La défausse revient en fin de pioche quand il reste moins de quatre cartes.</p>
   <h3>Progression</h3><p>Un chapitre déjà gagné rapporte 10 XP et 5 par élimination, plus les découvertes. Les autres combats valent 20 XP. Ajoutez 15 par élimination, 50 pour une victoire, 10 par nouvelle réaction et 25 pour une victoire sans blessure. Le boss accorde 60 XP supplémentaires. Chaque niveau rapporte un Ringpack.</p>
   <h3>Royaumes</h3>${boards.map((b, i) => `<details><summary>${b.name} · ${unlocks[i] <= p.wins ? 'Ouvert' : unlocks[i] + ' victoires'}</summary><p>${b.desc} Gardien · ${bosses[i]}. ${talents[i][2]}</p></details>`).join('')}`,
     )
+    listen('#guideLegend', () => legend(modal))
     listen('#guideCombos', () => openCombos(p, null, modal))
     listen('#teach', () => {
       const { s, run } = session()
@@ -265,6 +268,33 @@ export function hall({
     })
   }
   function prepare(mode, active, tutorial = false) {
+    if (tutorial) {
+      screen(
+        'Premier tour',
+        `
+      <div id="primer"><p>Vous êtes en bas de la roue. Battez les deux ennemis avant de perdre tous vos points de vie.</p>
+      <b>Lisez votre ligne du bord vers le centre.</b>
+      <div class="exampleLine">${[
+        ['Épée', 'Action', '10 dégâts'],
+        ['Feu', 'Élément', '+2 dégâts'],
+        ['Simple', 'Propriété', 'Sans bonus'],
+      ]
+        .map(
+          ([key, title, desc]) =>
+            `<div>${title}${glyph(key)}<b>${key}</b>${desc}</div>`,
+        )
+        .join('')}</div>
+      <p>Votre épée vaut 12, mais le Gobelin protège votre cible. Votre attaque inflige donc <b>0 dégât</b>.</p>
+      <p><b>Comment le contourner ?</b> Un cran coûte 1 des 3 points d’action (PA). Il change aussi les symboles des ennemis. Essayez sur la roue.</p>
+      <button class="primary" id="begin">Jouer le premier tour</button></div>`,
+        guide,
+      )
+      listen('#begin', () => {
+        write('intro32', false)
+        start(null)
+      })
+      return
+    }
     const daily = mode === 'daily',
       free = mode === 'free'
     const role = daily ? 0 : p.role
@@ -308,7 +338,6 @@ export function hall({
         }),
     )
     listen('#begin', () => {
-      if (tutorial) write('intro32', false)
       let run = free ? null : expedition(p, daily)
       if (run) run.camp = true
       start(run)
