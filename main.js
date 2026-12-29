@@ -1,4 +1,4 @@
-import { tactic } from './tactics.js'
+import { faces, bindDrop } from './hand.js'
 import { chapters, terrainGuide } from './campaign.js'
 import { applicationSettings, startUpdates } from './application.js'
 import { hall } from './hall.js'
@@ -66,12 +66,89 @@ function renderHand() {
   $('#hand').innerHTML = ids
     .map((i) => {
       let c = cards[i]
-      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span>${c.name}<small>${tactic(c)[0]}</small></span></button>`
+      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA, ${c.desc}" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span><strong>${c.name}</strong><small>${faces[i]}</small><em>${c.kind === 'ring' ? 'Anneau' : 'Ennemi'}</em></span></button>`
     })
     .join('')
-  document
-    .querySelectorAll('.card')
-    .forEach((el, k) => (el.onclick = () => chooseCard(ids[k])))
+  document.querySelectorAll('.card').forEach((el, k) => {
+    const id = ids[k]
+    el.onclick = () => chooseCard(id)
+    if (!busy && !s.result) dropCard(el, id)
+  })
+}
+function dropCard(el, id) {
+  const origin = s,
+    enemy = cards[id].kind === 'enemy'
+  const locate = (e) => {
+    const { x, y, r } = point(e)
+    if (enemy) {
+      for (const i of [1, 2]) {
+        const box = $('#u' + i).getBoundingClientRect()
+        if (
+          s.units[i].hp &&
+          ((e.clientX >= box.left &&
+            e.clientX <= box.right &&
+            e.clientY >= box.top &&
+            e.clientY <= box.bottom) ||
+            Math.hypot(x - (i === 1 ? -3.92 : 3.92), y + 3.9) < 1.53)
+        )
+          return i
+      }
+    } else if (r >= 0.9 && r <= 4.78) return r > 3.25 ? 0 : r > 2.1 ? 1 : 2
+    return -1
+  }
+  bindDrop(el, {
+    locate,
+    preview(k) {
+      if (origin !== s || busy) return
+      if (!$('#heldCard')) {
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<div id="heldCard"><i style="' + imageStyle(id) + '"></i></div>',
+        )
+        $('main').dataset.drop = enemy ? 'enemy' : 'ring'
+      }
+      const q = card(s, id, k),
+        c = cards[id]
+      const msg =
+        s.used !== null
+          ? 'Une carte par tour · Annulez pour changer'
+          : s.ap < c.cost
+            ? 'Il manque ' + (c.cost - s.ap) + ' PA'
+            : k < 0
+              ? enemy
+                ? 'Déposez sur un ennemi'
+                : 'Déposez sur une couronne'
+              : !q
+                ? 'Couronne gelée'
+                : (enemy ? s.units[k].name : names[k]) +
+                  ' · ' +
+                  (s.ap - c.cost) +
+                  ' PA restants'
+      $('#hero').dataset.hint = c.name + ' · ' + msg
+      for (const i of [1, 2])
+        $('#u' + i).classList.toggle('dropTarget', !!q && enemy && i === k)
+      paint((q || s).units, q || s)
+      if (!enemy) view.show(s, q ? k : selected, p.look)
+      if (q && !enemy) $('#board').dataset.ring = k
+      else delete $('#board').dataset.ring
+    },
+    finish(k) {
+      $('#heldCard')?.remove()
+      delete $('main').dataset.drop
+      delete $('#hero').dataset.hint
+      delete $('#board').dataset.ring
+      for (const i of [1, 2]) $('#u' + i).classList.remove('dropTarget')
+      if (busy || origin !== s) return
+      const q = card(s, id, k)
+      if (q) {
+        if (!enemy) selected = k
+        apply(q, 'card')
+      } else {
+        paint()
+        view.show(s, selected, p.look)
+      }
+    },
+  })
 }
 const bar = (u, after = u) =>
   '<span class="bar" style="--life:' +
@@ -84,13 +161,13 @@ const bar = (u, after = u) =>
   u.max +
   (u.shield ? '  ◈ ' + u.shield : '') +
   '</span>'
-function paint(units = s.units) {
-  const after = busy ? units : resolve(s).next.units
+function paint(units = s.units, state = s) {
+  const after = busy ? units : resolve(state).next.units
   units.forEach((u, i) => {
     let el = $('#u' + i),
-      e = intent(s, i)
+      e = intent(state, i)
     el.hidden = !u.hp
-    el.classList.toggle('mark', s.target === i)
+    el.classList.toggle('mark', state.target === i)
     el.innerHTML =
       '<i>' +
       (i + 1) +
@@ -112,6 +189,7 @@ function paint(units = s.units) {
   $('#health').innerHTML = heart + bar(units[0], after[0])
 }
 function draw() {
+  sound.score(s, busy)
   view.show(s, selected, p.look)
   $('#forecast').textContent = s.board ? forecast(s) : 'La Crypte · Règle'
   $('#forecast').hidden = false
@@ -145,7 +223,8 @@ function apply(next, fx = 'move') {
   sound.play(fx)
   save()
   draw()
-  if (!$('#lesson').hidden) lesson(1)
+  if (!$('#lesson').hidden)
+    lesson(fx === 'card' ? 3 : Math.max(1, +$('main').dataset.lesson))
 }
 function turn(d) {
   if (s.board === 3 && !legalRotation(s, selected))
@@ -205,6 +284,10 @@ function inspect(i) {
   )
 }
 function target(i) {
+  if (i && !$('#lesson').hidden && +$('main').dataset.lesson < 3) {
+    lesson(2)
+    if (s.target === i) return
+  }
   if (!i || s.target === i) return inspect(i)
   if (!busy && s.units[i].hp) {
     history = history.map((q) => aim(q, i))
@@ -342,25 +425,44 @@ function chooseCard(i) {
       btn('#use', () => {
         dialog.close()
         if (!enemy) selected = k
-        apply(q)
+        apply(q, 'card')
       })
   }
   choose(enemy ? s.target : selected)
 }
 function lesson(n) {
   const box = $('#lesson')
-  box.hidden = n > 1
-  if (n > 1) return write('intro', true)
-  box.innerHTML =
-    (n
-      ? '<b>Visez une figurine.</b> Maintenez son intention pour voir le calcul. Vous jouez en premier.'
-      : '<b>Glissez sur un anneau.</b> Un cran coûte 1 PA. Les ennemis utilisent les mêmes anneaux.') +
-    '<br>' +
-    (n ? '' : '<button id="skip">Passer</button>') +
-    '<button id="learn">' +
-    (n ? 'Compris' : 'Suite ›') +
-    '</button>'
-  if (!n) btn('#skip', () => lesson(2))
+  const stages = [
+    [
+      'Les trois anneaux',
+      'Alignez arme, élément et propriété sous votre héros. Tournez une couronne avec les flèches.',
+    ],
+    [
+      'Une roue partagée',
+      'Un cran coûte 1 PA et change aussi les intentions ennemies. Touchez un ennemi pour le viser.',
+    ],
+    [
+      'Une carte par tour',
+      'Glissez une carte sur un ennemi ou un anneau selon sa cible. Relâchez ailleurs pour annuler.',
+    ],
+    [
+      'Avant de frapper',
+      'Les barres montrent les pertes prévues. Annuler rend vos PA. Résoudre lance les actions dans l’ordre 1, 2, 3.',
+    ],
+    [
+      'À vous de jouer',
+      'Les anneaux restent en place. Essayez Eau puis Foudre, ou Glace puis Marteau. Touchez ? pour les règles.',
+    ],
+  ]
+  box.hidden = n >= stages.length
+  if (box.hidden) {
+    delete $('main').dataset.lesson
+    return write('intro32', true)
+  }
+  $('main').dataset.lesson = n
+  const [title, desc] = stages[n]
+  box.innerHTML = `<div><b>${n + 1}/5 · ${title}</b> ${desc}</div><div><button id="learn">${n === 4 ? 'Compris' : 'Suite'}</button><button id="skip">Passer</button></div>`
+  btn('#skip', () => lesson(5))
   btn('#learn', () => lesson(n + 1))
 }
 btn('#info', () =>
@@ -419,8 +521,11 @@ function resume() {
   sound.realm(s.board || 0)
   if (!view) view = stage($('main canvas'), opts)
   draw()
-  if (!read('intro', false) && !s.result) lesson(0)
-  else $('#lesson').hidden = true
+  if (!read('intro32', false) && !s.result) lesson(0)
+  else {
+    $('#lesson').hidden = true
+    delete $('main').dataset.lesson
+  }
 }
 function start(journey, variant = 0, chapter = null) {
   run = journey
@@ -601,6 +706,8 @@ function trail(e, c, d) {
     d +
     'ms" viewBox="0 0 100 100"><path pathLength="100" d="' +
     path +
+    '"/><path class="glint" pathLength="100" d="' +
+    path +
     '"/></svg>'
 }
 function burst(i, diff, c, d, element) {
@@ -618,7 +725,9 @@ function burst(i, diff, c, d, element) {
     diff +
     '</b>'
   if (!opts.reduced)
-    for (let j = 0; j < 20; j++) {
+    html += '<span class="impactBloom" style="' + pos + '"></span>'
+  if (!opts.reduced)
+    for (let j = 0; j < (opts.low ? 7 : 13); j++) {
       const size = 20 + Math.random() * 65,
         a = j * 2.4
       html +=
@@ -649,7 +758,8 @@ btn('#go', async () => {
     return
   }
   if (s.result) return end()
-  lesson(2)
+  const teaching = !$('#lesson').hidden
+  lesson(5)
   busy = true
   skip = false
   draw()
@@ -718,6 +828,7 @@ btn('#go', async () => {
   s = next
   history = []
   draw()
+  if (teaching && !s.result) lesson(4)
   if (s.result) sound.play(s.result)
 })
 const ui = hall({

@@ -18,11 +18,18 @@ try {
   p.on('pageerror', (e) => errors.push(e.message))
   // Measure the long looping track downstream of its gain, excluding sound effects.
   await p.addInitScript(() => {
+    const gainConnect = GainNode.prototype.connect
+    GainNode.prototype.connect = function (node, ...args) {
+      if (node === this.context.destination && !window.master)
+        window.master = this
+      return gainConnect.call(this, node, ...args)
+    }
     const connect = AudioBufferSourceNode.prototype.connect
     AudioBufferSourceNode.prototype.connect = function (node, ...args) {
       if (this.loop && this.buffer.duration > 60) {
         const meter = this.context.createAnalyser()
-        node.connect(meter)
+        window.master.connect(meter)
+        if (this.buffer.duration < 74) window.duelBus = node
         const buffer = new Float32Array(meter.fftSize)
         window.peak = () => {
           meter.getFloatTimeDomainData(buffer)
@@ -60,6 +67,8 @@ try {
   await p.tap('#free')
   await p.tap('#begin')
   await p.tap('#skip')
+  await p.waitForFunction(() => window.duelBus?.gain.value > 0.5)
+  console.log('Duel playback OK')
   await p.tap('#prev')
   const saved = await p.evaluate(() => localStorage.getItem('ringfall1.state'))
   await p.context().setOffline(true)

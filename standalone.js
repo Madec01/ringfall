@@ -15,7 +15,7 @@ function data(file) {
   )
 }
 const js = read('game.js')
-  .replace('assets/music.mp3', data('assets/music.mp3'))
+  .replace(/assets\/(?:music|duel|vault|foley)\.mp3/g, (file) => data(file))
   .replaceAll('</script>', '<\\/script>')
 const css = read('style.css').replace(
   /url\((assets\/[^)]+)\)/g,

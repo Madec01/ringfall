@@ -66,6 +66,7 @@ export function hall({
     close()
     $('main').hidden = true
     root.hidden = false
+    sound.score(null)
     sound.realm(0)
     root.className = 'home'
     root.innerHTML = `
@@ -243,17 +244,28 @@ export function hall({
   function guide() {
     screen(
       'Guide',
-      help +
+      '<button class="primary" id="teach">Tutoriel interactif</button><p>Apprenez à tourner les anneaux, viser et glisser une carte. Vous pouvez passer chaque étape.</p>' +
+        help +
         `<h3>La main</h3><p>Le deck contient 12 cartes. Jouez une carte par tour. Elle rejoint la défausse, ou le fond de la pioche si elle est persistante. Sans carte jouée, la première carte quitte la main. La défausse revient en fin de pioche quand il reste moins de quatre cartes.</p>
   <h3>Progression</h3><p>Chaque combat terminé vaut 20 XP. Ajoutez 15 par élimination, 50 pour une victoire, 10 par nouvelle réaction et 25 pour une victoire sans blessure. Le boss accorde 60 XP supplémentaires. Chaque niveau rapporte un Ringpack.</p>
   <h3>Royaumes</h3>${boards.map((b, i) => `<details><summary>${b.name} · ${unlocks[i] <= p.wins ? 'Ouvert' : unlocks[i] + ' victoires'}</summary><p>${b.desc} Gardien · ${bosses[i]}. ${talents[i][2]}</p></details>`).join('')}`,
     )
+    listen('#teach', () => {
+      const { s, run } = session()
+      if (s && !s.result) {
+        write('intro32', false)
+        resume()
+      } else if (run?.camp) {
+        write('intro32', false)
+        camp()
+      } else prepare('free', false, true)
+    })
   }
-  function prepare(mode, active) {
+  function prepare(mode, active, tutorial = false) {
     const daily = mode === 'daily',
       free = mode === 'free'
     const role = daily ? 0 : p.role
-    const refresh = () => prepare(mode, active)
+    const refresh = () => prepare(mode, active, tutorial)
     screen(
       free ? 'Combat libre' : daily ? 'Défi du jour' : 'Expédition',
       `
@@ -293,6 +305,7 @@ export function hall({
         }),
     )
     listen('#begin', () => {
+      if (tutorial) write('intro32', false)
       let run = free ? null : expedition(p, daily)
       if (run) run.camp = true
       start(run)

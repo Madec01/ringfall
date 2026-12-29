@@ -107,3 +107,9 @@ test('Les cinq classes influencent le calcul', () => {
   cursed.units[0].hp = 24
   assert.equal(intent(cursed, 0).label, 'Épée 18')
 })
+
+import { faces } from './hand.js'
+test('La main fournit un résumé pour chaque carte', () => {
+  assert.equal(faces.length, cards.length)
+  for (const c of cards) assert.ok(faces[c.id].trim().length > 0)
+})

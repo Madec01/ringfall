@@ -1169,3 +1169,298 @@ dialog .panorama h2 {
   border: none;
   border-inline: 3px solid currentColor;
 }
+main {
+  --foot: clamp(164px, 22dvh, 230px);
+}
+#hand .card {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  isolation: isolate;
+  height: calc(var(--foot) - 24px);
+  width: min(12vw, 15dvh);
+  border-radius: 9px;
+  overflow: visible;
+}
+#hand .card:before {
+  inset: 4px 4px auto;
+  height: 45%;
+  border-radius: 6px 6px 0 0;
+}
+#hand .card span {
+  inset: 45% 3px 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 0 0 6px 6px;
+  padding: 3px 1px 2px;
+  background: linear-gradient(#302332, #100e1a 80%);
+  border-color: var(--frame);
+}
+#hand strong {
+  font: bold clamp(13px, 1.8dvh, 18px)/1 ale;
+  color: #ffe7ad;
+}
+#hand small {
+  font: clamp(12px, 1.68dvh, 17px)/1.01 ale;
+  color: #fff4e1;
+  margin: 0;
+  text-wrap: balance;
+}
+#hand em {
+  font: 11px/1 ale;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--frame);
+}
+#hand .lifted {
+  opacity: 0.45;
+}
+#heldCard {
+  position: fixed;
+  pointer-events: none;
+  z-index: 90;
+  top: 0;
+  left: 0;
+}
+#heldCard i {
+  display: block;
+  position: absolute;
+  bottom: 22px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid #ffdd95;
+  box-shadow: 0 0 14px #ffe2a2;
+  background: var(--sheet) var(--pos) / 460% 460%;
+}
+main[data-drop] #hero > * {
+  visibility: hidden;
+}
+#hero[data-hint]:after {
+  content: attr(data-hint);
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 6px 3px;
+  background: #110d1fee;
+  color: #ffe3a9;
+  font: bold 16px ale;
+  pointer-events: none;
+  z-index: 6;
+}
+main[data-drop='enemy'] .unit:not(#u0),
+main[data-lesson='1'] .unit:not(#u0),
+main[data-lesson='0'] #controls,
+main[data-lesson='2'] #hand,
+main[data-lesson='3'] #go {
+  box-shadow: 0 0 12px #f4b94a;
+  border-radius: 7px;
+}
+.unit.dropTarget {
+  outline: 3px solid #86fff5;
+  background: #103845;
+}
+#board[data-ring]:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  border: 2px solid #8ffffa;
+  box-shadow:
+    inset 0 0 18px #76ffee,
+    0 0 10px #76ffee;
+  border-radius: 100%;
+  width: 92%;
+  height: 76%;
+}
+#board[data-ring='1']:after {
+  width: 63%;
+  height: 52%;
+}
+#board[data-ring='2']:after {
+  width: 41%;
+  height: 34%;
+}
+#lesson {
+  z-index: 6;
+}
+@media (max-width: 1000px), (max-aspect-ratio: 6/5) {
+  main {
+    --foot: clamp(205px, 31.5dvh, 300px);
+  }
+  #hand {
+    gap: min(1.7vw, 12px);
+    width: min(100%, 520px);
+  }
+  #hand .card {
+    width: 23.6%;
+    height: calc(var(--foot) - 98px);
+    min-height: 110px;
+  }
+  #hand strong {
+    font-size: clamp(12px, 3.55vw, 16px);
+  }
+  #hand small {
+    font-size: clamp(12px, 3.38vw, 16px);
+  }
+  #hand em {
+    font-size: 10px;
+  }
+  #hand .card:before {
+    height: 40%;
+  }
+  #hand .card span {
+    top: 40%;
+  }
+  #lesson {
+    position: fixed;
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: left;
+    padding: 6px 10px;
+    gap: 6px;
+    line-height: 1.04;
+    font-size: 14px;
+    min-height: var(--head);
+  }
+  #lesson button {
+    display: block;
+    padding: 4px 7px;
+    margin: 2px;
+    font: 13px ale;
+  }
+  #lesson b {
+    display: block;
+  }
+  #hero[data-hint]:after {
+    font-size: 14px;
+  }
+}
+@media (max-height: 740px) and (max-width: 1000px) {
+  #hand .card {
+    height: calc(var(--foot) - 84px);
+  }
+  #hand .card span {
+    top: 34%;
+  }
+  #hand .card:before {
+    height: 34%;
+  }
+  #hand small,
+  #hand strong {
+    font-size: 12px;
+  }
+  #hand em {
+    font-size: 9px;
+  }
+}
+main {
+  grid-template-columns: minmax(0, 1fr);
+}
+#hand,
+#hand .card {
+  min-width: 0;
+}
+#hand .card {
+  aspect-ratio: auto;
+}
+#hand .card:before {
+  background-size: 460% 460%;
+}
+@media (max-width: 1000px), (max-aspect-ratio: 6/5) {
+  #hand .card {
+    flex: 1;
+  }
+}
+#hand .card span {
+  background: radial-gradient(ellipse at 50% -20%, #51353a, #17111e 70%);
+  box-shadow: inset 0 0 0 1px #ffefad2e;
+}
+#hand .card strong {
+  display: block;
+  width: 100%;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #deb87852;
+}
+#hand .card em {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+#hand .card em:before,
+#hand .card em:after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+  background: var(--frame);
+}
+#hand .card:before {
+  box-shadow: inset 0 0 6px #090411;
+}
+#hand .card.active {
+  outline: 2px solid #9af9fd;
+  box-shadow: 0 0 16px #71f6ff;
+}
+.trail path {
+  stroke-width: 1.55;
+  opacity: 0.5;
+  filter: blur(0.8px);
+}
+.trail .glint {
+  stroke-width: 0.35;
+  stroke: #fff9de;
+  filter: none;
+}
+.impactBloom {
+  position: absolute;
+  pointer-events: none;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff6c4 0%,
+    var(--c) 15%,
+    transparent 66%
+  );
+  mix-blend-mode: screen;
+  animation: bloom var(--time) both;
+}
+@keyframes bloom {
+  from {
+    transform: translate(-50%, -50%) scale(0.12);
+  }
+  24% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.7);
+    opacity: 0;
+  }
+}
+#effect i {
+  border-radius: 80% 10%;
+  background: linear-gradient(white, var(--c));
+  width: 3px;
+}
+#effect b {
+  font: bold 29px cin;
+  -webkit-text-stroke: 1px #1a1011;
+  paint-order: stroke fill;
+}
+#lesson {
+  background: linear-gradient(110deg, #352235, #0e0917);
+  border-color: #d6ab67;
+}

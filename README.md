@@ -14,6 +14,14 @@ Choisissez **Campagne** pour une série de cinq combats rejouables. Un chapitre 
 
 Dans **Plateaux**, consultez les indices visuels et les règles des six royaumes. En combat, touchez la prévision au-dessus du plateau pour anticiper le prochain tour. La campagne se termine à l’Observatoire face à Orion. L’Horlogerie interdite et ses rotations inversées sont réservées aux expéditions.
 
+## Gestes et tutoriel
+
+Le premier combat propose cinq étapes. **Guide → Tutoriel interactif** relance la leçon. Le bouton **?** permet aussi de la revoir en cours de jeu.
+
+Lisez le coût, le résumé et la cible directement dans la main. Faites glisser une carte **Ennemi** sur sa figurine ou son encadré. Pour une carte **Anneau**, visez une couronne. Le contour turquoise indique la cible valide. Les intentions et les barres de vie prévisualisent le résultat. Relâchez sur la cible pour engager la carte ou ailleurs pour la ranger. **Annuler** rend les PA. Une pression courte conserve la fiche complète et la sélection par boutons.
+
+<img src="screenshots/tutoriel.png" alt="Leçon dans la Crypte" width="225"> <img src="screenshots/depot.png" alt="Aperçu de la rotation" width="225">
+
 ## Premier tour
 
 Choisissez **Combat libre**, puis **Entrer dans la Crypte**. Glissez sur l’anneau extérieur ou utilisez les flèches. Touchez le nom entre les flèches pour passer à la couronne suivante. Un cran coûte un point d’action.
@@ -35,7 +43,7 @@ Le losange indique votre cible. Touchez l’autre ennemi pour le viser. Maintene
 
 ## Accueil et musique
 
-À chaque ouverture ou rechargement, **Reprendre** permet de retrouver la partie sauvegardée depuis le menu. Le premier geste lance la musique si le volume est activé. Le bouton **Musique** permet de la couper ou de la réactiver. Les trois volumes sont indépendants dans les réglages.
+À chaque ouverture ou rechargement, **Reprendre** permet de retrouver la partie sauvegardée depuis le menu. Le premier geste lance la musique si le volume est activé. Le bouton **Musique** permet de la couper ou de la réactiver. Les trois volumes sont indépendants dans les réglages. Le thème du menu passe en fondu à une partition de combat. Son intensité augmente à la résolution, dès le tour 5, face au boss ou à 22 PV et moins.
 
 ## Installation et sauvegarde
 
@@ -56,7 +64,7 @@ npm run build
 python3 -m http.server 3000 --directory dist
 ```
 
-Pour contrôler la sortie musicale et la reprise hors connexion avec le serveur local lancé, exécutez `node music.test.mjs`. Après la compilation, lancez `node pwa.test.mjs` avec Chromium pour vérifier l’installation, les mises à jour et la reprise hors ligne. Ouvrez http://localhost:3000/. Pour vérifier une expédition complète, exécutez dans un deuxième terminal `node browser.test.mjs` avec Chromium. CHROME permet de choisir son exécutable. URL change la cible du test et SHOTS désigne le répertoire de captures. Le script utilise un profil de navigateur temporaire. `npm run standalone` génère Ringfall.html avec les ressources intégrées.
+Lancez `node drag.test.mjs` pour vérifier le tutoriel, le dépôt sur chaque couronne, le ciblage, l’annulation et la résolution. Pour contrôler la sortie musicale et la reprise hors connexion avec le serveur local lancé, exécutez `node music.test.mjs`. Après la compilation, lancez `node pwa.test.mjs` avec Chromium pour vérifier l’installation, les mises à jour et la reprise hors ligne. Ouvrez http://localhost:3000/. Pour vérifier une expédition complète, exécutez dans un deuxième terminal `node browser.test.mjs` avec Chromium. CHROME permet de choisir son exécutable. URL change la cible du test et SHOTS désigne le répertoire de captures. Le script utilise un profil de navigateur temporaire. `npm run standalone` génère Ringfall.html avec les ressources intégrées.
 
 Le workflow Pages publie dist à chaque mise à jour de main. Un tag vX.Y.Z lance la création d’une version téléchargeable.
 

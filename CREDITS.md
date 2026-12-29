@@ -1,11 +1,12 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 1.0.0.
+Jeu original pour MaDeC Games, version 3.2.0.
 
 ## Son
 
 - **La crypte**, 75 secondes. Composition et enregistrement instrumentaux générés ensemble pour ce jeu avec OpenAI Sound. Cordes graves, piano et cloches. Le fichier WAV original a été converti en MP3 à 112 kbit/s avec fondus d’entrée et de sortie. Aucun extrait ni référence musicale tiers. Cette création originale n’est pas présentée comme une piste CC0. [Conditions OpenAI, propriété des sorties](https://openai.com/policies/terms-of-use/).
-- Effets mécaniques, coups, protection, soin, ambiance et fins de combat synthétisés en temps réel dans audio.js par oscillateurs, enveloppes et bruit filtré. Aucun échantillon externe.
+- **Les cinq sceaux**, 72 secondes, `assets/duel.mp3`. Composition et enregistrement instrumentaux originaux créés ensemble avec OpenAI Sound pour les combats. Cordes rythmiques, cors et percussions. Conversion MP3 à 144 kbit/s et fondus. Le moteur module le volume et le filtre selon le combat.
+- **Voûte**, `assets/vault.mp3`, ambiance de crypte créée avec OpenAI Sound. **Mécanismes et armes**, `assets/foley.mp3`, montage de trois bandes originales créées avec OpenAI Sound pour le jeu. Papier, cliquets, chocs de métal et roulement de pierre. Le moteur découpe et superpose les sons à la lecture. Ces nouvelles créations suivent les mêmes conditions OpenAI que le thème du menu.
 
 ### Sources examinées et écartées
 
