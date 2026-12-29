@@ -558,6 +558,80 @@ function icons(group) {
     positions.needsUpdate = uvs.needsUpdate = true
   }
 }
+// Fixed inlays on the bezel share one canvas and one draw call.
+function bezel(group) {
+  const map = paint(1024, 5.08, () => {}),
+    c = map.image.getContext('2d')
+  const border = flat(group, 4.52, 5.08, 0.009, map, {
+    transparent: true,
+    depthWrite: false,
+  })
+  let lastBoard = -1
+  return (board) => {
+    if (lastBoard === board) return
+    lastBoard = board
+    border.visible = !!board
+    if (!board) return
+    const light = ['', '#ff9d47', '#46ffe3', '#c6f7ff', '#e1b5ff', '#fac572'][
+      board
+    ]
+    c.clearRect(-6, -6, 12, 12)
+    c.save()
+    c.strokeStyle = light
+    c.fillStyle = ['', '#862a10', '#0a4553', '#438ed9', '#62289e', '#79441f'][
+      board
+    ]
+    c.lineWidth = 0.024
+    c.shadowBlur = 8
+    c.shadowColor = light
+    for (let i = 0; i < 32; i++) {
+      c.save()
+      c.rotate((i * τ) / 32)
+      c.translate(0, -4.59)
+      c.beginPath()
+      if (board === 1) {
+        c.moveTo(-0.31, 0)
+        c.lineTo(-0.16, -0.16)
+        c.lineTo(-0.1, -0.09)
+        c.lineTo(0.1, i % 2 ? -0.25 : -0.4)
+        c.lineTo(0.13, -0.13)
+        c.lineTo(0.31, 0)
+      } else if (board === 2) {
+        c.moveTo(-0.46, 0)
+        c.bezierCurveTo(-0.15, -0.03, 0.04, -0.48, 0.35, -0.19)
+        c.bezierCurveTo(0.12, -0.25, 0.25, 0, 0.46, 0)
+      } else if (board === 3) {
+        c.moveTo(-0.17, 0)
+        c.lineTo(-0.12, -0.17)
+        c.lineTo(0, i % 2 ? -0.28 : -0.46)
+        c.lineTo(0.12, -0.17)
+        c.lineTo(0.17, 0)
+        c.lineTo(0, -0.11)
+        c.lineTo(0, i % 2 ? -0.28 : -0.46)
+      } else if (board === 4) {
+        c.translate(0, -0.19)
+        for (let j = 0; j < 4; j++) {
+          c.lineTo(0, i % 2 ? -0.1 : -0.22)
+          c.lineTo(0.037, -0.037)
+          c.rotate(π / 2)
+        }
+        c.closePath()
+      } else {
+        c.moveTo(-0.24, 0)
+        c.lineTo(-0.2, -0.26)
+        c.lineTo(0.2, -0.26)
+        c.lineTo(0.24, 0)
+      }
+      c.fill()
+      c.stroke()
+      c.restore()
+    }
+    if (board === 4) line(c, 4.78, 0.018, light)
+    c.restore()
+    map.needsUpdate = true
+  }
+}
+
 export function wheel() {
   const group = new T.Group()
   const brass = new T.MeshStandardMaterial({
@@ -568,7 +642,8 @@ export function wheel() {
   })
   body(group, brass)
   const spin = mechanism(group, brass)
-  const overlay = terrain(group)
+  const overlay = terrain(group),
+    trimBoard = bezel(group)
   const draw = icons(group)
   const rings = bounds.map(([a, b], i) => {
     const rim = flat(group, a, b, 0, face(a, b, i))
@@ -612,8 +687,25 @@ export function wheel() {
     motion = 0,
     dirty = true,
     lockedAt = -1
+  let assembling = null
+  function assemble(fast) {
+    assembling = { speed: fast ? 2 : 1, begin: null }
+    rings.forEach((r, i) => {
+      r.offset = r.delta = [-3, 4, -5][i] * step
+      r.start = null
+    })
+    dirty = true
+  }
   function update(labels, selected, alive = [true, true, true], state) {
+    if (assembling) {
+      assembling = null
+      rings.forEach((r) => {
+        r.delta = r.offset = r.rim.rotation.z = 0
+      })
+      dirty = true
+    }
     const board = state?.board || 0
+    trimBoard(board)
     overlay.show(state, [0, 1, 2].includes(selected) ? selected : 0)
     brass.color.setHex(
       [0xe6a45e, 0xff7243, 0x6bc9ad, 0xb7cde6, 0xbc8cf5, 0xffc05f][board],
@@ -639,11 +731,25 @@ export function wheel() {
     lines.forEach((l, i) => (l.visible = alive[i]))
   }
   function tick(t, reduced = false) {
+    if (assembling && assembling.begin === null) {
+      assembling.begin = t
+      lockedAt = t + 1.04 / assembling.speed
+    }
     let energy = 0
     rings.forEach((r, i) => {
       if (r.delta !== 0) {
         if (r.start === null) r.start = t
-        const f = reduced ? 1 : Math.min(1, Math.max(0, (t - r.start) / 0.315))
+        const f = reduced
+          ? 1
+          : assembling
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  ((t - assembling.begin) * assembling.speed - i * 0.18) / 0.78,
+                ),
+              )
+            : Math.min(1, Math.max(0, (t - r.start) / 0.315))
         const delta = r.offset * (1 - f) ** 2 * (1 - 2 * f)
         motion += (delta - r.delta) * [1, -0.75, 0.58][i]
         r.delta = delta
@@ -652,6 +758,7 @@ export function wheel() {
         dirty = true
       }
     })
+    if (assembling && rings.every((r) => !r.delta)) assembling = null
     if (dirty) draw(rings)
     dirty = false
     spin(reduced ? 0 : t, motion)
@@ -681,7 +788,7 @@ export function wheel() {
     )
     last = t
   }
-  return { group, update, tick }
+  return { group, update, tick, assemble }
 }
 
 // Painted in world space so terrain stays still while the sectors travel.

@@ -1,3 +1,4 @@
+import { chapters, banner, terrainGuide } from './campaign.js'
 import { install, atMenu } from './application.js'
 import { backup, restore, write, read } from './save.js'
 import { openWorkshop } from './workshop.js'
@@ -72,12 +73,15 @@ export function hall({
   <div class="welcome"><div class="brand">Ringfall</div><div class="motto">Les anneaux du destin</div>
   <div class="start">
   ${active ? `<button class="primary" id="resume">Reprendre <small>${boards[s?.board || run?.board || 0].name} · ${run ? 'Étape ' + (run.step + 1) : 'Tour ' + s.turn}</small></button>` : ''}
-  <button id="free" class="${!active && !p.wins ? 'primary' : 'secondary'}">${sigil(icons[5])} Combat libre</button>
-  <button id="run" class="${!active && p.wins ? 'primary' : 'secondary'}">Expédition <span>›</span></button>
-  <button id="daily">${sigil(icons[4])} Défi du jour</button></div></div>
+  <button id="campaign" class="${active ? 'secondary' : 'primary'}">${sigil(icons[3])} Campagne <small>${p.chapters || 0}/5</small></button>
+  <div class="modes"><button id="free" class="secondary">Combat libre</button>
+  <button id="run" class="secondary">Expédition</button>
+  <button id="daily">${sigil(icons[4])} Défi du jour</button><button id="atlas">Plateaux</button></div></div></div>
   <div class="dock">${['Codex', 'Ringpacks', 'Atelier', 'Guide'].map((t, i) => `<button id="dock${i}">${sigil(icons[i])}${t}${i === 1 && (p.pack || p.packs) ? '<b>' + (p.packs + Number(!!p.pack)) + '</b>' : ''}</button>`).join('')}</div>`
     listen('#installHome', () => install(modal))
     atMenu()
+    listen('#campaign', campaign)
+    listen('#atlas', atlas)
     listen('#prefs', () => options(true))
     listen('#profile', stats)
     listen('#amber', () => packs())
@@ -88,6 +92,76 @@ export function hall({
     listen('#resume', () => (run?.camp ? camp() : resume()))
     for (let mode of ['run', 'daily', 'free'])
       listen('#' + mode, () => prepare(mode, active))
+  }
+  function atlas() {
+    screen(
+      'Atlas des plateaux',
+      '<p>Choisissez un plateau pour lire ses règles. Les conditions d’accès concernent les expéditions.</p><div class="route">' +
+        boards
+          .map((b, i) => `<button data-atlas="${i}">${banner(i)}</button>`)
+          .join('') +
+        '</div>',
+    )
+    root.querySelectorAll('[data-atlas]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          const i = +el.dataset.atlas
+          modal(
+            'Plateau ' + (i + 1),
+            terrainGuide(i) +
+              `<p>Expédition · ${unlocks[i] <= p.wins ? 'Accessible' : unlocks[i] + ' victoires requises'}<br>Gardien · ${bosses[i]} · ${talents[i][2]}</p>`,
+          )
+        }),
+    )
+  }
+  function campaign() {
+    const cleared = p.chapters || 0
+    screen(
+      'Les cinq sceaux',
+      `<p>${cleared === 5 ? 'L’aube est revenue. Chaque chapitre peut être rejoué.' : 'Cinq combats pour délivrer l’aube. Chaque victoire ouvre un chapitre. Vous reprenez avec tous vos PV.'}</p>
+    <div class="route">${chapters.map(([name], i) => `<button data-chapter="${i}" ${i > cleared ? 'disabled' : ''}>${banner(i, i + 1 + ' · ' + name)}<p>${i < cleared ? '✓ Victoire · Rejouer' : i === cleared ? 'Entrer ›' : 'Terminez le chapitre ' + i}</p></button>`).join('')}</div>`,
+    )
+    root
+      .querySelectorAll('[data-chapter]')
+      .forEach((el) => (el.onclick = () => brief(+el.dataset.chapter)))
+
+    if (cleared && cleared < 5)
+      root
+        .querySelector('[data-chapter="' + cleared + '"]')
+        .scrollIntoView({ block: 'nearest' })
+  }
+  function brief(i) {
+    if (i > (p.chapters || 0)) return campaign()
+    const { s, run } = session()
+    screen(
+      chapters[i][0],
+      `<p>${chapters[i][1]}</p>${terrainGuide(i)}${i === 4 ? `<p><b>Orion · ${talents[i][0]}</b> · ${talents[i][2]}</p>` : ''}
+    <div class="split"><button id="edit">Deck ${p.slot + 1} · Modifier</button><button id="role">Choisir · ${roles[p.role][0]}</button></div>
+    ${run || (s && !s.result) ? '<p class="warning">Partir remplacera la partie en cours.</p>' : ''}
+    <button class="primary" id="chapterStart">Combattre · ${i + 1}/5</button>`,
+      campaign,
+    )
+    listen('#role', () => {
+      modal(
+        'Archétype',
+        roles
+          .map(
+            ([name, desc], k) =>
+              `<button data-class="${k}"><b>${name}</b> · ${desc}</button>`,
+          )
+          .join(''),
+      )
+      document.querySelectorAll('[data-class]').forEach(
+        (el) =>
+          (el.onclick = () => {
+            p.role = +el.dataset.class
+            save()
+            brief(i)
+          }),
+      )
+    })
+    listen('#edit', () => collection(null, () => brief(i)))
+    listen('#chapterStart', () => start(null, i % 3, i))
   }
   function stats() {
     screen(
@@ -319,5 +393,5 @@ export function hall({
       advance()
     })
   }
-  return { home, camp, packs }
+  return { home, camp, packs, brief, campaign }
 }

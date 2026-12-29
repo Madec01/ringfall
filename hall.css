@@ -969,3 +969,173 @@ dialog a {
     white-space: nowrap;
   }
 }
+.start .modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.start .modes button {
+  font: clamp(13px, 1.9vh, 18px) cin;
+  letter-spacing: 0;
+  gap: 4px;
+  padding: 10px 0;
+}
+#hall .start #daily {
+  font: 17px ale;
+  padding: 6px;
+}
+.start .modes svg {
+  width: 17px;
+}
+#hall .panorama,
+dialog .panorama {
+  min-height: 145px;
+  border-color: var(--accent);
+  box-shadow: inset 0 -45px 60px #060511;
+}
+.panorama p,
+.legend b {
+  color: var(--accent);
+}
+.panorama p {
+  font: 15px cin;
+  letter-spacing: 0.08em;
+}
+.legend {
+  padding: 14px 0;
+  font: 17px/1.2 ale;
+  text-align: left;
+}
+.legend p {
+  margin: 8px 0;
+}
+.route {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  margin: 14px auto;
+}
+#hall .route button {
+  padding: 0;
+  text-align: left;
+  border: none;
+}
+.route button:disabled {
+  filter: grayscale(0.85);
+  opacity: 0.64;
+}
+.route .panorama h2,
+dialog .panorama h2 {
+  color: #fff3d4;
+  font: 22px cin;
+}
+.route .panorama {
+  align-items: flex-start;
+}
+.full .art {
+  position: relative;
+  aspect-ratio: 1.55;
+  background-size: 460% 460%;
+  overflow: hidden;
+}
+.full .family {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 16px 0 5px;
+  background: linear-gradient(transparent, #090613ef 65%);
+  font: 13px cin;
+  color: #fff4c9;
+}
+.tcg.full {
+  width: min(100%, 310px);
+  margin: 2px auto 10px;
+  padding: 8px 10px;
+}
+.full .target {
+  font-size: 15px;
+  margin-top: 6px;
+  color: #edc988;
+}
+.full .rules {
+  font: bold 17px/1.1 ale;
+  padding: 5px;
+}
+.advice {
+  background: linear-gradient(90deg, #fbd99312, #fbd99321, #fbd99312);
+  color: #fee6b9;
+  padding: 5px 8px;
+  font: 15px/1.1 ale;
+  margin-bottom: 7px;
+  border-radius: 4px;
+}
+.full q {
+  font-size: 13px;
+}
+.shortType,
+.card span small {
+  display: block;
+  color: var(--frame);
+  font: 14px ale;
+  margin-bottom: 4px;
+}
+.card span small {
+  font-size: clamp(11px, 1.52dvh, 15px);
+  margin: 2px 0 0;
+}
+.loot {
+  margin: 16px auto;
+  padding: 16px;
+  border: 1px solid #dfa764;
+  color: #ffe4a8;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at top, #643333bb, #170f23);
+  font: 16px cin;
+}
+.loot p {
+  font: 17px ale;
+  margin: 7px 0;
+}
+.loot h3 {
+  margin: 8px auto;
+}
+.route button > p {
+  margin: 6px 12px;
+  font: 16px ale;
+  color: #ffe6bf;
+}
+.compare strong {
+  color: #a7e7ff;
+}
+#fitting canvas {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 155px;
+  touch-action: none;
+  cursor: grab;
+}
+#hall .loot h3 {
+  margin: 6px auto;
+}
+#hall .loot {
+  padding: 10px;
+}
+.full .art {
+  background-image: none;
+}
+.full .art:before {
+  content: '';
+  position: absolute;
+  inset: -27% 0;
+  background: var(--sheet) var(--pos) / 460% 460%;
+}
+#hall .barhead h1 {
+  line-height: 1.16;
+}
+#hall .split + #chapterStart {
+  margin-top: 12px;
+}
+.reveals:has(+ .loot) {
+  margin: 4dvh auto 2dvh;
+}

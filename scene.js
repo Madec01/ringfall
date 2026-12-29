@@ -219,6 +219,10 @@ export function stage(canvas, options) {
   }
   requestAnimationFrame(render)
   return {
+    assemble() {
+      w.assemble(options.fast)
+      dirty = true
+    },
     show(s, r, look = s.look || {}) {
       dirty = true
       event = null

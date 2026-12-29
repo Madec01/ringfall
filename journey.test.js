@@ -152,3 +152,53 @@ test('Des talents de boss différents sans modifier les règles du premier comba
     assert.equal(diff, expected[board])
   }
 })
+import { prizes } from './wardrobe.js'
+import { chapters } from './campaign.js'
+import { tactic } from './tactics.js'
+test('La campagne conserve ses cinq victoires et distingue les expéditions', () => {
+  const p = profile()
+  for (let i = 0; i < chapters.length; i++) {
+    let s = battle(p, null, i % 3, i)
+    assert.equal(s.board, i)
+    assert.equal(s.boss, i === 4)
+    assert.equal(s.units[0].hp, 65)
+    finish(p, { ...s, result: 'Défaite' }, null)
+    assert.equal(p.chapters, i)
+    while (!s.result && s.turn < 30) {
+      const score = ({ units: [h, a, b], result }) =>
+        h.hp -
+        a.hp -
+        b.hp -
+        (a.shield + b.shield) / 4 -
+        (result === 'Défaite' ? 1000 : 0)
+      s = [1, 2]
+        .map((t) => aim(s, t))
+        .filter(Boolean)
+        .flatMap((q) => options(q))
+        .map((q) => resolve(q).next)
+        .sort((a, b) => score(b) - score(a))[0]
+    }
+    assert.equal(s.result, 'Victoire')
+    finish(p, s, null)
+    assert.equal(p.chapters, i + 1)
+  }
+  assert.equal(p.completed, 0)
+  assert.equal(restore(JSON.stringify({ ringfall: 3, profile: p })).chapters, 5)
+})
+test('Les tenues complètent les trois cartes, sans doublons ni perte de progression', () => {
+  const p = profile()
+  p.packs = prizes.length * 3 + 1
+  while (p.packs) {
+    unpack(p, rng(p.packs))
+    assert.equal(p.pack.length, 3)
+    assert.equal(!!p.bonus, p.opened % 3 === 1)
+    if (p.packs === 0) assert.equal(p.bonus, 'amber')
+    p.pack = null
+    delete p.bonus
+  }
+  assert.equal(p.cosmetics.length, prizes.length)
+  assert.deepEqual(new Set(p.cosmetics), new Set(prizes.map((x) => x.id)))
+})
+test('Chaque carte affiche une catégorie et un conseil', () => {
+  for (const card of cards) assert.ok(tactic(card).every(Boolean))
+})

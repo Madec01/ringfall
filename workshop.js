@@ -9,54 +9,12 @@ import {
 } from './figures.js'
 import { read } from './save.js'
 
-// Every item is indexed by slot; positions are stable save identifiers.
+import { catalogue as items } from './wardrobe.js'
 const catalogue = {
-  helm: [
-    'Casque',
-    ['Panache', 'Sans casque', ['Minotaure', 45], ['Couronne', 'completed', 1]],
-  ],
-  armor: [
-    'Armure',
-    ['Argent', 'Cuivre', ['Obsidienne', 'level', 4], ['Impériale', 110]],
-  ],
-  weapon: [
-    'Arme',
-    ['Épée', 'Marteau', ['Trident', 'wins', 3], ['Sceptre', 65]],
-  ],
-  shield: ['Écu', ['Étoile', 'Rondache', ['Séraphin', 75]]],
-  face: ['Visage', ['Vaillant', 'Audacieux', 'Barbu', ['Rituel', 'wins', 1]]],
-  skin: [
-    'Peau',
-    ['Ivoire', 'Miel', 'Ébène', 'Cuivrée', 'Lilas', 'Azurée'],
-    faces,
-  ],
-  hair: ['Cheveux', ['Mèche', 'Tresses', 'Ondulés', 'Boucles']],
-  hairColor: [
-    'Teinte',
-    ['Châtain', 'Roux', 'Blond', 'Argent', 'Noir', 'Bleu nuit'],
-    locks,
-  ],
-  dye: [
-    'Livrée',
-    [
-      'Saphir',
-      'Rubis',
-      'Jade',
-      ['Améthyste', 15],
-      ['Éclipse', 'wins', 7],
-      ['Aurore', 40],
-    ],
-    dyes.map((d) => d[0]),
-  ],
-  cape: [
-    'Cape',
-    ['Classique', 'Sans cape', ['Royale', 35], ['Déchirée', 'level', 3]],
-  ],
-  plinth: ['Socle', ['Jeton', ['Runique', 'level', 2], ['Rouages', 50]]],
-  aura: [
-    'Aura',
-    ['Aucune', ['Braises', 30], ['Givre', 'wins', 5], ['Étoiles', 95]],
-  ],
+  ...items,
+  skin: [...items.skin, faces],
+  hairColor: [...items.hairColor, locks],
+  dye: [...items.dye, dyes.map((d) => d[0])],
 }
 const tabs = [
   ['Arsenal', 'helm', 'armor', 'weapon', 'shield'],
@@ -123,7 +81,7 @@ export function equip(profile, look) {
   return true
 }
 
-function turntable(canvas) {
+export function turntable(canvas) {
   const settings = read('options', {})
   const reduced =
     settings.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches

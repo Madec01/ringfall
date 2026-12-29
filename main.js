@@ -1,3 +1,5 @@
+import { tactic } from './tactics.js'
+import { chapters, terrainGuide } from './campaign.js'
 import { applicationSettings, startUpdates } from './application.js'
 import { hall } from './hall.js'
 import { profile, battle, cycle, finish, roles } from './journey.js'
@@ -64,7 +66,7 @@ function renderHand() {
   $('#hand').innerHTML = ids
     .map((i) => {
       let c = cards[i]
-      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span>${c.name}</span></button>`
+      return `<button class="card rank${c.rarity} ${s.used === i ? 'active' : ''}" style="${imageStyle(i)}" aria-label="${c.name}, ${c.cost} PA" ${busy ? 'disabled' : ''}><b>${c.cost}</b><span>${c.name}<small>${tactic(c)[0]}</small></span></button>`
     })
     .join('')
   document
@@ -111,8 +113,8 @@ function paint(units = s.units) {
 }
 function draw() {
   view.show(s, selected, p.look)
-  $('#forecast').textContent = s.board ? forecast(s) : ''
-  $('#forecast').hidden = !s.board
+  $('#forecast').textContent = s.board ? forecast(s) : 'La Crypte · Règle'
+  $('#forecast').hidden = false
   $('#menu').disabled = busy
   paint()
   $('#turn').innerHTML =
@@ -302,6 +304,8 @@ function chooseCard(i) {
     enemy = c.kind === 'enemy'
   function choose(k) {
     let q = card(s, i, k)
+    const before = resolve(s).next.units,
+      after = q && resolve(q).next.units
     let targets = enemy ? [1, 2].filter((j) => s.units[j].hp) : [0, 1, 2]
     let reason =
       s.used !== null
@@ -326,7 +330,7 @@ function chooseCard(i) {
             s.units
               .map((u, j) =>
                 u.hp
-                  ? `<div>${u.name} · ${intent(s, j).label} → <b>${intent(q, j).label}</b></div>`
+                  ? `<div>${u.name} · ${intent(s, j).label} → <b>${intent(q, j).label}</b>${before[j].hp !== after[j].hp ? `<strong> · ${before[j].hp} → ${after[j].hp} PV</strong>` : ''}</div>`
                   : '',
               )
               .join('') +
@@ -418,7 +422,7 @@ function resume() {
   if (!read('intro', false) && !s.result) lesson(0)
   else $('#lesson').hidden = true
 }
-function start(journey, variant = 0) {
+function start(journey, variant = 0, chapter = null) {
   run = journey
   reward = null
   log = []
@@ -426,9 +430,15 @@ function start(journey, variant = 0) {
   history = []
   s = run?.camp
     ? null
-    : battle(p, run, run ? (run.code + run.step) % 3 : variant)
+    : battle(p, run, run ? (run.code + run.step) % 3 : variant, chapter)
   save()
-  if (s) resume()
+  if (s) {
+    resume()
+    if (!opts.reduced) {
+      view.assemble()
+      sound.play('assembly')
+    }
+  }
 }
 function restart(variant) {
   if (busy) return
@@ -437,7 +447,7 @@ function restart(variant) {
       'Expédition',
       'Revenez au menu pour commencer une autre partie.',
     )
-  start(null, variant)
+  start(null, variant, s.chapter)
 }
 const again =
   '<button class="primary" id="again">Recommencer</button><button id="variant">Autre configuration</button>'
@@ -495,9 +505,16 @@ function options(fromHome) {
     }
 }
 function end() {
+  const story = s.chapter != null,
+    won = s.result === 'Victoire',
+    last = story && won && s.chapter === chapters.length - 1
   let proceed = run?.camp
   modal(
-    reward?.final ? 'Expédition réussie' : s.result,
+    last
+      ? 'Les cinq sceaux sont brisés'
+      : reward?.final
+        ? 'Expédition réussie'
+        : s.result,
     `<p>Tour ${s.turn} · ${s.units[0].hp} PV restants</p>
   ${
     reward
@@ -506,10 +523,14 @@ function end() {
   ${reward.discoveries.join(' · ')}`
       : ''
   }
-  ${proceed ? '<button id="continue" class="primary">Étape suivante</button>' : !run ? again : ''}
+  ${story ? `<p>${last ? 'Orion tombe. La première lumière traverse enfin la Crypte.' : chapters[s.chapter][0] + ' · ' + (s.chapter + 1) + '/5'}</p><button class="primary" id="storyNext">${last ? 'Retour à la campagne' : won ? 'Chapitre suivant' : 'Réessayer'}</button>` : proceed ? '<button id="continue" class="primary">Étape suivante</button>' : !run ? again : ''}
   <button id="exit">Menu principal</button><button id="logView">Journal</button>${p.packs || p.pack ? '<button id="openPacks">Ringpacks</button>' : ''}`,
   )
-  if (!run) wire()
+  if (story)
+    btn('#storyNext', () =>
+      last ? ui.campaign() : ui.brief(s.chapter + Number(won)),
+    )
+  else if (!run) wire()
   if (proceed) btn('#continue', ui.camp)
   btn('#exit', () => {
     save()
@@ -709,12 +730,7 @@ const ui = hall({
 btn('#menu', () => {
   if (!busy) ui.home()
 })
-btn('#forecast', () =>
-  modal(
-    boards[s.board].name,
-    boards[s.board].desc + '<p>' + forecast(s) + '</p>',
-  ),
-)
+btn('#forecast', () => modal(boards[s.board].name, terrainGuide(s.board, s)))
 if (s && !s.result) resume()
 else if (s?.result && reward && !old.ack) {
   resume()

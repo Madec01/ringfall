@@ -47,6 +47,8 @@ export function restore(file) {
       'completed',
     ].every((k) => num(p[k])) &&
     p.level > 0 &&
+    num(p.chapters ?? 0, 5) &&
+    (!p.bonus || p.bonus === 'amber' || p.cosmetics.includes(p.bonus)) &&
     num(p.pity, 14) &&
     num(p.slot, 2) &&
     num(p.role, 4) &&

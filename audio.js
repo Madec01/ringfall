@@ -122,6 +122,16 @@ export function audio(opt) {
   function play(id, e) {
     init()
     if (opt.buzz && id !== 'tap') navigator.vibrate?.(12)
+    if (id === 'assembly') {
+      const speed = opt.fast ? 0.5 : 1
+      for (let i = 0; i < 3; i++) {
+        const end = (0.78 + 0.18 * i) * speed
+        tone(155 + 75 * i, 50, end, 0.04, 0.12, 'noise')
+        tone(280 - 40 * i, 58, 0.14, end, 0.32)
+        tone(1800 + i * 260, 1100, 0.11, end, 0.055)
+      }
+      return
+    }
     if (id === 'move') {
       const base = [1100, 760, 1280, 1820, 1500, 920][zone]
       for (let j = 0; j < 5; j++)

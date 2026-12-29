@@ -1,3 +1,5 @@
+import { bonus } from './wardrobe.js'
+import { chapters } from './campaign.js'
 import { create, cards } from './rules.js'
 export const ranks = ['Commune', 'Rare', 'Épique', 'Légendaire']
 export const costs = [30, 65, 140, 300]
@@ -34,6 +36,7 @@ export const starter = Array.from({ length: 16 }, (_, i) => i)
 export function profile() {
   return {
     name: 'Veilleur',
+    chapters: 0,
     level: 1,
     xp: 0,
     amber: 0,
@@ -101,6 +104,7 @@ export function unpack(p, random = Math.random) {
   }
   p.pity = items.some((x) => cards[x.id].rarity === 3) ? 0 : p.pity + 1
   p.pack = items
+  bonus(p, random)
 }
 export function craft(p, id) {
   const cost = costs[cards[id]?.rarity]
@@ -153,10 +157,10 @@ export function expedition(
     relics: [],
   }
 }
-export function battle(p, run, variant = 0) {
+export function battle(p, run, variant = 0, chapter = null) {
   const s = create(
     variant,
-    run?.board || 0,
+    chapter ?? run?.board ?? 0,
     run?.passives || {},
     run?.role ?? p.role,
   )
@@ -178,6 +182,16 @@ export function battle(p, run, variant = 0) {
     for (let [r, slot, value] of run.upgrades) s.rings[r][slot] = value
     s.deck = shuffle(run.deck, random)
   } else s.deck = p.decks[p.slot].slice()
+  if (chapter != null) {
+    s.chapter = chapter
+    s.boss = chapter === chapters.length - 1
+    s.units.slice(1).forEach((u, i) => {
+      u.max = u.hp = Math.round(
+        u.max * chapters[chapter][2] * (s.boss ? (i ? 0.78 : 1.28) : 1),
+      )
+      if (s.boss) u.name = i ? 'Vigile' : bosses[chapter]
+    })
+  }
   s.discard = []
   s.seen = []
   s.unhurt = true
@@ -213,9 +227,11 @@ export function finish(p, s, run) {
     (win ? 50 : 0) +
     10 * discoveries.length +
     (win && s.unhurt ? 25 : 0) +
-    (final ? 60 : 0) +
+    (win && s.boss ? 60 : 0) +
     (challenge ? 30 : 0)
   if (challenge) p.daily = run.day
+  if (win && s.chapter != null)
+    p.chapters = Math.max(p.chapters || 0, s.chapter + 1)
   if (win) p.wins++
   else p.losses++
   if (final) {

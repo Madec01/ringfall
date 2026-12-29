@@ -6,6 +6,14 @@ Jeu tactique en français de MaDeC Games. Les deux camps partagent les mêmes tr
 
 <img src="screenshots/home.png" alt="Accueil de Ringfall" width="225"> <img src="screenshots/crypte.png" alt="Marteau de zone" width="225"> <img src="screenshots/horlogerie.png" alt="Le Pendule dans l’Horlogerie interdite" width="225">
 
+## Les cinq sceaux
+
+<img src="screenshots/route.png" alt="Campagne" width="225"> <img src="screenshots/forge.png" alt="Forge" width="225"> <img src="screenshots/orion.png" alt="Orion" width="225">
+
+Choisissez **Campagne** pour une série de cinq combats rejouables. Un chapitre gagné reste ouvert après une défaite. Chaque chapitre commence avec tous vos PV et le deck choisi. Les anneaux se mettent en place en cascade. Une action termine immédiatement cette animation. Les mouvements réduits la désactivent.
+
+Dans **Plateaux**, consultez les indices visuels et les règles des six royaumes. En combat, touchez la prévision au-dessus du plateau pour anticiper le prochain tour. La campagne se termine à l’Observatoire face à Orion. L’Horlogerie interdite et ses rotations inversées sont réservées aux expéditions.
+
 ## Premier tour
 
 Choisissez **Combat libre**, puis **Entrer dans la Crypte**. Glissez sur l’anneau extérieur ou utilisez les flèches. Touchez le nom entre les flèches pour passer à la couronne suivante. Un cran coûte un point d’action.
@@ -16,10 +24,11 @@ Le losange indique votre cible. Touchez l’autre ennemi pour le viser. Maintene
 
 ## Collection et expéditions
 
-<img src="screenshots/codex.png" alt="Collection" width="225"> <img src="screenshots/ringpack.png" alt="Coffret" width="225"> <img src="screenshots/atelier.png" alt="Atelier" width="225">
+<img src="screenshots/fiche.png" alt="Collection" width="225"> <img src="screenshots/bonus.png" alt="Coffret" width="225"> <img src="screenshots/atelier.png" alt="Atelier" width="225">
 
 - Le Codex réunit deux séries de 60 cartes. Vous commencez avec 16 cartes et trois decks modifiables de 12 cartes. Touchez une carte de la réserve pour en remplacer une. La main propose quatre cartes, une seule peut être jouée par tour.
-- Chaque niveau donne un Ringpack de trois cartes. La première est rare ou supérieure. Une légendaire devient certaine au quinzième coffret consécutif sans légendaire. Les doublons rapportent de l’ambre, dépensé dans le Codex ou l’atelier. Aucun achat en argent réel.
+- La fiche de chaque carte indique son type, sa cible, son coût, son effet et un conseil. En combat, le comparatif signale également les changements de PV en fin de tour.
+- Chaque niveau donne un Ringpack de trois cartes. La première est rare ou supérieure. Une légendaire devient certaine au quinzième coffret consécutif sans légendaire. Les doublons rapportent de l’ambre, dépensé dans le Codex ou l’atelier. Au premier coffret puis tous les trois coffrets, un élément inédit de l’Atelier est offert en supplément. Une fois les pièces achetables toutes obtenues, ce bonus vaut 30 ambres. Aucun achat en argent réel.
 - L’expédition comporte quatre combats et trois haltes. Les améliorations et l’or expirent à la fin de la tentative. Le deck de l’expédition est une copie. Les cartes, l’équipement, le profil et l’ambre restent acquis.
 - Cinq archétypes, trois difficultés et six plateaux. Le défi quotidien utilise le même chevalier, le même deck et une graine commune par jour UTC. Sa première victoire complète rapporte 30 XP supplémentaires.
 - Le journal, la pioche et le détail du terrain sont dans le guide en combat. Le titre au centre permet de revenir au menu.

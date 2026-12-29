@@ -1,3 +1,6 @@
+import { turntable } from './workshop.js'
+import { prizes } from './wardrobe.js'
+import { tactic } from './tactics.js'
 import { cards } from './rules.js'
 import { ranks, costs, craft, unpack } from './journey.js'
 export function imageStyle(id) {
@@ -17,7 +20,8 @@ export function imageStyle(id) {
 }
 export function illustration(id, detail = false) {
   const c = cards[id]
-  return `<div class="tcg rank${c.rarity} ${detail ? 'full' : ''}" style="${imageStyle(id)}"><div class="art"></div><b class="price">${c.cost}</b><strong>${c.name}</strong>${detail ? `<small>${ranks[c.rarity]} · ${c.family}</small><div class="rules">${c.desc}</div><q>${c.quote}</q>` : ''}</div>`
+  const [type, advice] = tactic(c)
+  return `<div class="tcg rank${c.rarity} ${detail ? 'full' : ''}" style="${imageStyle(id)}"><div class="art">${detail ? `<span class="family">${c.family} · ${ranks[c.rarity]}</span>` : ''}</div><b class="price">${c.cost}</b><strong>${c.name}</strong>${detail ? `<small>${type} · ${c.cost} PA</small><div class="target">${c.kind === 'ring' ? 'Couronne au choix' : 'Ennemi au choix'} · ${c.persistent ? 'Persistante' : 'Défausse'}</div><div class="rules">${c.desc}</div><div class="advice">${advice}</div><q>${c.quote}</q>` : `<span class="shortType">${type}</span>`}</div>`
 }
 const $ = (q) => document.querySelector(q)
 const actions = (sel, f) =>
@@ -145,7 +149,10 @@ export function codex({ p, save, screen, home, modal, close, sound }) {
         }
     }
   }
+  let preview
   function packs(opening = false) {
+    const prize = prizes.find((x) => x.id === p.bonus)
+    const wait = (3 - (p.opened % 3)) % 3
     const items = p.pack,
       all = items?.every((x) => x.shown)
     screen(
@@ -156,9 +163,11 @@ export function codex({ p, save, screen, home, modal, close, sound }) {
       ? `<button id="box" class="box" aria-label="Ouvrir un Ringpack" ${p.packs ? '' : 'disabled'}><span class="lid"></span><i></i><i></i><i></i><em>✦</em></button>
   <h3>${p.packs ? 'Touchez le cœur du coffret' : 'Prochain coffret au niveau ' + (p.level + 1)}</h3>
   <p>Trois cartes par niveau. Une rare ou supérieure garantie. Légendaire dans ${15 - p.pity} coffret${p.pity === 14 ? '' : 's'} au plus tard.</p>
+  <div class="loot">✦ Bonus de tenue · ${wait ? 'dans ' + (wait + 1) + ' coffrets' : 'dans ce coffret'}<p>Un objet inédit au premier coffret puis tous les trois coffrets. Collection complète · 30 ambres à la place.</p></div>
   <details><summary>Chances et doublons</summary><p>Emplacement garanti · ${Math.round((0.05 + Math.max(0, p.pity - 6) * 0.04) * 100)} % de légendaire hors garantie, 20 % d’épique, sinon rare. Les deux autres cartes ont chacune 1 % de légendaire, 6 % d’épique, 19 % de rare et 74 % de commune. Doublons · 8, 18, 40 ou 90 ambres selon la rareté.</p></details>`
       : `
   <div class="reveals ${opening ? 'unseal' : ''}">${items.map(({ id, value, shown }, i) => `<button data-reveal="${i}">${shown ? illustration(id) + '<small>' + (value ? '+' + value + ' ambres' : 'Nouvelle carte') + '</small>' : '<div class="backcard">✦</div>'}</button>`).join('')}</div>
+  ${p.bonus ? `<div class="loot"><small>✦ Trésor supplémentaire ✦</small>${prize ? `<h3>${prize.title} · ${prize.name}</h3><div id="fitting"></div><p>Ajouté à l’Atelier · Apparence uniquement</p><button id="wear">${p.look[prize.slot] === prize.index ? 'Équipé ✓' : 'Équiper'}</button>` : '<h3>+30 ambres</h3>'}</div>` : ''}
   ${all ? '<button class="primary" id="done">Ranger les cartes</button>' : '<p>Touchez les cartes pour les révéler.</p>'}`
   }
   </div>`,
@@ -191,9 +200,40 @@ export function codex({ p, save, screen, home, modal, close, sound }) {
         illustration(item.id, true),
       )
     })
+    if ($('#wear')) {
+      if (!preview) {
+        const canvas = document.createElement('canvas')
+        canvas.setAttribute(
+          'aria-label',
+          'Aperçu de la tenue · Glissez pour tourner',
+        )
+        $('#fitting').append(canvas)
+        const view = turntable(canvas)
+        view.show({ ...p.look, [prize.slot]: prize.index })
+        view.orient(prize.slot === 'cape')
+        preview = canvas
+        const observer = new MutationObserver(() => {
+          if (!canvas.isConnected) {
+            view.dispose()
+            preview = null
+            observer.disconnect()
+          }
+        })
+        observer.observe($('#hall'), { childList: true })
+      } else $('#fitting').append(preview)
+
+      $('#wear').disabled = p.look[prize.slot] === prize.index
+      $('#wear').onclick = () => {
+        p.look[prize.slot] = prize.index
+        save()
+        sound.play('Soin')
+        packs()
+      }
+    }
     if (all)
       $('#done').onclick = () => {
         p.pack = null
+        delete p.bonus
         save()
         packs()
       }
