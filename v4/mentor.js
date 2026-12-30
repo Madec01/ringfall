@@ -36,7 +36,7 @@ export function lessonHint(s, r, next) {
         ? [
             [
               'Votre lame inflige 8 dégâts',
-              'Le Squelette reçoit un soin au lieu de sa lame. Résolvez.',
+              'Le Squelette a perdu sa lame. Touchez Résoudre.',
             ],
             [
               'Vous frappez en premier',
@@ -166,6 +166,8 @@ export function advice(s, r, next, events, mode = '') {
     case 10:
       if (r.target !== 2)
         return ['Visez le Mage pour gagner', '[data-unit="2"]']
+      if (s.turn === 1 && move)
+        return ['Le Mage est ciblé. Placez une attaque devant vous.']
       break
     case 11:
       if (s.turn === 1 && id === 0 && r.target === 1)
@@ -185,6 +187,8 @@ export function advice(s, r, next, events, mode = '') {
       if (s.inner && move)
         return ['Essayez un cran du petit anneau', '#innerRight']
       if (s.inner) return ['Chaque siège reçoit deux effets']
+      if (s.turn === 1 && move)
+        return ['À mi-vie, Janus scinde la roue en deux.']
       break
   }
   return null
@@ -202,6 +206,7 @@ export function coach(s, r, next, events, mode) {
   objective.textContent = message
   objective.setAttribute('aria-live', 'polite')
   if (selector) document.querySelector(selector)?.classList.add('taught')
+  return tip
 }
 
 export function calculation(s, event) {

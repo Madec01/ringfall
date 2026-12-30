@@ -70,26 +70,6 @@
     scale: 0.92;
   }
 }
-#fight.studying.showSwipe:not(.lowMotion)
-  #hand:not(:has(.held))
-  .rune.taught::after {
-  animation: lessonDrag 2.45s ease-in-out infinite;
-}
-@keyframes lessonDrag {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  23%,
-  66% {
-    opacity: 1;
-  }
-  78%,
-  100% {
-    translate: 15vw -19dvh;
-    opacity: 0;
-  }
-}
 #fight.guided.studying.lowMotion #seats.firstStep [data-seat='3']::after,
 #fight.studying.lowMotion .taught::after,
 .practiceWheel.still .taught::after {
@@ -192,5 +172,139 @@
     margin: 4px 0 0;
     padding: 5px;
     min-height: 42px;
+  }
+}
+/* Le tracé se superpose à la scène sans intercepter les gestes. */
+.lessonLight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 4;
+  pointer-events: none;
+}
+#fight:is(.busy, .ghost, .future, .aimSpell) .lessonLight,
+#fight:has(.carrying, .held) .lessonLight,
+body:has(dialog[open]) .lessonLight {
+  display: none;
+}
+.lightEdge {
+  stroke-width: 1.75;
+  filter: drop-shadow(0 1px 1px #0e0511);
+}
+.lightPulse {
+  stroke-width: 3;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lightComet {
+  stroke-width: 3.6;
+  stroke-dasharray: 13 100;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #fff3bd);
+}
+.lightSpell {
+  offset-rotate: 0deg;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px #ffd79a);
+}
+#fight[data-light='cast'] .lessonLight {
+  z-index: 6;
+}
+#fight[data-light='hit'] #rivals .aimed .who strong {
+  color: #ffe8a6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #fight:not(.lowMotion) .lessonLight {
+    animation: torchIn 0.48s both;
+  }
+  #fight:not(.lowMotion) .lightPulse {
+    animation: torchRing 2.45s ease-out 3;
+  }
+  #fight:not(.lowMotion) .lightComet {
+    animation: tracePath 2.45s ease-in-out 3;
+  }
+  #fight:not(.lowMotion) .lightSpell {
+    animation: traceSpark 2.45s ease-in-out 3;
+  }
+  #fight:not(.lowMotion)[data-light='hit'] #rivals .aimed .who strong,
+  #fight:not(.lowMotion)[data-light='hit'] .weak .active {
+    animation: torchDamage 1.15s 0.42s 2;
+  }
+  #fight:not(.lowMotion)[data-light='hit'] #player .what b {
+    animation: torchDamage 1.15s 2;
+  }
+  #overlay.practiceWheel:not(.still) .practiceRing .taught {
+    animation: torchTile 1.6s ease-out 3;
+  }
+}
+@keyframes torchIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes torchRing {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  68% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes tracePath {
+  0%,
+  12% {
+    stroke-dashoffset: 14;
+    opacity: 0;
+  }
+  22%,
+  60% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes traceSpark {
+  0%,
+  12% {
+    offset-distance: 0;
+    opacity: 0;
+  }
+  22%,
+  60% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes torchDamage {
+  40% {
+    text-shadow: 0 0 8px #f7b348;
+    color: #fff4bb;
+  }
+}
+@keyframes torchTile {
+  45% {
+    box-shadow:
+      0 0 0 3px #fff5d5,
+      0 0 18px #ffae38;
   }
 }

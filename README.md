@@ -4,6 +4,10 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
+**Version 6.5.2 · Leçons animées**
+
+Dans **Mon premier combat** ou **Campagne**, les flèches suivent les dalles, le déplacement du chevalier et le trajet des sorts. Les repères restent fixes avec les mouvements réduits. Pour les masquer, ouvrez **? → Jouer sans guidage**. [Captures mobiles](screenshots/v652).
+
 **Version 6.5.1 · Le Sceau**
 
 [Ouverture 3D du Ringpack](cinema) · Pour essayer le coffre sans dépenser de pack, ouvrez **Laboratoire → Ringpacks**. La cinématique suit les options de vitesse, de musique et de bruitages. Les mouvements réduits donnent directement les cartes. Le bouton **Passer** et la relecture conservent le même tirage.

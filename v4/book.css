@@ -459,35 +459,6 @@
   color: #ffa995;
   border-color: #985752;
 }
-#fight.showSwipe:not(.busy, .future)
-  #hand:not(:has(.held))
-  [data-spell='0']::after {
-  content: '';
-  position: absolute;
-  inset: 30% auto auto 50%;
-  background: #fff7cdab;
-  border: 2px solid #fff3da;
-  border-radius: 50%;
-  width: 21px;
-  height: 21px;
-  pointer-events: none;
-  animation: swipeHint 2.4s infinite ease-in-out;
-}
-@keyframes swipeHint {
-  0%,
-  90%,
-  100% {
-    opacity: 0;
-  }
-  20%,
-  55% {
-    opacity: 1;
-  }
-  75%,
-  100% {
-    transform: translate(24vw, -25dvh);
-  }
-}
 #fight.guided:not(.busy) .taught {
   animation: mentorGlow 1.6s ease infinite alternate;
 }

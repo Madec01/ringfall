@@ -79,3 +79,53 @@ test('La roue de la leçon est indépendante des modèles et survit à la repris
   assert.equal(plan(r).tip[1], '#go')
   assert.equal(JSON.parse(JSON.stringify(r)).arranged, true)
 })
+
+import { lessonCue } from './lessonLight.js'
+test('Les repères suivent les dalles partagées, puis la vraie cible', () => {
+  const r = school(0, data)
+  function read() {
+    const { s, events, tip } = plan(r)
+    return lessonCue(s, r, events, tip)
+  }
+  assert.deepEqual(read(), {
+    kind: 'turn',
+    dir: 1,
+    pairs: [
+      [3, 4],
+      [7, 0],
+    ],
+  })
+  r.history.push({ type: 'turn', n: 1 })
+  assert.deepEqual(read(), { kind: 'hit', from: 4, to: 0 })
+  r.history.pop()
+  assert.equal(read().kind, 'turn')
+  r.skip = true
+  assert.equal(read(), null)
+})
+test('Le pas rejoint un siège et le sort rejoint la dalle active', () => {
+  for (const i of [1, 3, 6, 9, 13]) {
+    const r = school(i, data)
+    const { s, events, tip } = plan(r)
+    const cue = lessonCue(s, r, events, tip)
+    if (i === 1) assert.deepEqual(cue, { kind: 'walk', from: 4, to: 3 })
+    if (i === 3 || i === 6) {
+      assert.equal(cue.kind, 'cast')
+      assert.equal(cue.to, s.units[0].slot)
+      assert.equal(cue.spell, i === 3 ? 0 : 6)
+    }
+    if (i === 9) assert.equal(cue.kind, 'core')
+    if (i === 13) assert.deepEqual(cue.pairs, [[5, 4]])
+  }
+})
+test('La garde montre la frappe entrante et le Mage déjà ciblé reste repérable', () => {
+  const cues = [4, 10, 14].map((i) => {
+    const r = school(i, data)
+    const { s, events, tip } = plan(r)
+    return lessonCue(s, r, events, tip)
+  })
+  assert.deepEqual(cues, [
+    { kind: 'guard', to: 4, from: 0 },
+    { kind: 'aim', to: 1 },
+    { kind: 'core', inner: false },
+  ])
+})

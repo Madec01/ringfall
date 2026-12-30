@@ -16,6 +16,7 @@ import { enchant, manage } from './hand.js'
 import { heroes, spells, affinity, affinityBonus } from './magic.js'
 import { academy, school, lessons, arrangeLesson } from './academy.js'
 import { ascentRules } from './ascend.js'
+import { illuminate, lessonCue } from './lessonLight.js'
 import { introduction, lessonHint, coach } from './mentor.js'
 let teaching = false
 import { profile, award, collection, earn } from './profile.js'
@@ -502,6 +503,7 @@ function prefs() {
         opts[input.dataset.pref] =
           input.type === 'range' ? +input.value : input.checked
         save()
+        $('#fight').classList.toggle('lowMotion', opts.reduced)
         sound.levels()
         view?.resize()
       }),
@@ -625,6 +627,7 @@ function enter() {
   const s = currentRun().base
   $('#fight').classList.toggle('voyage', travelling || teaching)
   $('#fight').classList.toggle('studying', teaching)
+  lightCue = null
   $('#fight').classList.toggle('lowMotion', opts.reduced)
   $('#fight').classList.toggle('ritual', !!s.book)
   $('#fight').classList.toggle('crowd', s.units.length > 3)
@@ -1038,6 +1041,7 @@ function instructions(s, next, notes, steps) {
   $('#forecast').classList.toggle('due', s.turn === scheduled.turn)
   $('#right').classList.toggle('hint', first && !r.offset && !ghost)
 }
+let lightCue = null
 function paint(delta = 0) {
   const r = currentRun(),
     { s, next, notes, events, steps, breakdown } = plan()
@@ -1137,7 +1141,7 @@ function paint(delta = 0) {
     $('#forecast').textContent = tip.lines[1]
     $('#forecast').title = 'Comprendre le calcul'
   }
-  if (teaching && !ghost) coach(s, r, next, events, mode)
+  const advice = teaching && !ghost && coach(s, r, next, events, mode)
   if (breakdown) {
     const action = $('#player .what')
     const shield = action.querySelector('small')?.outerHTML || ''
@@ -1218,6 +1222,8 @@ function paint(delta = 0) {
         ? 'Passer'
         : 'Résoudre'
   if (mode) $('#go').textContent = 'Fermer'
+  lightCue = lessonCue(s, r, events, advice)
+  illuminate(view, lightCue)
   if (s.result) {
     $('#go').textContent = 'Bilan'
     result()
@@ -1513,6 +1519,7 @@ new ResizeObserver(() => {
       { ...s, intents: events, anticipated: next, assistance: opts.assistance },
       next,
     )
+    if (teaching) illuminate(view, lightCue)
   }
 }).observe($('#stage'))
 async function play() {
@@ -1532,6 +1539,7 @@ async function play() {
   if (r.base.result) return result()
   const { s, next, events, steps, notes } = plan()
   $('#fight').classList.remove('showSwipe')
+  illuminate(view, null)
   const wallet = { ...data.profile }
   if (!data.sandbox) metrics.finish()
   busy = true
