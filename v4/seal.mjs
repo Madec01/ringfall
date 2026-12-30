@@ -49,6 +49,14 @@ try {
   await to(5.36)
   await snap('fan')
   await to(6.7)
+  console.log(
+    'Lecture vidéo',
+    await page.locator('.sealFilm video').evaluate((v) => {
+      const { totalVideoFrames, droppedVideoFrames } =
+        v.getVideoPlaybackQuality()
+      return { duration: v.duration, totalVideoFrames, droppedVideoFrames }
+    }),
+  )
   await snap('cards')
   const titles = await page.locator('.sealDraw b').allTextContents()
   assert.equal(titles.length, 3)

@@ -64,8 +64,9 @@ export function audio(opt, prefix = '') {
     player.start()
     return player
   }
+  let opening = false
   function arrange() {
-    if (!ctx) return
+    if (!ctx || opening) return
     const t = ctx.currentTime
     const combat = duel && intensity > 0
     const second = combat && finale && phaseTrack
@@ -358,25 +359,58 @@ export function audio(opt, prefix = '') {
     if (kind === 'align' || kind === 'resonate' || kind === 'invert')
       hit(offset, length, 0.34, rate * 1.35, 0.14)
   }
-  // The game print carries independent mono score and Foley channels.
+  // Keep the orchestral recording in stereo. The lock follows the video clock.
+  let lock
   function film(video) {
     init()
     const src = ctx.createMediaElementSource(video)
-    const split = ctx.createChannelSplitter(2)
-    src.connect(split)
-    split.connect(music, 0)
-    split.connect(fx, 1)
-    const muteBed = () => {
+    src.connect(music)
+    let voice,
+      active = false
+    const stop = () => {
+      active = false
+      voice?.stop()
+      voice?.disconnect()
+      voice = null
+    }
+    const sync = () => {
+      if (
+        !active ||
+        !lock ||
+        video.paused ||
+        video.currentTime >= lock.duration ||
+        voice
+      )
+        return
+      voice = ctx.createBufferSource()
+      voice.buffer = lock
+      voice.playbackRate.value = video.playbackRate
+      voice.connect(fx)
+      voice.start(0, video.currentTime)
+    }
+    const start = () => {
+      opening = active = true
       for (const bus of [menuMix, duelMix, phaseMix]) {
         bus.gain.cancelScheduledValues(ctx.currentTime)
         bus.gain.setTargetAtTime(0, ctx.currentTime, 0.06)
       }
+      sync()
     }
-    video.addEventListener('playing', muteBed)
+    if (!lock && opt.sound)
+      decode('assets/seal-lock.mp3')
+        .then((buffer) => {
+          lock = buffer
+          sync()
+        })
+        .catch(console.warn)
+    video.addEventListener('playing', start)
+    video.addEventListener('waiting', stop)
     return () => {
-      video.removeEventListener('playing', muteBed)
+      video.removeEventListener('playing', start)
+      video.removeEventListener('waiting', stop)
+      stop()
       src.disconnect()
-      split.disconnect()
+      opening = false
       arrange()
     }
   }

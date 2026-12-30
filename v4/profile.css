@@ -372,7 +372,7 @@ dialog.sealFilm {
   overflow: hidden;
 }
 .sealFilm::backdrop {
-  background: #08050df5;
+  background: #08050d;
 }
 .sealFilm[open] {
   display: flex;
@@ -392,7 +392,26 @@ dialog.sealFilm {
   min-height: 0;
   object-fit: contain;
   pointer-events: none;
-  mask-image: linear-gradient(transparent, black 10%, black 89%, transparent);
+  transform: translateZ(0);
+}
+.sealStage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    #08050d,
+    transparent 10%,
+    transparent 89%,
+    #08050d
+  );
+}
+.sealDraw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #08050d;
+  opacity: 0;
 }
 .sealFilm header {
   font:
@@ -485,7 +504,7 @@ dialog.sealFilm button:not(#close) {
   animation: sealFlip calc(0.62 * var(--speed))
     calc(var(--pause) * var(--speed)) both;
 }
-.sealLight video {
+.sealLight .sealDraw::before {
   animation: sealVeil calc(0.54 * var(--speed)) both;
 }
 @keyframes sealFlip {
@@ -507,14 +526,11 @@ dialog.sealFilm button:not(#close) {
   }
 }
 @keyframes sealVeil {
-  0% {
-    filter: none;
+  from {
+    opacity: 0;
   }
-  24% {
-    filter: brightness(1.44) blur(2px);
-  }
-  100% {
-    filter: brightness(0.34) blur(5px);
+  to {
+    opacity: 0.9;
   }
 }
 .pMotion .sealFaces + .pGifts {
