@@ -21,7 +21,7 @@ const rim=new T.DirectionalLight('#83c9ff',2.1)
 rim.position.set(-1.3,1,-1.3)
 scene.add(new T.HemisphereLight('#fff4ff','#fe9f8d',1.72),d,rim)
 window.show=async function(mode,time,angle,equip){
-const models=await Promise.all(['knight','guardian','skeleton','goblin'].map(actor72))
+const models=await Promise.all(['knight','guardian','skeleton','goblin'].map(type=>actor72(type)))
 let i=-1.5
 for(const o of models){
 o.position.x=i++
