@@ -21,6 +21,7 @@ try {
     p.evaluate(() => JSON.parse(localStorage['ringfall4.spatial.1']).run.base)
   await p.clock.install()
   await p.goto(process.env.URL || 'http://localhost:3575/')
+  await p.tap('#combat86')
   await p.tap('#start', { timeout: 90000 })
   await p.waitForTimeout(1400)
   const s = await read()

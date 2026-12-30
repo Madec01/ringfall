@@ -7,7 +7,7 @@ export function audio(opt, prefix = '') {
     air,
     bank,
     wind,
-    duel,
+    theme,
     duelMix,
     phaseMix,
     phaseTrack,
@@ -65,13 +65,38 @@ export function audio(opt, prefix = '') {
     return player
   }
   let opening = false
+  let location = 'menu',
+    battle = 'duel'
+  function place(id) {
+    if (location === id) return
+    if (id === 'fight') battle = battle === 'duel' ? 'battle' : 'duel'
+    location = id
+    arrange()
+    soundtrack()
+  }
+  function wanted() {
+    if (intensity) return battle
+    if (location === 'depths') return 'depths'
+    return location === 'overland' ? 'travel' : ''
+  }
+  // Fade out and release the old location, including its decoded PCM.
+  function retire() {
+    if (!theme) return
+    const { bus, player } = theme
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.14)
+    player.stop(ctx.currentTime + 0.85)
+    player.onended = () => bus.disconnect()
+    theme = null
+  }
   function arrange() {
     if (!ctx || opening) return
     const t = ctx.currentTime
-    const combat = duel && intensity > 0
+    if (theme && theme.name !== wanted()) retire()
+    const combat = theme && intensity > 0
     const second = combat && finale && phaseTrack
     phaseMix.gain.setTargetAtTime(second ? 1 : 0, t, second ? 0.31 : 0.22)
-    menuMix.gain.setTargetAtTime(combat ? 0 : 1, t, 0.38)
+    menuMix.gain.setTargetAtTime(theme ? 0 : 1, t, theme ? 0.24 : 0.52)
+    theme?.bus.gain.setTargetAtTime(1, t, 0.28)
     duelMix.gain.setTargetAtTime(
       combat && !second ? [0, 0.69, 0.83, 0.97, 1.07][intensity] : 0,
       t,
@@ -91,15 +116,14 @@ export function audio(opt, prefix = '') {
     finale = next
     intensity = level
     arrange()
-    if (ctx && level) soundtrack()
+    soundtrack()
   }
   async function soundtrack() {
+    if (!ctx || loading || !opt.music || document.hidden || opening) return
     if (
-      !ctx ||
-      loading ||
-      (source && (!intensity || (duel && (!finale || phaseTrack)))) ||
-      !opt.music ||
-      document.hidden
+      source &&
+      (!wanted() || theme?.name === wanted()) &&
+      (!finale || phaseTrack)
     )
       return
     loading = true
@@ -107,8 +131,16 @@ export function audio(opt, prefix = '') {
     controls()
     try {
       if (!source) source = loop(await decode('assets/music.mp3'), menuMix)
-      if (intensity && !duel)
-        duel = loop(await decode('assets/duel.mp3'), duelMix)
+      const name = wanted()
+      if (name && theme?.name !== name) {
+        const buf = await decode('assets/' + name + '.mp3')
+        if (name !== wanted() || opening) return
+        retire()
+        const bus = ctx.createGain()
+        bus.gain.value = 0
+        bus.connect(intensity ? duelMix : music)
+        theme = { name, bus, player: loop(buf, bus) }
+      }
       arrange()
       if (finale && !phaseTrack) {
         phaseTrack = loop(await decode('assets/scission.mp3'), phaseMix)
@@ -120,6 +152,41 @@ export function audio(opt, prefix = '') {
     } finally {
       loading = false
       controls()
+      if (!failed) soundtrack()
+    }
+  }
+  const clips = new Map()
+  let lastVoice = -Infinity
+  async function cue(id) {
+    const speech = ['merchant', 'traveller', 'maelle'].includes(id)
+    if (!ctx || !opt.sound || document.hidden) return
+    if (speech && (opt.quietVoices || ctx.currentTime - lastVoice < 6)) return
+    if (speech) lastVoice = ctx.currentTime
+    const file = id === 'maelle' ? 'maelle' : speech ? 'voices' : 'foley'
+    const when = ctx.currentTime
+    try {
+      if (!clips.has(file))
+        clips.set(file, decode('assets/' + file + '-86.mp3'))
+      const buffer = await clips.get(file)
+      if (
+        document.hidden ||
+        ctx.currentTime - when > 0.7 ||
+        (speech && opt.quietVoices)
+      )
+        return
+      const [start, duration] = {
+        maelle: [0, 1.8],
+        map: [0.24, 0.82],
+        blade: [3.29, 0.89],
+        merchant: [5.05, 1.14],
+        traveller: [0, 0.8],
+      }[id]
+      const voice = ctx.createBufferSource()
+      voice.buffer = buffer
+      voice.connect(fx)
+      voice.start(0, start, duration)
+    } catch {
+      clips.delete(file)
     }
   }
   function levels() {
@@ -389,6 +456,7 @@ export function audio(opt, prefix = '') {
       voice.start(0, video.currentTime)
     }
     const start = () => {
+      retire()
       opening = active = true
       for (const bus of [menuMix, duelMix, phaseMix]) {
         bus.gain.cancelScheduledValues(ctx.currentTime)
@@ -414,5 +482,16 @@ export function audio(opt, prefix = '') {
       arrange()
     }
   }
-  return { film, levels, play, realm, controls, score, accent, impact }
+  return {
+    place,
+    cue,
+    film,
+    levels,
+    play,
+    realm,
+    controls,
+    score,
+    accent,
+    impact,
+  }
 }

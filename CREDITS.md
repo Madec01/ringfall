@@ -1,8 +1,11 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 3.2.0.
+Jeu original pour MaDeC Games, version 8.6.0.
 
 ## Son
+
+- **La route de Brumelande** (72 s, travel.mp3), **La prison de verre** (52 s, depths.mp3) et **Lames croisées** (65 s, battle.mp3). Musiques instrumentales originales créées avec OpenAI Sound pour Ringfall 8.6, converties en MP3 mono avec fondus. Aucun échantillon de musique tierce.
+- **Accueil et rencontres** (foley-86.mp3, maelle-86.mp3, voices-86.mp3). Froissements de papier et réactions humaines sans texte générés avec OpenAI Sound. Ces sons suivent les mêmes conditions que les compositions précédentes. La vignette des Marches provient du jeu.
 
 - **La crypte**, 75 secondes. Composition et enregistrement instrumentaux générés ensemble pour ce jeu avec OpenAI Sound. Cordes graves, piano et cloches. Le fichier WAV original a été converti en MP3 à 112 kbit/s avec fondus d’entrée et de sortie. Aucun extrait ni référence musicale tiers. Cette création originale n’est pas présentée comme une piste CC0. [Conditions OpenAI, propriété des sorties](https://openai.com/policies/terms-of-use/).
 - **Les cinq sceaux**, 72 secondes, `assets/duel.mp3`. Composition et enregistrement instrumentaux originaux créés ensemble avec OpenAI Sound pour les combats. Cordes rythmiques, cors et percussions. Conversion MP3 à 144 kbit/s et fondus. Le moteur module le volume et le filtre selon le combat.

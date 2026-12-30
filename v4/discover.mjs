@@ -26,6 +26,7 @@ try {
   await p.waitForFunction(() => navigator.serviceWorker.controller)
   const read = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#learn')
   await tap('[data-chapter="1"]')
   await tap('[data-lesson="6"]')

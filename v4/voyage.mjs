@@ -52,6 +52,7 @@ try {
     await p.reload()
   }
   await snap('menu')
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#journey')
   if (process.env.OATH) await tap('#oath')
   if (process.env.LONG) await tap('#longVoyage')
@@ -103,6 +104,7 @@ try {
       const before = await read()
       await p.context().setOffline(true)
       await p.reload()
+      if (await p.isVisible('#combat86')) await tap('#combat86')
       await tap('#journey')
       assert.deepEqual(await read(), before)
       await tap('#undo')
@@ -164,6 +166,7 @@ try {
     if (n === 1) {
       const before = await read()
       await p.reload()
+      if (await p.isVisible('#combat86')) await tap('#combat86')
       await tap('#journey')
       assert.deepEqual(await read(), before)
     }

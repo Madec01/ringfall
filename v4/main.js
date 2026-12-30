@@ -1,3 +1,4 @@
+import { decorate } from './emblems86.js'
 import { converge } from './convergence.js'
 import { classWeapon, tagName } from './techniques.js'
 import { ashRun, settleAsh } from './ashCombat.js'
@@ -156,7 +157,19 @@ function screen(id) {
   ])
     $('#' + name).hidden = name !== id
   if (id !== 'fight') sound.score(null)
+  sound.place(id)
+  if (id !== 'menu') arena(false)
 }
+function arena(open) {
+  $('#home86').hidden = open
+  $('#arena86').hidden = !open
+  $('#menu').scrollTop = 0
+}
+btn('#combat86', () => {
+  arena(true)
+  sound.cue('blade')
+})
+btn('#return86', () => arena(false))
 function menu() {
   roaming = false
   teaching = false
@@ -166,11 +179,6 @@ function menu() {
   if (data.sandbox) return labHome()
   screen('menu')
   const p = profile(data)
-  $('#runeMenu').textContent =
-    'Runes · ' +
-    ([runes[p.runeId]?.name, runes[p.secondRune]?.name]
-      .filter(Boolean)
-      .join(' + ') || 'Forge')
   const first =
     !p.lessons?.length &&
     !data.run &&
@@ -178,12 +186,16 @@ function menu() {
     opts.assistance !== 'expert'
   $('#firstFight').hidden = !first
   $('#adventure').innerHTML =
-    (data.ashes ? 'Reprendre' : 'Aventure') + '<small>Les Marches</small>'
-  $('#journey').classList.remove('primary')
+    'Aventure<small>' +
+    (data.ashes
+      ? 'Reprendre les Marches · Jour ' + data.ashes.day
+      : 'Explorer la carte et les donjons') +
+    '</small>'
+  $('#runeMenu').textContent = 'Runes'
   $('#portal').classList.toggle('first65', first)
   $('#learn').textContent = p.lessons?.length
     ? 'Campagne · ' + p.lessons.length + ' / 15'
-    : 'Campagne'
+    : 'Campagne · 15 leçons'
   $('#vault').innerHTML =
     'Collection <small>' +
     (p.packs
@@ -195,7 +207,7 @@ function menu() {
     '<small>' +
     heroes[p.hero].name +
     ' · ' +
-    (t ? (t.map?.length || 5) + ' combats' : '5 ou 10') +
+    (t ? (t.map?.length || 5) + ' combats' : '5 ou 10 combats') +
     '</small>' +
     (t
       ? ['lost', 'won'].includes(t.phase)
@@ -203,6 +215,7 @@ function menu() {
         : 'Reprendre · ' + (t.trail.length + 1) + ' / ' + (t.map?.length || 5)
       : 'Expédition')
 
+  decorate()
   atMenu()
   const e = fights[data.encounter],
     r = currentRun(),
@@ -214,8 +227,8 @@ function menu() {
     ? 'Nouveau combat'
     : data.encounter >= 4
       ? 'Affronter · ' + e.name
-      : 'Combat libre · Plateau aléatoire'
-  $('#start').classList.remove('primary')
+      : 'Lancer le combat'
+  $('#start').classList.add('primary')
   $('#choose').innerHTML =
     `<small>Rencontre 0${data.encounter + 1} / ${String(fights.length).padStart(2, '0')}</small>${e.name}`
   $('#story').textContent = e.desc
@@ -264,7 +277,10 @@ function explore() {
     data.profile,
   )
 }
-btn('#adventure', explore)
+btn('#adventure', () => {
+  sound.cue('map')
+  explore()
+})
 function travel() {
   const t = data.trip
   if (t?.phase === 'fight') {
@@ -491,6 +507,7 @@ btn('#options', () => {
 function prefs() {
   const sliders = { music: 'Musique', sound: 'Bruitages', air: 'Ambiance' }
   const flags = {
+    quietVoices: 'Couper les voix des personnages',
     fast: 'Animations rapides',
     fixedCamera: 'Caméra fixe en combat',
     reduced: 'Mouvements réduits',

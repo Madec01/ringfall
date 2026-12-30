@@ -68,13 +68,21 @@ export async function actor72(type = 'knight', tier = 'battle') {
   function play(name) {
     const next = actions.get(name)
     if (!next || next === current) return
-    if (current) current.fadeOut(0.062)
+    const blend =
+      name === 'idle'
+        ? 0.16
+        : name === 'walk'
+          ? 0.12
+          : name === 'hit'
+            ? 0.045
+            : 0.082
+    if (current) current.fadeOut(blend)
     next.reset()
     if (!['idle', 'walk', 'sprint'].includes(name)) {
       next.setLoop(LoopOnce, 1)
       next.clampWhenFinished = true
     }
-    if (current) next.fadeIn(0.062)
+    if (current) next.fadeIn(blend)
     current = next
     next.play()
   }

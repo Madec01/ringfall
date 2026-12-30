@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#100e17" />
     <link rel="icon" href="assets/192.png" />
     <link rel="manifest" href="game.webmanifest" />
-    <title>Ringfall VII · L’anneau partagé</title>
+    <title>Ringfall VIII · L’anneau partagé</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="game.js"></script>
   </head>
@@ -21,15 +21,21 @@
         <button id="prefs" class="prefs" aria-label="Réglages"></button>
       </nav>
       <section id="portal">
-        <h1>Ringfall <span>VII</span></h1>
+        <h1>Ringfall <span>VIII</span></h1>
         <div class="subtitle">L’anneau partagé</div>
-        <button class="primary" id="firstFight">Mon premier combat</button>
-        <div class="adventures">
-          <button class="primary" id="adventure">Aventure</button>
-          <button id="learn">Campagne</button
-          ><button id="journey" class="primary">Partir en expédition</button>
+        <div id="home86">
+          <button id="firstFight">Premiers pas · Duel guidé <span>›</span></button>
+          <button class="gate86" id="adventure">Aventure</button>
+          <button class="gate86" id="combat86">Combat<small>Duel, campagne ou expédition</small></button>
+          <button class="primary" id="resume" hidden>Reprendre</button>
+          <div class="shelf86">
+            <button id="vault">Collection</button><button id="edit">Atelier</button><button id="book">Grimoire</button>
+            <button id="runeMenu">Runes</button><button id="fieldGuide">Codex</button><button id="labMenu">Laboratoire</button>
+          </div>
         </div>
-        <button class="primary" id="resume" hidden>Reprendre</button>
+        <div id="arena86" hidden>
+          <button id="return86">‹ Accueil</button>
+          <h2>Combat libre</h2>
         <div id="match">
           <button id="earlier" aria-label="Rencontre précédente">‹</button
           ><button id="choose"></button
@@ -39,16 +45,10 @@
         <button class="primary" id="start">
           Combat libre · Plateau aléatoire
         </button>
-        <div class="vaultNav">
-          <button id="edit">Atelier</button><button id="book">Grimoire</button
-          ><button id="vault">Collection</button>
+          <button id="options"></button>
+          <button id="learn">Campagne</button>
+          <button id="journey">Expédition</button>
         </div>
-        <div class="labNav">
-          <button id="runeMenu">Runes</button
-          ><button id="fieldGuide">Codex</button
-          ><button id="labMenu">Laboratoire</button>
-        </div>
-        <button id="options"></button>
       </section>
     </main>
     <main id="overland" hidden></main>

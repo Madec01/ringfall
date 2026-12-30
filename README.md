@@ -4,6 +4,16 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 8.6.0 · À la croisée des chemins
+
+**Aventure** ouvre la carte des Marches ou reprend la sauvegarde. **Combat** donne accès aux rencontres libres, aux quinze leçons de la campagne et aux expéditions. Pour apprendre à tourner la roue, choisir **Premiers pas · Duel guidé** sur un profil neuf.
+
+Le menu conserve son thème. La musique change en surface et dans la prison de verre. Deux thèmes alternent en combat, avec une piste dédiée à la seconde phase. Les réactions vocales sont liées au volume des bruitages et peuvent être coupées dans les réglages.
+
+[Accueil](screenshots/v860/accueil393.png) · [Combat](screenshots/v860/duels320.png) · [Brumelande](screenshots/v860/village.png) · [Figurines](screenshots/v860)
+
+Après compilation, servir dist sur le port 3575 puis lancer `node v4/portal86.mjs` pour contrôler la navigation tactile et les changements de piste.
+
 ## Version 8.5.0 · À portée de lame
 
 **Caméra 8.4** · Pendant la résolution, la caméra s’abaisse au contact, accompagne les projectiles et s’attarde sur les coups décisifs. Elle revient en plongée avant le prochain choix. Dans les réglages, activez **Caméra fixe en combat** pour garder la vue de dessus. Les mouvements réduits la désactivent aussi. Les animations rapides atténuent les changements de plan.

@@ -1,0 +1,215 @@
+#menu {
+  display: block;
+  background:
+    linear-gradient(#05061070, #0c0914a6 38%, #0d0911 98%),
+    url(assets/crypt.webp) center/cover;
+  padding: 0 12px max(16px, env(safe-area-inset-bottom));
+}
+#menu nav {
+  position: static;
+  margin: auto;
+  padding: max(8px, env(safe-area-inset-top)) 0 0;
+  width: min(100%, 460px);
+}
+#menu nav button {
+  min-height: 42px;
+}
+#menu #portal {
+  width: min(100%, 440px);
+  margin: clamp(10px, 6dvh, 68px) auto 0;
+  padding: 0;
+}
+#menu #portal h1 {
+  font-size: min(11vw, 6.6dvh, 53px);
+}
+#menu #portal .subtitle {
+  display: block;
+  font-size: clamp(12px, 3vw, 15px);
+  margin: 3px 0 clamp(16px, 4dvh, 46px);
+}
+#home86,
+#arena86 {
+  display: grid;
+  gap: clamp(9px, 1.6dvh, 17px);
+}
+#portal #firstFight,
+#return86 {
+  color: #ffe2a1;
+  font: 19px ale;
+  min-height: 44px;
+  padding: 4px;
+  background: linear-gradient(90deg, transparent, #75482e77, transparent);
+}
+#firstFight span {
+  padding-left: 6px;
+}
+#portal .gate86 {
+  position: relative;
+  text-align: left;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #ba915f;
+  border-radius: 14px;
+  box-shadow:
+    0 6px 16px #0007,
+    inset 0 0 0 3px #160e1b;
+  background: #19121a;
+  color: #fff0c1;
+  padding: 0 5%;
+  font: clamp(25px, 7vw, 32px) cin;
+  height: clamp(102px, 16dvh, 162px);
+  text-shadow:
+    0 2px 6px #000,
+    0 1px 3px #000;
+}
+.gate86:before,
+.gate86:after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 10px;
+}
+#adventure:before {
+  background: url(assets/marches86.png) 138% 46%/72% auto no-repeat;
+}
+#combat86:before {
+  background: url(assets/home.webp) right 33%/78% auto no-repeat;
+}
+.gate86:after {
+  background:
+    linear-gradient(90deg, #120f19 8%, #100e19 39%, #0d091370 66%, transparent),
+    linear-gradient(0deg, #07051299, transparent 55%);
+}
+#portal .gate86 small {
+  display: block;
+  font: clamp(16px, 4vw, 19px)/1.08 ale;
+  color: #fff5e3;
+  max-width: 57%;
+  margin-top: 5px;
+}
+.shelf86 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  border-top: 1px solid #b88e545e;
+  margin-top: 1dvh;
+  padding-top: 2dvh;
+}
+#portal .shelf86 button,
+#arena86 #learn,
+#arena86 #journey,
+#arena86 #options {
+  font: clamp(16px, 4.5vw, 19px) ale;
+  color: #ffe4b2;
+  min-height: clamp(46px, 6.8dvh, 66px);
+  margin: 0;
+  padding: 3px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #ab845d59;
+  background: linear-gradient(#322633, #1a141e);
+}
+#portal #vault small,
+#journey small {
+  display: block;
+  font: 15px ale;
+  color: #95ddcf;
+}
+#portal #resume,
+#arena86 #start {
+  font: 19px cin;
+  min-height: 46px;
+  width: 100%;
+  margin: 0;
+}
+#arena86 {
+  background: #0d0a12eb;
+  border-radius: 14px;
+  padding: 12px;
+}
+#arena86 #match {
+  margin: 0;
+  width: 100%;
+}
+#arena86 #story {
+  display: block;
+  height: auto;
+  margin: 0;
+  font: 17px ale;
+}
+#arena86 #options {
+  background: none;
+  border: none;
+}
+#arena86 #return86 {
+  text-align: left;
+  padding-left: 6px;
+}
+#arena86 h2 {
+  font: 23px cin;
+  color: var(--gold);
+}
+@media (max-height: 710px) {
+  #menu #portal {
+    margin-top: 7px;
+  }
+  #menu #portal .subtitle {
+    margin: 0 0 9px;
+  }
+  #portal .gate86 {
+    height: clamp(86px, 16dvh, 107px);
+  }
+  .shelf86 {
+    padding-top: 8px;
+    margin-top: 2px;
+  }
+  #home86,
+  #arena86 {
+    gap: 6px;
+  }
+  #arena86 {
+    padding: 5px;
+  }
+  #portal:has(#arena86:not([hidden])) :is(h1, .subtitle) {
+    display: none !important;
+  }
+}
+.shelf86 svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  margin: auto auto 3px;
+  fill: none;
+  stroke: #e2b87d;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#portal .shelf86 button {
+  min-height: 84px;
+}
+@media (max-height: 735px) {
+  .shelf86 svg {
+    display: none;
+  }
+  #portal .shelf86 button {
+    min-height: 46px;
+  }
+}
+#overlay .speech86 {
+  text-wrap: balance;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 2px solid #c99d62;
+  background: linear-gradient(90deg, #70422655, #50383615);
+  border-radius: 0 12px 12px 0;
+  text-align: left;
+  font: 19px/1.18 ale;
+}
+#overlay .speech86 strong {
+  display: block;
+  color: #ffda92;
+  font: 16px cin;
+  margin-bottom: 4px;
+}

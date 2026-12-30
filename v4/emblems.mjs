@@ -20,6 +20,7 @@ try {
       await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png' })
   }
   await p.goto(process.env.URL || 'http://localhost:3000/')
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#learn')
   await tap('[data-lesson="2"]')
   await tap('#help')

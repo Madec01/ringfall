@@ -23,7 +23,7 @@ try {
     }
   }
   await p.goto(process.env.URL || 'http://localhost:3000/')
-  await p.waitForSelector('#learn')
+  await p.waitForSelector('#combat86')
   await snap('menu')
   await tap('#book')
   await snap('library')
@@ -32,6 +32,7 @@ try {
   await tap('[data-tab="1"]')
   await snap('hero')
   await tap('#returnBook')
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#learn')
   await snap('school')
   await tap('[data-lesson="0"]')
@@ -103,6 +104,7 @@ try {
   await tap('[data-side="1"]')
   await snap('spells')
   await tap('#pBack')
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#journey')
   await snap('camp')
   await tap('#longVoyage')

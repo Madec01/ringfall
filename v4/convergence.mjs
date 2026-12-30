@@ -44,6 +44,7 @@ try {
     await snap('essai')
     await tap('#bBack')
   }
+  await tap('#combat86')
   await tap('#start')
   await p.waitForSelector('#go')
   await p.waitForTimeout(2100)

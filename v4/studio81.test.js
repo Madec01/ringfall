@@ -16,6 +16,13 @@ for (const model of ['guardian', 'knight', 'nox', 'skeleton', 'goblin']) {
         buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length),
         '',
       )
+      if (['goblin', 'nox', 'skeleton'].includes(model)) {
+        assert.ok(scene.getObjectByName('Jaw')?.isBone)
+        const jaw = animations
+          .find((a) => a.name === 'attack')
+          .tracks.find((t) => t.name === 'Jaw.quaternion')
+        assert.ok(jaw && jaw.times.length > 2)
+      }
       const mixer = new AnimationMixer(scene)
       for (const name of [
         'walk',

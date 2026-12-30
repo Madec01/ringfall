@@ -26,10 +26,11 @@ try {
   }
   await p.goto(new URL('v4classic/', url).href)
   await p.waitForURL(url)
-  await p.waitForSelector('#start')
+  await p.waitForSelector('#combat86')
   await snap('menu')
   const read = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
+  if (await p.isVisible('#combat86')) await p.tap('#combat86')
   await p.tap('#start')
   await p.tap('#left')
   const regular = (await read()).run

@@ -139,6 +139,7 @@ export function openWorld(
     $('#camp76').textContent =
       'Camp · ' + supplies(w) + '/' + capacity(w) + ' provisions'
     root.classList.toggle('night76', used(w) >= limit(w) && !!w.overtime)
+    sound.place(w.surface ? 'depths' : 'overland')
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
       : 'Les Marches de Cendre'
@@ -384,12 +385,25 @@ export function openWorld(
     if (describe(w).actions.length) visit()
   }
   function visit() {
+    const site = w.cells[w.pos].site
+    if (site?.key === 'home') sound.cue('maelle')
+    else if (site?.kind === 'mill') sound.cue('merchant')
+    else if (site?.key === 'cart' || site?.kind === 'camp')
+      sound.cue('traveller')
     const d = describe(w)
+    const quote = d.text.match(/^« (.+?) » — ([^·]+)(.*)$/)
+    const intro = quote
+      ? '<blockquote class="speech86"><strong>' +
+        quote[2].trim() +
+        '</strong>' +
+        quote[1] +
+        '</blockquote>' +
+        (quote[3] ? '<p>' + quote[3].replace(/^· /, '') + '</p>' : '')
+      : '<p>' + d.text + '</p>'
     const box = sheet(
       d.title,
-      '<p>' +
-        d.text +
-        '</p><p>' +
+      intro +
+        '<p>' +
         w.hp +
         '/' +
         stats(w).max +

@@ -30,6 +30,7 @@ writeFileSync(
     'v4/guide65.css',
     'v4/clarity.css',
     'v4/adventure.css',
+    'v4/portal86.css',
   ]
     .map((f) => readFileSync(f, 'utf8'))
     .join('\n'),

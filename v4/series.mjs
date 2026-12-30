@@ -30,7 +30,7 @@ try {
     p.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   const read = async () => (await data()).run
   await p.goto(url)
-  await p.waitForSelector('#start')
+  await p.waitForSelector('#combat86')
   const click = (q) => p.evaluate((q) => document.querySelector(q).click(), q)
   for (const [enc, model] of [
     [3, 0],
@@ -40,11 +40,14 @@ try {
     [1, 1],
     [0, 2],
   ]) {
+    await click('#combat86')
     while ((await data())?.encounter !== enc) await click('#later')
+    await click('#return86')
     await click('#edit')
     await click('#bModels')
     await click('[data-model="' + model + '"]')
     await click('#bSave')
+    if (await p.isVisible('#combat86')) await click('#combat86')
     await click('#start')
     let r = await read()
     console.log(enc, model)

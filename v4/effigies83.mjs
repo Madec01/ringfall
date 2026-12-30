@@ -32,6 +32,7 @@ try {
     })
   }
   await p.goto(process.env.URL || 'http://localhost:3575/')
+  await tap('#combat86')
   await tap('#start')
   await tap('#stage canvas')
   await tap('#studio81')

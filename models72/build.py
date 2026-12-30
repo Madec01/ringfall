@@ -15,7 +15,13 @@ def add(points,polys,mat):
     col=tuple((int(mat[j:j+2],16)/255)**2.2 for j in (1,3,5))
     for x,y,z in points:
         tint=.86+.094*min(1,z/1.6)+.05*sin(25*x+47*z+33*y)
-        colors.append((*[v*tint for v in col],1))
+        # Warm edge catches, cooler tarnish in the recesses of painted metal.
+        if mat[0]=='m':
+            wear=.5+.3*sin(47*z+11*x)+.2*sin(91*y-17*z)
+            tint*=.79+.31*wear
+            col86=tuple(v+(1-v)*.045*wear**4 for v in col)
+        else:col86=col
+        colors.append((*[v*tint for v in col86],1))
     for poly in polys:
         faces.append(tuple(index+i for i in poly))
         slots.append('sml'.index(mat[0]))
@@ -260,6 +266,8 @@ def helm():
             A=pos(0,1.774,.286);B=pos(.157,1.847,.169)
             C=pos(.172,1.731,.129);D=pos(0,1.602,.191)
             plate([A,B,C,D],silver if side==1 else steel)
+            for k in range(3):
+                ball(pos(.025+k*.041,1.858+k*.011,.273-k*.037),.011,.012,.012,gold)
             rod(B,A,.013,gold,n=6);rod(A,D,.011,gold)
             for j in range(3):
                 x=.04+.036*j
@@ -285,15 +293,21 @@ def helm():
     elif sk:
         ball((0,-.066,1.854),.174,.159,.178,bone)
         profile(0,-.148,[(1.688,.101,.072),(1.806,.136,.083)],boneHi)
+        pivot('Jaw','Head',(0,-.107,1.744))
         profile(0,-.121,[(1.619,.076,.067),(1.686,.118,.098)],bone)
+        use('Head')
         profile(0,-.172,[(1.653,.095,.075),(1.733,.103,.071)],dark)
         for i in range(-2,3):
             y=-.257+i*i*.005
             rod((i*.033,y,1.718),(i*.033,y,1.682+.009*(i%2)),.017,boneHi,.013,5)
+            use('Jaw')
             rod((i*.033,y,1.648),(i*.033,y,1.675),.015,bone,.013,5)
+            use('Head')
         for i in (-1,1):
             ball((i*.079,-.204,1.827),.073,.046,.069,dark)
-            ball((i*.073,-.251,1.827),.009,.008,.01,sea)
+            ball((i*.073,-.251,1.827),.014,.009,.017,sea)
+            tube([(i*.024,-.238,1.804),(i*.065,-.246,1.77),(i*.132,-.222,1.792),(i*.155,-.189,1.83)],[.006,.012,.014,.006],bone)
+            tube([(i*.029,-.244,1.861),(i*.085,-.235,1.888),(i*.143,-.205,1.917)],[.013,.018,.006],boneHi)
             rod((i*.006,-.237,1.851),(i*.151,-.198,1.909),.023,boneHi,.03)
             ball((i*.132,-.177,1.767),.038,.051,.041,boneHi)
         plate([(-.033,-.241,1.746),(0,-.254,1.801),(.033,-.241,1.746)],dark)
@@ -302,6 +316,9 @@ def helm():
         jewel(0,-.251,1.936,.035,.048,gold)
     else:
         ball((0,-.075,1.813),.241,.207,.227,green)
+        pivot('Jaw','Head',(0,-.149,1.759))
+        ball((0,-.217,1.663),.136,.107,.068,green)
+        use('Head')
         ball((0,-.184,1.702),.169,.145,.105,skinHi)
         for i in (-1,1):
             tube([(i*.169,-.027,1.813),(i*.296,.01,1.854),(i*.455,.087,1.993)],[.091,.072,.004],green)
@@ -312,7 +329,13 @@ def helm():
             rod((i*.079,-.296,1.816),(i*.087,-.299,1.878),.01,dark)
             rod((i*.013,-.27,1.84),(i*.205,-.222,1.933),.042,green,.042)
             rod((0,-.335,1.678),(i*.142,-.281,1.703),.011,dark)
+            tube([(i*.043,-.283,1.82),(i*.097,-.285,1.808),(i*.171,-.218,1.842)],[.006,.014,.004],skinHi)
+            tube([(i*.081,-.282,1.793),(i*.148,-.238,1.759),(i*.181,-.195,1.79)],[.009,.033,.014],green)
+            ball((i*.068,-.337,1.75),.026,.018,.012,'s392224')
+            ball((i*.108,-.298,1.853),.007,.005,.008,boneHi)
+            use('Jaw')
             rod((i*.116,-.289,1.657),(i*.129,-.329,1.763),.029,boneHi,.002)
+            use('Head')
         tube([(0,-.233,1.884),(0,-.309,1.777),(0,-.378,1.748)],[.025,.069,.021],green)
         profile(0,-.061,[(1.907,.235,.215),(1.976,.193,.164),(2.045,.086,.091)],hide)
         profile(0,-.069,[(1.904,.245,.224),(1.945,.237,.205)],red)
@@ -778,6 +801,15 @@ def animate(rig,name,end):
             offset('ArmR',82*f,0,0);offset('ArmL',-47*f,0,0)
         if name=='fall' and gb:
             offset('Torso',137*f,48*f,32*f);offset('ThighL',46*f,0,0)
+        if 'Jaw' in bones:
+            gape={'hit':21,'heavy':18,'attack':13,'cast':15,'thrust':10,'guard':6}.get(name,0)
+            rot('Jaw', (1+t)*1.5 if name=='idle' else 24*f if name=='fall' else gape*pulse(.32 if name=='hit' else .41,.21))
+        if name=='idle':
+            # Shoulders and wrists settle out of phase with the breath.
+            breathe=sin(a-.47)
+            offset('ArmL',1.9*breathe,1.3*u,0)
+            offset('ElbowR',-2*sin(a-.79),0,1.7*u)
+            offset('Head',1.35*sin(a-.96),0,2.4*sin(2*a+.55))
         if 'Plume' in bones:
             bend=3 if name=='idle' else 9 if name in ('walk','sprint') else 16*sin(f*pi)
             rot('Plume',bend*sin(2*a),bend*.74*sin(a),-bend*.66*sin(2*a))

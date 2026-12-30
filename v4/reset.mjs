@@ -34,7 +34,7 @@ try {
     await p.screenshot({ path: process.env.SHOTS + '/reset.png' })
   await p.context().setOffline(true)
   await Promise.all([p.waitForEvent('load'), tap('#erase')])
-  await p.waitForSelector('#start')
+  await p.waitForSelector('#combat86')
   const after = await read()
   assert.equal(after.profile.hero, 0)
   assert.equal(after.profile.xp, 0)

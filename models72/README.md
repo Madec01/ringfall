@@ -1,4 +1,4 @@
-# Les effigies · fabrication 8.5
+# Les effigies · fabrication 8.6
 
 Les cinq fichiers Blender contiennent les modèles de galerie et leur armature. Les douze actions sont accessibles depuis l’éditeur d’actions. Les retouches reproductibles se font dans `build.py`. Relancer avec `--blend` remplace les projets générés, donc conserver à part toute sculpture modifiée à la main.
 
@@ -14,14 +14,16 @@ Ajouter `--knight` pour fabriquer le chevalier seul. Chaque export GLB utilise d
 
 | Triangles | Marches | Combat | Galerie |
 |---|---:|---:|---:|
-| Chevalier | 8 878 | 19 612 | 90 918 |
+| Chevalier | 9 172 | 20 308 | 92 334 |
 | Gardien | 6 192 | 12 888 | 71 070 |
-| Squelette | 5 684 | 9 908 | 27 598 |
-| Gobelin | 5 718 | 10 158 | 28 330 |
-| Nox | 3 318 | 6 482 | 19 978 |
+| Squelette | 5 814 | 10 088 | 28 038 |
+| Gobelin | 6 072 | 10 890 | 29 930 |
+| Nox | 3 674 | 7 214 | 21 578 |
 
 Le haut, le milieu et le bas de la cape sont reliés par trois os pondérés. Deux ressorts amortis ajoutent une réponse au mouvement du torse dans le moteur. L’échantillonnage des autres articulations continue à suivre l’horloge du combat. Les gestes ont des poses clés à 60 images par seconde avec interpolation, la cadence du rendu dépend de l’appareil.
 
 Pour reproduire les contrôles, exécuter `npm test` puis `npm run build`, servir dist sur le port 3575 et lancer `node v4/effigies83.mjs` avec Chromium. Le script capture les cinq modèles et le gros plan. `STUDIO=1 OFFLINE=1 WIDTH=412 node v4/convergence.mjs` vérifie la manipulation tactile, la reprise et la résolution du combat.
 
 Les totaux incluent les pièces interchangeables du chevalier. Les variantes sont pilotées par les os du modèle via `v4/gear85.js`. Les fichiers Blender contiennent les variantes superposées sur leur point d’ancrage. Masquer les groupes inutilisés pour isoler un équipement. Le jeu effectue ce choix automatiquement. Les deux insignes sont générés en jeu à partir des tracés des runes équipées.
+
+La mâchoire du Gobelin, de Nox et du Squelette est articulée par l’os Jaw. Le mouvement des épaules, des poignets et de la tête suit le souffle avec un léger décalage. Les reflets peints sur les métaux sont intégrés aux couleurs des sommets.

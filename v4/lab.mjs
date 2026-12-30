@@ -68,6 +68,7 @@ try {
   await tap('#runeMenu')
   await snap('runes')
   await tap('#leaveRune')
+  if (await p.isVisible('#combat86')) await tap('#combat86')
   await tap('#start')
   await p.waitForSelector('#go:visible')
   await tap('#left')

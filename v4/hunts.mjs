@@ -30,6 +30,7 @@ try {
   await p.goto(process.env.URL || 'http://localhost:3000/')
   await p.waitForFunction(() => navigator.serviceWorker.controller)
   for (const n of [8, 7, 6, 5, 4]) {
+    if (await p.isVisible('#combat86')) await tap('#combat86')
     await tap('#earlier')
     await tap('#start')
     if (await p.locator('#confirm:visible').count()) await tap('#confirm')
