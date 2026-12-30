@@ -37,3 +37,7 @@ Coffre, astrolabe, chapelle, dos de cartes et animation originale de Ringpack r�
 ## Édition 6.5.3 · Le Sceau à 60 i/s
 
 Nouvelle partition orchestrale originale, mécanisme de verrouillage, ouverture du couvercle et cartes créés avec OpenAI Sound. Mixage et synchronisation des bruitages avec la nouvelle cadence. Musique et bruitages indépendants dans le jeu. Les vues intermédiaires sont calculées par reprojection des rendus sur la géométrie de la scène Blender.
+
+## Les Marches de Cendre · 7.2
+
+Créations originales pour MaDeC Games. Le chevalier, le squelette et le gobelin sont modélisés, armaturés et animés dans Blender avec le générateur [models72/build.py](models72/build.py). Les cinq clips de chaque figurine sont lus et interpolés dans Three.js. Le relief, les constructions, la végétation et les marqueurs sont générés par [terrain72.js](v4/terrain72.js) et [world72.js](v4/world72.js). Ce mode réutilise les pistes et effets de Ringfall.

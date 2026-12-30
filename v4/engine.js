@@ -1124,6 +1124,20 @@ export function resolve(s, targetIndex = 1, trace = null) {
       ? perks.modify(original, actor, selected, card, parts)
       : original
     meter?.('perk', c.value)
+    if (!actor && s.ash) {
+      const bonus =
+        c.kind === 'attack'
+          ? s.ash.attack
+          : c.kind === 'guard'
+            ? s.ash.guard
+            : 0
+      if (bonus) {
+        c = { ...c, value: c.value + bonus }
+        if (c.kind === 'guard' && c.guard) c.guard += bonus
+        parts.push('Équipement +' + bonus)
+        meter?.('kit', c.value)
+      }
+    }
     const family =
       c.kind === 'attack' && s.inner?.[user.slot] === 'volt'
         ? 'Foudre'

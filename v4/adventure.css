@@ -1,0 +1,245 @@
+#portal .adventures button {
+  padding: 4px 2px;
+  min-width: 0;
+}
+#portal .adventures #journey {
+  flex: 1;
+}
+#overland {
+  position: relative;
+  max-width: 900px;
+  overflow: hidden;
+  background: #151425;
+  color: #fff4d8;
+  text-shadow: 0 2px 3px #090711;
+  font: 500 17px/1.1 ale;
+}
+#overland canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  transition: 0.5s;
+}
+#overland.into72 canvas {
+  transform: scale(1.45);
+  filter: brightness(0.34);
+}
+#overland:is(.marching, .into72) {
+  pointer-events: none;
+}
+#overland svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+#overland button:not(.primary) {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 42px;
+  min-height: 42px;
+  color: #ffdd9b;
+}
+.crest72,
+.dock72 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.crest72 {
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 clamp(14px, 4.2vw, 20px) cin;
+  background: linear-gradient(#0e0a15 20%, #140d1aef 66%, transparent);
+  padding: calc(6px + env(safe-area-inset-top)) 4px 36px;
+}
+#overland .crest72 button {
+  font: 26px cin;
+}
+#overland small,
+.ashSheet small {
+  display: block;
+  color: #f4e7d5;
+  font: 500 15px/1.15 ale;
+  margin-top: 3px;
+}
+#overland #day72 {
+  color: #ffdc95;
+  font-size: 17px;
+}
+#day72 b {
+  color: #96eed9;
+}
+#overland #day72 svg {
+  width: 16px;
+  height: 16px;
+}
+#overland #track72 {
+  position: absolute;
+  top: calc(62px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(97%, 520px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #140e1cec 10% 90%,
+    transparent
+  );
+  font: 17px ale;
+  padding: 6px 12px;
+}
+#track72 svg {
+  flex-shrink: 0;
+}
+.lens72 {
+  position: absolute;
+  right: 7px;
+  top: 47%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 4px;
+}
+#overland .lens72 button {
+  background: #140e1cd9;
+  border: 1px solid #c09b6699;
+  border-radius: 50%;
+  font: 24px ale;
+}
+.dock72 {
+  bottom: 0;
+  background: linear-gradient(transparent, #120c19eb 26%, #0f0b15 94%);
+  padding: 38px 10px max(6px, env(safe-area-inset-bottom));
+}
+#place72 {
+  max-width: 500px;
+  margin: 0 auto 8px;
+}
+#place72 b {
+  font: 600 16px cin;
+  color: #ffda92;
+}
+.bar72 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+#overland .bar72 button:not(.primary) {
+  width: 66px;
+  font: 16px ale;
+}
+.bar72 svg {
+  display: block;
+  margin: auto auto 3px;
+}
+#march {
+  flex: 1;
+  max-width: 280px;
+  font: 700 clamp(14px, 4vw, 18px) cin;
+  min-height: 48px;
+  padding: 4px;
+}
+#note72:not(:empty) {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 86%;
+  background: #130e1df2;
+  color: #96eed9;
+  padding: 10px 15px;
+  text-align: center;
+  border-radius: 10px;
+}
+#overlay.ashSheet section {
+  border-top: 1px solid #b6925855;
+  padding: 12px 0;
+  color: #ffdb97;
+}
+#overlay.ashSheet button:not(#close) {
+  height: auto;
+  min-height: 44px;
+  font: 600 18px ale;
+  white-space: normal;
+  padding: 9px;
+}
+@media (max-height: 650px) {
+  #overland small,
+  .ashSheet small {
+    font-size: 14px;
+  }
+  #overland #track72 {
+    top: calc(52px + env(safe-area-inset-top));
+  }
+  .dock72 {
+    padding-top: 26px;
+  }
+  .bar72 {
+    gap: 3px;
+  }
+  #overland .bar72 button:not(.primary) {
+    width: 55px;
+  }
+}
+#portal .adventures #journey {
+  margin: 0 !important;
+  min-height: 48px !important;
+}
+#portal .adventures small {
+  display: block;
+  color: inherit;
+  opacity: 0.86;
+}
+#overland .dock72 {
+  pointer-events: none;
+}
+#overland .bar72 {
+  pointer-events: auto;
+}
+#overland.into72:after {
+  content: attr(data-battle);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    transparent 23%,
+    #ffc56788 23.3%,
+    transparent 24%,
+    transparent 26%,
+    #cd904544 26.4%,
+    transparent 27%
+  );
+  color: #ffd585;
+  font: 700 19px cin;
+  animation: cross72 0.6s ease-out;
+}
+@keyframes cross72 {
+  from {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #overland.into72:after {
+    animation: none;
+  }
+}

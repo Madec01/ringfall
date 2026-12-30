@@ -1,0 +1,426 @@
+"""Ringfall. Build the three skinned adventure miniatures.
+From the project directory: blender -b -t 4 -P models72/build.py
+"""
+import bpy as b, os, sys
+from math import *
+from mathutils import Vector as V
+ROOT=os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+out=os.path.join(ROOT,'assets')
+
+# Hand-modelled rings, profiles and chamfered hard edges. Coordinates in metres.
+def add(points,polys,mat):
+    index=len(vertices)
+    vertices.extend(points)
+    skin.setdefault(joint,[]).extend(range(index,index+len(points)))
+    col=tuple((int(mat[j:j+2],16)/255)**2.2 for j in (1,3,5))
+    colors.extend([(*col,1)]*len(points))
+    for poly in polys:
+        faces.append(tuple(index+i for i in poly))
+        slots.append('sml'.index(mat[0]))
+def loft(rings,c,cap=True):
+    n=len(rings[0]);f=[]
+    for i in range(len(rings)-1):
+        for j in range(n):
+            l=i*n+j;r=i*n+(j+1)%n
+            f.append([l,r,r+n,l+n])
+    if cap:f.extend([list(range(n-1,-1,-1)),list(range(n*(len(rings)-1),n*len(rings)))])
+    add([p for ring in rings for p in ring],f,c)
+def loop(x,y,z,rx,ry,n=12,rot=0):
+    return [(x+rx*sin(a),y-ry*cos(a),z) for a in (2*pi*i/n+rot for i in range(n))]
+def profile(x,y,rows,c,n=12):
+    loft([loop(x,y,z,w,d,n) for z,w,d in rows],c)
+def ball(p,w,d,h,c,n=10):
+    x,y,z=p
+    profile(x,y,[(z+h*sin(t),w*cos(t),d*cos(t)) for t in [-1.48,-.83,-.35,.24,.82,1.48]],c,n)
+def tube(path,widths,c,n=7):
+    points=list(map(V,path)); rings=[]
+    a=(points[-1]-points[0]).normalized()
+    ref=V((1,0,0)) if abs(a.x)<.85 else V((0,1,0))
+    for i,p in enumerate(points):
+        u=(points[min(i+1,len(points)-1)]-points[max(i-1,0)]).normalized()
+        v=u.cross(ref).normalized();q=u.cross(v)
+        rings.append([p+widths[i]*(v*cos(t)+q*sin(t)) for t in (tau*j/n for j in range(n))])
+    loft(rings,c)
+def rod(p,q,r,c,t=None,n=7):
+    tube([p,q],[r,r if t is None else t],c,n)
+def plate(path,c,d=.014):
+    # Front polygon (positive winding as viewed from -Y)
+    area=sum(x*p-v*z for (x,y,z),(v,w,p) in zip(path,path[1:]+path[:1]))
+    a=path if area>0 else list(reversed(path))
+    loft([[(x,y+d,z) for x,y,z in a],a],c)
+def jewel(x,y,z,w,h,c):
+    plate([(x-w,y,z),(x,y,z+h),(x+w,y,z),(x,y,z-h)],c)
+def use(name):
+    global joint
+    joint=name
+def pivot(name,parent,p):
+    bones[name]=(parent,p)
+    use(name)
+bronze='m9c542e';gold='mf2ae4e';rim='mffe1a0'
+iron='m35445e';steel='m8198b8';silver='mcbdff1';dark='s12111c'
+hide='s542726';tan='s955335';glove='s291a22'
+red='s96152d';scarlet='sdf3541';blue='s133885';aqua='l55f6ff'
+bone='se5c790';boneHi='sfff0c1';green='s679943';skinHi='s96bd54'
+def cape():
+    pivot('Cape','Torso',(0,.17,1.55))
+    rows=[]
+    for z,w,y in [(.29,.50,.53),(.38,.49,.5),(.93,.424,.31),(1.44,.35,.226),(1.55,.29,.145)]:
+        row=[]
+        for i in range(17):
+            t=i/8-1
+            row.append((w*t,y+.036*cos(i*pi*.5)-.082*t*t,z+.092*t*t+(.054*(i%2) if z<.31 and sk else 0)))
+        rows.append(row)
+    for i in range(16):
+        for j in range(4):
+            color=gold if (j==0 or i in (0,15)) and kn else (fabric if i%4!=2 else fold)
+            add([rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1]],[[0,1,2,3]],color)
+    if kn:
+        pts=[(0,.281,1.464),(-.191,.316,1.142),(0,.43,.704),(.191,.316,1.142),(0,.281,1.464)]
+        tube(pts[:3],[.018]*3,gold);tube(pts[2:],[.018]*3,gold)
+        rod((0,.318,1.328),(0,.41,.867),.025,rim)
+def legs():
+    pivot('Pelvis',None,(0,0,.952))
+    if not sk:
+        profile(0,0,[(.879,.235,.161),(.95,.218,.14),(1.063,.19,.143)],glove)
+    else:
+        for i in (-1,1):
+            ball((i*.106,.02,.962),.11,.115,.118,bone)
+    for i in (-1,1):
+        suf='L' if i>0 else 'R'
+        x=i*.215
+        hip=(i*.123,0,.952);k=(x,-.035,.518);a=(x,.016,.143)
+        pivot('Thigh'+suf,'Pelvis',hip)
+        rod(hip,k,.047 if sk else .13,bone if sk else glove,.036 if sk else .101)
+        if not sk:
+            tube([hip,(i*.168,-.016,.71),(x,-.03,.59)],[.142,.135,.107],iron if kn else hide,10)
+            rod((x,-.03,.594),(x,-.029,.638),.112,gold if kn else bronze,.116)
+        pivot('Shin'+suf,'Thigh'+suf,k)
+        ball(k,.092 if sk else .116,.106,.106,bone if sk else iron)
+        if sk:
+            for j in [-1,1]:rod((x+j*.035,0,.5),(x+j*.021,.013,.13),.022,bone)
+        else:
+            profile(x,.01,[(.125,.094,.1),(.24,.093,.099),(.414,.11,.123),(.465,.126,.133)],steel if kn else tan,9)
+            profile(x,.01,[(.398,.12,.136),(.426,.125,.139)],gold if kn else glove)
+            jewel(x,-.145,.505,.096,.133,gold if kn else bronze)
+            jewel(x,-.15,.505,.069,.101,steel if kn else iron)
+            if kn:rod((x,-.096,.18),(x,-.124,.446),.013,silver)
+        pivot('Foot'+suf,'Shin'+suf,a)
+        if sk:
+            for j in range(-2,3):rod(a,(x+j*.037,-.198,.032),.019,bone,.024)
+        else:
+            profile(x,-.076,[(.016,.114,.203),(.085,.124,.211),(.16,.103,.118)],glove)
+            profile(x,-.166,[(.05,.126,.139),(.095,.12,.14),(.135,.107,.099)],iron if kn else skinHi)
+            profile(x,-.076,[(.009,.12,.211),(.044,.12,.212)],bronze)
+    use('Pelvis')
+    if not sk:
+        for i in range(10):
+            a=tau*i/10
+            coords=[]
+            for z,w in [(.72,.335),(1.05,.243)]:
+                for t in ([a-.3,a+.3] if z<1 else [a+.3,a-.3]):coords.append((w*sin(t),-w*.83*cos(t),z-.07*(i==0)))
+            plate(coords,blue if i==0 and kn else (iron if kn else hide))
+            rod(coords[0],coords[1],.017,gold)
+    profile(0,0,[(.986,.245,.173),(1.097,.232,.17)],hide)
+    jewel(0,-.183,1.043,.099,.085,gold);jewel(0,-.201,1.043,.058,.052,sea)
+def body():
+    pivot('Torso','Pelvis',(0,0,1.05))
+    if sk:
+        rod((0,.05,.97),(0,.055,1.66),.044,bone)
+        for i in range(6):
+            z=1.168+i*.064
+            w=.197+.084*sin(i*.5);d=.136+.049*sin(i*.55)
+            for sign in (-1,1):
+                tube([(sign*w*sin(t),-d*cos(t),z+.043*sin(t-.76)) for t in (0,.5,1.08,1.67,2.4,pi)],[.017,.023,.021,.022,.021,.014],bone)
+        rod((0,-.183,1.45),(0,-.131,1.125),.042,boneHi,.019)
+    else:
+        profile(0,0,[(1.057,.196,.137),(1.21,.23,.157),(1.49,.323,.215),(1.583,.261,.16)],iron if kn else green)
+        if kn:
+            for j in range(3):
+                z=1.102+j*.092
+                profile(0,0,[(z,.216+j*.019,.163+j*.019),(z+.086,.245+j*.02,.175+j*.02)],steel)
+            profile(0,0,[(1.292,.252,.189),(1.38,.312,.238),(1.507,.334,.221),(1.592,.25,.164)],iron)
+            for i in (-1,1):
+                for j in range(3):
+                    a=(i*.008,-.25,1.325+.053*j);v=(i*.301,-.123,1.478+.038*j)
+                    plate([a,v,(v[0]*.97,v[1],v[2]+.025),(a[0],a[1],a[2]+.043)],silver if j==2 else steel)
+            jewel(0,-.257,1.439,.069,.132,gold)
+            jewel(0,-.267,1.45,.038,.071,aqua)
+        else:
+            tube([(-.24,-.084,1.1),(0,-.201,1.303),(.231,-.158,1.493),(.283,0,1.539)],[.065,.063,.071,.062],hide)
+            for i in range(4):ball((.071*i,-.268+.013*i,1.311+i*.053),.023,.014,.024,gold,6)
+            profile(0,0,[(1.088,.217,.151),(1.127,.228,.158)],bronze)
+    rod((0,0,1.473),(0,0,1.742),.109,bone if sk else dark)
+    profile(0,0,[(1.493,.233,.185),(1.551,.285,.221),(1.619,.231,.196),(1.66,.15,.13)],fabric)
+    profile(0,0,[(1.572,.283,.219),(1.598,.269,.213)],fold)
+    for i in (-1,1):ball((i*.203,-.16,1.554),.049,.03,.044,gold)
+    cape()
+    pivot('Crest','Torso',(0,0,1.585))
+    for j in (-1,1):
+        a,b,c=(j*.142,-.134,1.624),(j*.427,.04,1.871),(j*.312,-.028,1.598)
+        plate([a,b,c],gold)
+        rod(a,b,.022,rim,.008)
+        jewel(j*.252,-.085,1.674,.025,.048,aqua)
+def helm():
+    pivot('Head','Torso',(0,-.027,1.59))
+    if kn:
+        profile(0,-.033,[(1.619,.117,.118),(1.72,.18,.184),(1.889,.174,.19),(1.969,.138,.157),(2.035,.037,.063)],steel)
+        for side in (-1,1):
+            def pos(w,z,y):return (side*w,-y,z)
+            A=pos(0,1.774,.286);B=pos(.157,1.847,.169)
+            C=pos(.172,1.731,.129);D=pos(0,1.602,.191)
+            plate([A,B,C,D],silver if side==1 else steel)
+            rod(B,A,.013,gold,n=6);rod(A,D,.011,gold)
+            for j in range(3):
+                x=.04+.036*j
+                rod(pos(x,1.777+j*.014,.272-.027*j),pos(x,1.69+j*.023,.226-.021*j),.009,dark,.007,n=5)
+            plate([A,B,pos(.157,1.883,.175),pos(0,1.849,.289)],dark)
+            rod(pos(.026,1.814,.28),pos(.119,1.844,.218),.009,aqua,.005)
+            rod(pos(0,1.849,.296),pos(.175,1.893,.134),.018,rim)
+            ball((side*.17,-.015,1.808),.042,.088,.097,bronze)
+            rod(pos(.163,1.844,.104),pos(.233,2.017,-.097),.043,gold,.004)
+        tube([(0,-.291,1.803),(0,-.214,1.946),(0,-.055,2.034),(0,.118,1.941)],[.013,.028,.03,.025],gold)
+        jewel(0,-.289,1.857,.033,.052,aqua)
+        tube([(0,0,2.01),(0,.013,2.168),(0,.248,2.239),(0,.475,2.109),(0,.523,1.871),(0,.67,1.661)],[.042,.078,.099,.085,.054,.003],red)
+        tube([(0,-.05,2.149),(0,.05,2.266),(0,.26,2.305),(0,.471,2.174)],[.012,.05,.044,.008],scarlet)
+    elif sk:
+        ball((0,-.066,1.854),.174,.159,.178,bone)
+        profile(0,-.148,[(1.688,.101,.072),(1.806,.136,.083)],boneHi)
+        profile(0,-.121,[(1.619,.076,.067),(1.686,.118,.098)],bone)
+        profile(0,-.172,[(1.653,.095,.075),(1.733,.103,.071)],dark)
+        for i in range(-2,3):
+            y=-.257+i*i*.005
+            rod((i*.033,y,1.718),(i*.033,y,1.682+.009*(i%2)),.017,boneHi,.013,5)
+            rod((i*.033,y,1.648),(i*.033,y,1.675),.015,bone,.013,5)
+        for i in (-1,1):
+            ball((i*.079,-.204,1.827),.073,.046,.069,dark)
+            ball((i*.073,-.251,1.827),.018,.012,.023,sea)
+            rod((i*.006,-.237,1.851),(i*.151,-.198,1.909),.023,boneHi,.03)
+            ball((i*.132,-.177,1.767),.038,.051,.041,boneHi)
+        plate([(-.033,-.241,1.746),(0,-.254,1.801),(.033,-.241,1.746)],dark)
+        profile(0,-.06,[(1.92,.166,.171),(1.984,.115,.129),(2.058,.033,.048)],iron)
+        profile(0,-.06,[(1.907,.181,.183),(1.945,.174,.178)],bronze)
+        jewel(0,-.251,1.936,.035,.048,gold)
+    else:
+        ball((0,-.075,1.813),.241,.207,.227,green)
+        ball((0,-.184,1.702),.169,.145,.105,skinHi)
+        for i in (-1,1):
+            tube([(i*.169,-.027,1.813),(i*.296,.01,1.854),(i*.455,.087,1.993)],[.091,.072,.004],green)
+            plate([(i*.227,-.101,1.798),(i*.294,-.077,1.827),(i*.392,.015,1.929)],'s954634')
+            rod((i*.256,-.077,1.782),(i*.256,-.072,1.707),.018,gold,.03)
+            ball((i*.094,-.264,1.841),.069,.023,.048,dark)
+            ball((i*.093,-.281,1.846),.047,.015,.029,sea)
+            rod((i*.079,-.296,1.816),(i*.087,-.299,1.878),.01,dark)
+            rod((i*.013,-.27,1.84),(i*.205,-.222,1.933),.042,green,.042)
+            rod((0,-.335,1.678),(i*.142,-.281,1.703),.011,dark)
+            rod((i*.116,-.289,1.657),(i*.129,-.329,1.763),.029,boneHi,.002)
+        tube([(0,-.233,1.884),(0,-.309,1.777),(0,-.378,1.748)],[.025,.069,.021],green)
+        profile(0,-.061,[(1.907,.235,.215),(1.976,.193,.164),(2.045,.086,.091)],hide)
+        profile(0,-.069,[(1.904,.245,.224),(1.945,.237,.205)],red)
+        tube([(0,0,2.013),(0,.017,2.151),(0,.303,2.119),(0,.43,1.961)],[.057,.07,.051,.009],dark)
+def arms():
+    for i in (-1,1):
+        suffix='L' if i>0 else 'R'
+        x=.351*i
+        shoulder=(x,.0,1.473)
+        elbow=(.457*i,-.058,1.146)
+        wrist=(.482*i,-.398,1.063 if i<0 else 1.214)
+        pivot('Arm'+suffix,'Torso',shoulder)
+        rod(shoulder,elbow,.046 if sk else .088,bone if sk else steel if kn else green,.035 if sk else .082)
+        if kn or sk and i==1 or gb and i==-1:
+            for j in range(2):
+                profile(x+j*.036*i,0,[(1.316+.104*j,.159,.186),(1.428+.109*j,.157,.183),(1.5+.11*j,.092,.101)],steel if kn and j==0 else iron)
+                profile(x+j*.036*i,0,[(1.316+.104*j,.161,.191),(1.348+.104*j,.164,.196)],gold,10)
+            for k in range(3):
+                ball((x+.036*i+(k-1)*.084,-.196+abs(k-1)*.027,1.487),.019,.014,.019,rim,7)
+            if gb:
+                for q in range(3):rod((x-.037*q,0,1.59),(x-.098*q,.04,1.727-.024*q),.033,bone,.001)
+        else:
+            ball(shoulder,.118,.128,.112,bone if sk else green)
+            rod((x+.027*i,-.036,1.377),(x+.062*i,-.041,1.282),.136 if gb else .066,red)
+        pivot('Elbow'+suffix,'Arm'+suffix,elbow)
+        ball(elbow,.07 if sk else .096,.08,.08,bone if sk else iron)
+        if sk:
+            for j in (-1,1):
+                rod((elbow[0]+j*.017,*elbow[1:]),(wrist[0]+j*.015,*wrist[1:]),.02,bone)
+        else:
+            rod(elbow,wrist,.114,steel if kn else hide,.077)
+        for t in (.26,.83):
+            p=V(elbow).lerp(V(wrist),t)
+            rod(p,p+V((0,-.045,0)),.126-.035*t if not sk else .062,gold if kn else bronze)
+        pivot('Hand'+suffix,'Elbow'+suffix,wrist)
+        ball(wrist,.1,.092,.096,bone if sk else glove)
+        for j in range(3):
+            ball((wrist[0],wrist[1]-.061,wrist[2]+(j-1)*.043),.084,.041,.03,iron if kn else bone if sk else green,7)
+        if i<0:weapon(wrist)
+        else:shield(wrist)
+def shield(p):
+    x,y,z=p;y-=.128;z-=.056
+    if not sk:rod(p,(x,y-.025,z),.045,glove)
+    if sk:
+        rod((x-.095,y+.228,z-.219),(x+.218,y-.126,z+.521),.027,glove)
+        rod((x+.116,y-.004,z+.32),(x+.231,y-.124,z+.554),.062,bronze)
+        rod((x+.231,y-.124,z+.554),(x+.274,y-.155,z+.754),.061,silver,.004)
+        return
+    if gb:
+        for i in (0,1):
+            ring=[]
+            for j in range(14):
+                r=.327-.049*i;a=tau*j/14
+                ring.append((x+r*sin(a),y-.05*i,z+r*cos(a)))
+            plate(ring,iron if i else bronze,.071)
+        for i in range(12):
+            a=tau*i/12
+            ball((x+.294*sin(a),y-.014,z+.294*cos(a)),.021,.02,.021,gold,6)
+        rod((x,y-.04,z),(x,y-.109,z),.141,gold,.077,10)
+        rod((x,y-.096,z),(x,y-.234,z),.082,silver,.006)
+        return
+    for j,c in enumerate([gold,iron,blue]):
+        f=[1,.922,.816][j]
+        path=[(x+f*a,y-.025*j,z+f*h) for a,h in [(0,.421),(.298,.284),(.242,-.119),(0,-.471),(-.242,-.119),(-.298,.284)]]
+        plate(path,c,.044)
+        for pos in path[:5] if j==0 else []:ball(pos,.016,.017,.016,rim,6)
+    y-=.083
+    for i in (-1,1):
+        for j in range(3):
+            plate([(x,y,z-.1+.087*j),(x+.205*i,y,z+.021+.083*j),(x+.17*i,y,z+.108+.073*j),(x,y,z-.055+.08*j)],gold if j==2 else silver)
+    jewel(x,y-.027,z,.079,.297,gold)
+    jewel(x,y-.044,z+.053,.044,.085,aqua)
+def weapon(p):
+    x,y,z=p
+    def at(w,h,dy=0):
+        return (x+w-.37*h,y-.47*h+dy,z+h+.37*w)
+    rod(at(0,-.265),at(0,.177),.036,glove)
+    ball(at(0,-.239),.066,.062,.062,gold)
+    if gb:
+        rod(at(0,-.26),at(0,.689),.04,tan)
+        for side in (-1,1):
+            blade=[(.02,.409),(.241,.309),(.19,.465),(.244,.689),(.029,.616)]
+            plate([at(side*w,h) for w,h in blade],iron,.081)
+            plate([at(side*w,h,-.009) for w,h in [(.191,.361),(.241,.309),(.19,.465),(.244,.689),(.176,.613),(.137,.461)]],silver)
+        rod(at(0,.399),at(0,.623),.073,bronze)
+        rod(at(0,.619),at(0,.808),.061,bone,.001)
+    else:
+        for i in (-1,1):
+            path=[at(0,.143,-.039),at(i*.079,.166),at(i*.075,.324),at(i*.037,.836),at(0,.966,-.008)]
+            if sk:path=[at(0,.143,-.043),at(i*.104,.173),at(i*.071,.445),at(i*.141,.558),at(i*.133,.867),at(0,.799,-.017)]
+            plate(path,silver if i==1 else steel,.045)
+            tube([at(0,.154,-.041),at(i*.143,.157,-.043),at(i*.236,.234,-.048)],[.047,.042,.016],bronze if sk else gold)
+        jewel(*at(0,.162,-.09),.056,.088,rim)
+        rod(at(0,.262,-.059),at(0,.759,-.046),.014,iron,.003)
+    pivot('Sigil','HandR',p)
+    for i in (-1,1):
+        tube([at(.025*i,.17,-.079),at(.118*i,.293,-.079),at(.129*i,.462,-.079)],[.031,.02,.002],gold)
+    rod(at(0,.21,-.087),at(0,.811,-.084),.024,aqua,.002)
+    jewel(*at(0,.17,-.105),.047,.071,aqua)
+
+def build():
+    me=b.data.meshes.new('Effigie')
+    me.from_pydata(vertices,[],faces);me.update()
+    body=b.data.objects.new(hero,me)
+    b.context.scene.collection.objects.link(body)
+    for i,name in enumerate(('Tissu','Métal','Opale')):
+        m=b.data.materials.new(name);m.use_nodes=True;m.use_backface_culling=False
+        n=m.node_tree.nodes.get('Principled BSDF')
+        n.inputs['Base Color'].default_value=(1,1,1,1)
+        n.inputs['Metallic'].default_value=[.03,.39,.17][i]
+        n.inputs['Roughness'].default_value=[.78,.41,.19][i]
+        if i==2:
+            n.inputs['Emission Color'].default_value=(.01,.44,.7,1) if kn else (.84,.092,.007,1)
+            n.inputs['Emission Strength'].default_value=.67
+        me.materials.append(m)
+    for i,f in enumerate(me.polygons):f.material_index=slots[i]
+    color=me.color_attributes.new(name='Paint',type='BYTE_COLOR',domain='POINT')
+    for i,r in enumerate(color.data):r.color=colors[i]
+    arm=b.data.armatures.new('Rig')
+    rig=b.data.objects.new('Porteur',arm)
+    b.context.scene.collection.objects.link(rig)
+    b.context.view_layer.objects.active=rig
+    b.ops.object.mode_set(mode='EDIT')
+    for name,(parent,p) in bones.items():
+        bone=arm.edit_bones.new(name);bone.head=p;bone.tail=V(p)+V((0,.112,0))
+        if parent:bone.parent=arm.edit_bones[parent]
+    b.ops.object.mode_set(mode='OBJECT')
+    for name,ids in skin.items():body.vertex_groups.new(name=name).add(ids,1,'REPLACE')
+    body.parent=rig
+    body.modifiers.new('Armature','ARMATURE').object=rig
+    rig.animation_data_create()
+    return rig
+def animate(rig,name,end):
+    action=b.data.actions.new(name);action.use_fake_user=True
+    rig.animation_data.action=action
+    for frame in sorted(set(range(0,end+1,2))|{end}):
+        f=frame/end
+        positions={}
+        a=f*tau;t=sin(a);u=cos(a)
+        def pulse(k,w):return exp(-((f-k)/w)**2)*sin(f*pi)**.2
+        def rot(j,x=0,y=0,z=0):positions[j]=tuple(radians(v) for v in (x,y,z))
+        root=0,0,.013*t
+        rot('Torso',1.33*t,.77*t,3*t)
+        rot('Head',-2*t,0,-6*t)
+        rot('Cape',-4+3*t,0,2*u)
+        rot('ArmR',3*t,2,1.8*t);rot('ElbowR',-3*t)
+        if name=='walk':
+            root=.029*t,0,-.038-.028*cos(2*a)
+            rot('Torso',6,-2*t,-7*u);rot('Head',-6,0,5*u)
+            rot('Cape',7+6*sin(2*a),-6*t,-5*u)
+            for i,suf in [(1,'L'),(-1,'R')]:
+                # Alternating stance and swing with bent knees during recovery.
+                hip=-23*i*u-9-9*max(0,-i*t)
+                knee=15+31*max(0,-i*t)+4*max(0,i*t)
+                rot('Thigh'+suf,hip)
+                rot('Shin'+suf,knee)
+                rot('Foot'+suf,-hip-knee+12*max(0,-i*t))
+                rot('Arm'+suf,i*u*18,0,i*u*5)
+                rot('Elbow'+suf,-3-5*i*u)
+                rot('Hand'+suf,-8*i*u)
+        elif name=='attack':
+            wind=pulse(.27,.18);strike=pulse(.55,.146)
+            root=.041*wind,-.169*strike+.061*wind,-.043*wind-.079*strike
+            rot('Torso',-9*wind+18*strike,10*wind-9*strike,-28*wind+36*strike)
+            rot('Head',6*wind-10*strike,0,19*wind-23*strike)
+            rot('ArmR',-97*wind-57*strike,34*wind-24*strike,8*wind+21*strike)
+            rot('ElbowR',30*wind+41*strike,-12*wind)
+            rot('HandR',12*wind+77*strike,-13*wind+17*strike,10*wind)
+            rot('ArmL',14*strike,-21*strike,-8*wind)
+            rot('ThighR',-17*wind-24*strike);rot('ShinR',22*wind+21*strike)
+            rot('ThighL',-5*wind-8*strike);rot('ShinL',21*strike)
+            rot('Cape',19*strike,-15*strike,9*wind)
+        elif name=='hit':
+            p=pulse(.3,.18)
+            root=.042*p,.19*p,-.04*p
+            rot('Torso',-24*p,-10*p,-12*p);rot('Head',-19*p)
+            rot('ArmR',-13*p,27*p);rot('ArmL',-16*p,-23*p)
+            rot('ThighL',-14*p);rot('ThighR',-18*p);rot('ShinL',13*p);rot('ShinR',19*p)
+        elif name=='interact':
+            p=sin(pi*f)**2
+            root=0,0,-.28*p
+            rot('Torso',32*p,0,13*p);rot('Head',8*p)
+            rot('ThighR',-45*p);rot('ShinR',91*p);rot('FootR',-46*p)
+            rot('ThighL',-49*p);rot('ShinL',94*p);rot('FootL',-45*p)
+            rot('ArmR',-42*p,18*p);rot('HandR',36*p,-17*p)
+            rot('ArmL',-16*p,-8*p);rot('Cape',-21*p)
+        for pb in rig.pose.bones:
+            pb.rotation_mode='XYZ'
+            if pb.name=='Pelvis':
+                pb.location=root;pb.keyframe_insert('location',frame=frame+1)
+            if pb.name in positions:
+                pb.rotation_euler=positions[pb.name];pb.keyframe_insert('rotation_euler',frame=frame+1)
+            else:pb.rotation_euler=(0,0,0)
+    rig.animation_data.action=None
+    for p in rig.pose.bones:p.matrix_basis.identity()
+for hero in ('knight','skeleton','goblin'):
+    b.ops.wm.read_factory_settings(use_empty=True)
+    s=b.context.scene;s.render.fps=30
+    kn=hero=='knight';sk=hero=='skeleton';gb=hero=='goblin'
+    vertices=[];faces=[];slots=[];colors=[];bones={};skin={}
+    sea=aqua if kn else 'lff5b12'
+    fabric,fold=(blue,'s255194') if kn else (red,scarlet) if sk else (hide,tan)
+    legs();body();helm();arms()
+    rig=build()
+    for name,length in [('walk',24),('attack',20),('hit',16),('interact',36),('idle',72)]:
+        animate(rig,name,length)
+    rig.animation_data.action=b.data.actions['idle']
+    s.frame_set(1);s.frame_end=73
+    if '--blend' in sys.argv:b.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(__file__),hero+'.blend'),compress=True)
+    b.ops.export_scene.gltf(filepath=os.path.join(out,hero+'.glb'),export_format='GLB',export_animations=True,export_vertex_color='ACTIVE',export_skins=True,export_force_sampling=True,export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,export_cameras=False,export_yup=True)
+    print(hero,len(vertices),len(faces))

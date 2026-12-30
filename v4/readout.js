@@ -34,6 +34,7 @@ export function forecastAction(s, target) {
     shock: 'Décharge',
     floor: 'Minimum de zéro',
     perk: 'Relique',
+    kit: 'Équipement',
     ultimate: 'Capacité ultime',
     ring: s.inner
       ? 'Centre · ' + glyphs[s.inner[s.units[0].slot]][0]

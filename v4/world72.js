@@ -1,0 +1,528 @@
+import * as T from 'three'
+import { terrain72, height72, xy72, paint72 } from './terrain72.js'
+import { actor72 } from './actors72.js'
+const clamp = T.MathUtils.clamp
+const hex = (cell, level = 0.017) => {
+  const [x, z] = xy72(cell)
+  return new T.Vector3(x, height72(cell) + level, z)
+}
+function medallion(goal = false) {
+  const board = document.createElement('canvas')
+  board.width = board.height = 96
+  const c = board.getContext('2d')
+  if (goal) {
+    c.shadowColor = '#62320d'
+    c.shadowBlur = 6
+    c.beginPath()
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8,
+        r = i % 2 ? 17 : i % 4 ? 26 : 41
+      c.lineTo(48 + r * Math.sin(a), 48 + r * Math.cos(a))
+    }
+    c.closePath()
+    c.fillStyle = '#ffcb42'
+    c.strokeStyle = '#4d202b'
+    c.lineWidth = 7
+    c.stroke()
+    c.fill()
+    c.beginPath()
+    c.arc(48, 48, 9, 0, Math.PI * 2)
+    c.fillStyle = '#fffbea'
+    c.fill()
+  } else {
+    c.shadowColor = '#180d21'
+    c.shadowBlur = 6
+    c.fillStyle = '#26162a'
+    c.beginPath()
+    c.moveTo(48, 6)
+    c.lineTo(81, 48)
+    c.lineTo(48, 91)
+    c.lineTo(15, 48)
+    c.closePath()
+    c.lineWidth = 7
+    c.strokeStyle = '#ffdc87'
+    c.fill()
+    c.stroke()
+    c.fillStyle = '#fff4c9'
+    c.beginPath()
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4,
+        r = i % 2 ? 7 : 22
+      c.lineTo(48 + r * Math.sin(a), 48 + r * Math.cos(a))
+    }
+    c.fill()
+  }
+  const t = new T.CanvasTexture(board)
+  t.colorSpace = T.SRGBColorSpace
+  return t
+}
+export function world72(canvas, onHex, opts = {}) {
+  const scene = new T.Scene()
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: !opts.low,
+    alpha: false,
+    powerPreference: 'low-power',
+  })
+  renderer.setClearColor(0x161125)
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
+  const clock = { value: 0 },
+    material = paint72(clock)
+  scene.add(new T.HemisphereLight(0xfff0da, 0xb5b0d7, 1.71))
+  const key = new T.DirectionalLight(0xffdc9e, 2.38)
+  key.position.set(-5, 7, 3)
+  const rim = new T.DirectionalLight(0xbde9ff, 1.33)
+  rim.position.set(1, 4, -4)
+  scene.add(key, rim)
+  const tiles = new Map(),
+    units = new Map(),
+    materials = [],
+    geometries = []
+  const pad = new T.CylinderGeometry(0.376, 0.415, 0.066, 24),
+    jewel = new T.TorusGeometry(0.354, 0.027, 6, 36),
+    spot = new T.RingGeometry(0.84, 0.923, 6, 1, Math.PI / 6)
+
+  const dot = new T.CircleGeometry(0.074, 10)
+  geometries.push(pad, jewel, spot, dot)
+  const mat = (color) => {
+    const m = new T.MeshBasicMaterial({ color, side: T.DoubleSide })
+    materials.push(m)
+    return m
+  }
+  const dark = mat(0x221b26),
+    red = mat(0xff5d35),
+    blue = mat(0x63ffe5),
+    ivory = mat(0xffed94)
+  const token = medallion(),
+    star = medallion(true)
+  const icon = new T.SpriteMaterial({
+    map: token,
+    depthTest: false,
+    transparent: true,
+    depthWrite: false,
+  })
+  const questIcon = icon.clone()
+  questIcon.map = star
+  materials.push(icon, material, questIcon)
+  const mesh = (g, m, p = scene) => {
+    const obj = new T.Mesh(g, m)
+    p.add(obj)
+    return obj
+  }
+  const horizontal = (obj) => {
+    obj.rotation.x = -Math.PI * 0.5
+    return obj
+  }
+  const trail = new T.Group()
+  scene.add(trail)
+  const heroRing = horizontal(mesh(spot, blue))
+  const aim = horizontal(mesh(spot, ivory))
+  const shots = new T.Raycaster()
+  const keys = new Map()
+  const focus = new T.Vector3(),
+    desired = new T.Vector3()
+  let radius = 7.6,
+    goalRadius = 7.6,
+    azimuth = 0,
+    heading = 0
+  let w,
+    seen,
+    byId,
+    initialized = false,
+    oldTime = 0,
+    frameId,
+    disposed = false,
+    flying = null
+  let ww = 0,
+    hh = 0,
+    dirty = true,
+    dragged = false,
+    grip
+  const markers = []
+  function tile(c) {
+    const visible = seen.has(c.id)
+    const sig = visible
+      ? c.terrain + '|' + (c.site?.kind || '') + '|' + (c.site?.done || false)
+      : '?'
+    const existing = tiles.get(c.id)
+    if (existing?.userData.sig === sig) return
+    if (existing) {
+      existing.geometry.dispose()
+      scene.remove(existing)
+    }
+    const obj = mesh(terrain72(c, !visible, c.site?.done), material)
+    obj.userData = { id: c.id, sig }
+    tiles.set(c.id, obj)
+  }
+  function piece(id, type) {
+    let p = units.get(id)
+    if (p) return p
+    const root = new T.Group()
+    root.name = type
+    scene.add(root)
+    mesh(pad, dark, root)
+    horizontal(mesh(jewel, id === 'hero' ? blue : red, root)).position.y = 0.046
+
+    p = { root, id, type, actor: null, move: null, slot: null }
+    units.set(id, p)
+    actor72(type)
+      .then((model) => {
+        if (disposed || units.get(id) !== p) {
+          model.userData.dispose()
+          return
+        }
+        p.actor = model
+        model.position.y = 0.056
+        model.scale.setScalar(id === 'hero' ? 1.33 : 1.13)
+        root.add(model)
+        model.userData.equip(id === 'hero' ? w.look || {} : {})
+        if (p.move || (id === 'hero' && flying)) model.userData.play('walk')
+        dirty = true
+      })
+      .catch((error) => console.warn('Figurine', type, error))
+    return p
+  }
+  function stand(id) {
+    const c = byId.get(id)
+    const pos = hex(c, 0.053)
+    if (c.site && !['bridge', 'water'].includes(c.terrain)) pos.z += 0.39
+    return pos
+  }
+  function orient(p, v) {
+    if (v.lengthSq() > 0.00001) p.root.rotation.y = Math.atan2(v.x, v.z)
+  }
+  function markRoute(selected, path) {
+    trail.clear()
+    aim.visible = byId.has(selected)
+    if (aim.visible) {
+      aim.position.copy(hex(byId.get(selected), 0.057))
+      if (!seen.has(selected)) aim.position.y = 0.23
+    }
+    let last = hex(byId.get(w.pos), 0.06)
+    for (const id of path) {
+      const c = byId.get(id)
+      if (!c) continue
+      const to = hex(c, 0.06)
+      if (!seen.has(id)) to.y = 0.25
+      for (let j = 1; j <= 4; j++) {
+        const o = horizontal(mesh(dot, ivory, trail))
+        o.position.lerpVectors(last, to, j * 0.2)
+        o.position.y = Math.max(last.y, to.y)
+      }
+      last = to
+    }
+  }
+  function show(state, selected = null, path = []) {
+    w = state
+    byId = new Map(w.cells.map((c) => [c.id, c]))
+    seen = new Set(w.seen)
+    seen.add(w.pos)
+    for (const c of w.cells) tile(c)
+    for (const m of markers) scene.remove(m)
+    markers.length = 0
+    for (const c of w.cells) {
+      const goal = w.goal === c.id
+      if (
+        !seen.has(c.id) ||
+        (!goal && (!c.site || c.site.done)) ||
+        c.id === w.pos
+      )
+        continue
+      const mark = new T.Sprite(goal ? questIcon : icon)
+      mark.position.copy(
+        hex(
+          c,
+          {
+            village: 1.37,
+            fort: 2.24,
+            tower: 1.61,
+            shrine: 1.07,
+            camp: 0.72,
+            chest: 0.73,
+            ruin: 1.12,
+            cave: 1.03,
+            mine: 1.03,
+            mill: 1.55,
+          }[c.site?.kind] || 1.53,
+        ),
+      )
+      mark.position.z -= 0.21
+      mark.userData.y = mark.position.y
+      mark.userData.id = c.id
+      mark.scale.setScalar(goal ? 0.66 : 0.38)
+      mark.renderOrder = 5
+      scene.add(mark)
+      markers.push(mark)
+    }
+    const player = piece('hero', 'knight')
+    if (!flying) {
+      player.root.position.copy(stand(w.pos))
+      heroRing.position.copy(hex(byId.get(w.pos), 0.03))
+      player.slot = w.pos
+    }
+    player.actor?.userData.equip(w.look || {})
+    const live = new Set(['hero'])
+    for (const enemy of w.enemies) {
+      if (!seen.has(enemy.pos) || enemy.pos === w.pos) continue
+      const p = piece(enemy.id, enemy.type)
+      live.add(enemy.id)
+      const dest = stand(enemy.pos)
+      if (p.slot !== null && p.slot !== enemy.pos && !opts.reduced) {
+        p.move = { t: 0, from: p.root.position.clone(), to: dest }
+        p.actor?.userData.play('walk')
+        orient(p, dest.clone().sub(p.root.position))
+      } else if (!p.move) {
+        p.root.position.copy(dest)
+        orient(p, player.root.position.clone().sub(dest))
+      }
+      p.slot = enemy.pos
+    }
+    for (const [id, p] of units)
+      if (!live.has(id)) {
+        p.actor?.userData.dispose()
+        scene.remove(p.root)
+        units.delete(id)
+      }
+    markRoute(selected, path || [])
+    if (!initialized) {
+      initialized = true
+      center()
+      focus.copy(desired)
+    }
+    dirty = true
+    frame(performance.now(), true)
+  }
+  function center(id = w.pos) {
+    if (!byId?.has(id)) return
+    // Recentrer rétablit le nord, repère des indications du journal.
+    if (arguments.length === 0) {
+      heading = Math.round(azimuth / (2 * Math.PI)) * 2 * Math.PI
+      goalRadius = 7.6
+    }
+    desired.copy(hex(byId.get(id), 0.11))
+    dirty = true
+  }
+  function zoom(dir) {
+    goalRadius = clamp(goalRadius * Math.pow(0.8, dir), 3.7, 23)
+    dirty = true
+  }
+  function rotate(dir) {
+    heading += (Math.PI / 3) * dir
+    dirty = true
+  }
+  function action(name) {
+    if (opts.reduced) return
+    units.get('hero')?.actor?.userData.play(name)
+    dirty = true
+  }
+  function walk(ids) {
+    if (!ids.length || disposed || flying) return Promise.resolve()
+    oldTime = performance.now()
+    const player = units.get('hero')
+    const points = [player.root.position.clone(), ...ids.map(stand)]
+    const duration = opts.reduced ? 0 : opts.fast ? 0.15 : 0.39
+    action('walk')
+    heroRing.visible = false
+    return new Promise((resolve) => {
+      flying = { points, duration, resolve, t: 0, ids }
+      dirty = true
+    })
+  }
+  function step(p, dt) {
+    p.t += dt
+    const last = p.points.length - 1
+    const time = p.duration ? Math.min(last, p.t / p.duration) : last
+    const i = Math.min(last - 1, Math.floor(time)),
+      a = p.points[i],
+      b = p.points[i + 1]
+    const hero = units.get('hero')
+    hero.root.position.lerpVectors(a, b, time - i)
+    hero.root.position.y += Math.sin(Math.PI * (time - i)) * 0.091
+    orient(hero, b.clone().sub(a))
+    desired.copy(hero.root.position)
+    if (time === last) {
+      hero.slot = p.ids.at(-1)
+      heroRing.position.copy(hex(byId.get(hero.slot), 0.03))
+      heroRing.visible = true
+      action('idle')
+      flying = null
+      p.resolve()
+    }
+  }
+  function frame(now, force = false) {
+    if (disposed) return
+    if (!force) frameId = requestAnimationFrame(frame)
+    if (
+      !initialized ||
+      document.hidden ||
+      !canvas.clientWidth ||
+      !canvas.clientHeight
+    )
+      return
+    const dt = force ? 0 : clamp((now - oldTime) / 1000, 0, 0.25)
+    if (
+      !force &&
+      !dirty &&
+      !flying &&
+      (opts.reduced || dt < (opts.low ? 0.031 : 0.015))
+    )
+      return
+    oldTime = now
+    dirty = false
+    if (flying) step(flying, dt)
+    if (!opts.reduced) clock.value += dt
+    const speed = opts.reduced ? 1 : 1 - Math.exp(-dt * 12)
+    radius += (goalRadius - radius) * speed
+    azimuth += (heading - azimuth) * speed
+    focus.lerp(desired, speed)
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight
+    if (ww !== width || hh !== height) {
+      ww = width
+      hh = height
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, opts.low ? 1 : 1.75),
+      )
+      renderer.setSize(ww, hh, false)
+    }
+    const ext = radius * 0.5 * Math.max(1, (width / height) * 0.83)
+    camera.left = -ext
+    camera.right = ext
+    camera.top = (ext * hh) / ww
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
+    const incline = clamp(1.09 - radius * 0.035, 0.28, 1)
+    camera.position
+      .set(
+        23 * Math.sin(azimuth) * incline,
+        22,
+        23 * Math.cos(azimuth) * incline,
+      )
+      .add(focus)
+    camera.lookAt(focus)
+    for (const p of units.values()) {
+      if (p.move) {
+        const m = p.move
+        m.t += dt
+        p.root.position.lerpVectors(m.from, m.to, Math.min(1, m.t / 0.4))
+        if (m.t > 0.4) {
+          p.actor?.userData.play('idle')
+          p.move = null
+          orient(
+            p,
+            units.get('hero').root.position.clone().sub(p.root.position),
+          )
+        }
+      }
+      p.actor?.userData.tick(opts.reduced ? 0 : dt)
+    }
+    for (const m of markers)
+      m.position.y =
+        m.userData.y + 0.047 * Math.sin(clock.value * 2.7 + m.position.x)
+    renderer.render(scene, camera)
+  }
+  function pick(e) {
+    const b = canvas.getBoundingClientRect()
+    shots.setFromCamera(
+      {
+        x: ((e.clientX - b.left) / b.width) * 2 - 1,
+        y: 1 - ((e.clientY - b.top) / b.height) * 2,
+      },
+      camera,
+    )
+    const mark = shots.intersectObjects(markers, false)[0]
+    if (mark) return mark.object.userData.id
+    for (const p of units.values())
+      if (shots.intersectObject(p.root, true).length) return p.slot
+    return shots.intersectObjects(Array.from(tiles.values()), false)[0]?.object
+      .userData.id
+  }
+  function pair() {
+    const [a, b] = keys.values()
+    return {
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+      angle: Math.atan2(a.y - b.y, a.x - b.x),
+    }
+  }
+  const handlers = {
+    pointerdown(e) {
+      if (flying || !w) return
+      canvas.setPointerCapture(e.pointerId)
+      keys.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      dragged = keys.size > 1
+      if (keys.size === 2) grip = pair()
+    },
+    pointermove(e) {
+      const p = keys.get(e.pointerId)
+      if (!p) return
+      let dx = e.clientX - p.x,
+        dy = e.clientY - p.y
+      if (!dragged && Math.hypot(dx, dy) < 7) return
+      dragged = true
+      p.x = e.clientX
+      p.y = e.clientY
+      if (keys.size === 2) {
+        const n = pair()
+        goalRadius = clamp(
+          (goalRadius * grip.dist) / Math.max(1, n.dist),
+          3.7,
+          23,
+        )
+        const d = grip.angle - n.angle
+        heading += Math.atan2(Math.sin(d), Math.cos(d))
+        grip = n
+      } else {
+        const f = (camera.right - camera.left) / ww
+        dy *= 1.33
+        desired.x = clamp(
+          desired.x - f * (dx * Math.cos(azimuth) + dy * Math.sin(azimuth)),
+          -15,
+          15,
+        )
+        desired.z = clamp(
+          desired.z - f * (-dx * Math.sin(azimuth) + dy * Math.cos(azimuth)),
+          -14,
+          14,
+        )
+      }
+      dirty = true
+    },
+    pointerup(e) {
+      if (!keys.delete(e.pointerId) || dragged || flying) return
+      const id = pick(e)
+      if (id != null) onHex(id)
+    },
+    lostpointercapture(e) {
+      keys.delete(e.pointerId)
+    },
+    pointercancel(e) {
+      keys.delete(e.pointerId)
+    },
+    wheel(e) {
+      e.preventDefault()
+      zoom(-Math.sign(e.deltaY) * 0.63)
+    },
+  }
+  canvas.style.touchAction = 'none'
+  for (const [type, fn] of Object.entries(handlers))
+    canvas.addEventListener(type, fn, { passive: false })
+  const resize = new ResizeObserver(() => (dirty = true))
+  resize.observe(canvas)
+  frameId = requestAnimationFrame(frame)
+  function destroy() {
+    if (disposed) return
+    disposed = true
+    flying?.resolve()
+    cancelAnimationFrame(frameId)
+    resize.disconnect()
+    for (const [type, fn] of Object.entries(handlers))
+      canvas.removeEventListener(type, fn)
+    for (const p of units.values()) p.actor?.userData.dispose()
+    for (const item of tiles.values()) item.geometry.dispose()
+    for (const resource of [...materials, ...geometries, token, star])
+      resource.dispose()
+    renderer.dispose()
+    renderer.forceContextLoss()
+  }
+  return { show, walk, action, zoom, rotate, center, destroy }
+}

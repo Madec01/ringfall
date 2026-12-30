@@ -1,0 +1,875 @@
+// Les Marches de Cendre. Toute la simulation tient dans un objet JSON.
+// Les sites et leurs contrats sont stables, la marche des patrouilles,
+// les reliefs secondaires et les caches dépendent de la graine.
+const radius = 8
+const hex = [
+  [1, 0],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+  [0, -1],
+  [1, -1],
+]
+const distance = (a, b) =>
+  Math.max(
+    Math.abs(a.q - b.q),
+    Math.abs(a.r - b.r),
+    Math.abs(a.q + a.r - b.q - b.r),
+  )
+const randomizer = (seed) => () =>
+  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+const layout = [
+  [
+    -4,
+    2,
+    'village',
+    'Brumelande',
+    'home',
+    '« Le roi a disparu derrière trois portes d’airain. Prends le coffre près de la route. » — Maëlle',
+  ],
+  [
+    -3,
+    2,
+    'chest',
+    'La malle du guet',
+    'cache',
+    'Une épée repose sous une vieille cape. Le fourreau porte le blason du guet.',
+    1,
+  ],
+  [
+    -5,
+    0,
+    'tower',
+    'Tour du Corbeau',
+    'raven',
+    'Un archer sans chair veille sur le premier sceau. Son carquois est vide. Sa lame, intacte.',
+  ],
+  [
+    -2,
+    -2,
+    'mill',
+    'Moulin des soupirs',
+    'mill',
+    'Une roue broie le second sceau. Le meunier veut sauver sa récolte avant de couper la vanne.',
+  ],
+  [
+    2,
+    -2,
+    'village',
+    'Rochebrune',
+    'east',
+    '« Le troisième sceau est enterré sous la mine. Ceux qui en reviennent entendent toujours les pics. » — Edda',
+  ],
+  [
+    4,
+    -4,
+    'mine',
+    'Mine du couchant',
+    'mine',
+    'Une galerie rougeoyante. Les pillards ont scellé leur butin dans le métal du dernier sceau.',
+  ],
+  [
+    6,
+    -1,
+    'fort',
+    'Le Cadran noir',
+    'king',
+    'Janus règne sur les cendres depuis la chute du roi. Les deux visages gardent la même vie.',
+  ],
+  [
+    -6,
+    3,
+    'camp',
+    'Le chariot brisé',
+    'cart',
+    'Des traces de sang mènent aux bois. Un enfant murmure « Ils ont emmené la guérisseuse… »',
+  ],
+  [
+    -7,
+    5,
+    'cave',
+    'Antre des ronces',
+    'healer',
+    'Une femme captive tresse un garrot de lierre. Son geôlier sommeille sur la clef.',
+  ],
+  [
+    -5,
+    6,
+    'shrine',
+    'Fontaine du cerf',
+    'deer',
+    'Une goutte d’eau pour chaque année perdue. La pierre semble respirer.',
+  ],
+  [
+    -2,
+    5,
+    'chest',
+    'Barque du passeur',
+    'boat',
+    'Sous les filets, un coffret cache une vieille monnaie.',
+    10,
+  ],
+  [
+    -1,
+    7,
+    'ruin',
+    'Les pieux noirs',
+    'stakes',
+    'Les sentinelles d’os gardent les reliques des contrebandiers.',
+  ],
+  [
+    -7,
+    1,
+    'chest',
+    'La tombe du barde',
+    'bard',
+    'Une dernière mélodie gravée dans le bois.',
+    6,
+  ],
+  [
+    -3,
+    -4,
+    'ruin',
+    'La nef éventrée',
+    'nave',
+    'Un brasier rit au milieu des bancs écroulés. Dessous, des réserves d’huile.',
+  ],
+  [
+    -1,
+    -6,
+    'tower',
+    'Flèche du nord',
+    'spire',
+    'Des échelles rongées de sel montent vers un nid de rapaces.',
+  ],
+  [
+    -2,
+    0,
+    'shrine',
+    'La borne de verre',
+    'glass',
+    'Une carte entière flotte dans le verre. Un seul éclat de lumière subsiste.',
+  ],
+  [
+    1,
+    -7,
+    'camp',
+    'Bivouac des exilés',
+    'exile',
+    'Leurs provisions sont presque épuisées. Une femme tient une lame ancienne sur ses genoux.',
+  ],
+  [
+    3,
+    -7,
+    'chest',
+    'Reliquaire blanc',
+    'white',
+    'Un cerf d’argent se détache sur le verrou.',
+    11,
+  ],
+  [
+    5,
+    -6,
+    'cave',
+    'Gueule de givre',
+    'ice',
+    'Un chevalier de glace sommeille sous la roche. Son armure porte des runes bleues.',
+  ],
+  [
+    7,
+    -6,
+    'shrine',
+    'Autel des vents',
+    'wind',
+    'Deux offrandes. La première recoud les plaies, la seconde dévoile les terres lointaines.',
+  ],
+  [
+    7,
+    -4,
+    'tower',
+    'Phare des braises',
+    'fire',
+    'Le dernier guetteur refuse d’éteindre son fanal. Ses alliés montent la garde.',
+  ],
+  [
+    4,
+    -1,
+    'chest',
+    'Le frêne creux',
+    'ash',
+    'Un bouclier poli par le temps recouvre un coffre.',
+    8,
+  ],
+  [
+    2,
+    1,
+    'camp',
+    'Les trois sœurs',
+    'sisters',
+    '« Le pont du sud est dangereux. Retrouve la cloche du temple et nous paierons ton passage. »',
+  ],
+  [
+    1,
+    4,
+    'ruin',
+    'Temple des noyés',
+    'bell',
+    'Les écailles de bronze d’une cloche affleurent. Des ombres se lèvent dans la vase.',
+  ],
+  [
+    1,
+    6,
+    'chest',
+    'Jetée oubliée',
+    'jetty',
+    'Le coffre d’un capitaine attend le retour de la marée.',
+    13,
+  ],
+  [
+    3,
+    4,
+    'tower',
+    'Guet du sud',
+    'south',
+    'Des vautours décrivent de grands cercles au-dessus du poste déserté.',
+  ],
+  [
+    4,
+    2,
+    'shrine',
+    'Lueur des marais',
+    'marsh',
+    'Des fleurs phosphorescentes s’ouvrent à la tombée du jour.',
+  ],
+  [
+    5,
+    2,
+    'mine',
+    'Les veines d’or',
+    'ore',
+    'Le filon craque. Un coup de plus pourrait ouvrir la voûte… ou l’effondrer.',
+  ],
+  [
+    7,
+    0,
+    'cave',
+    'Caveau des rois',
+    'tomb',
+    'Un pacte ancien retient les morts sous cette voûte. Leur trésor pourrait renverser Janus.',
+  ],
+  [
+    2,
+    -5,
+    'ruin',
+    'Les quatre arches',
+    'arches',
+    'Une mosaïque inachevée attend la dernière pièce de son motif.',
+  ],
+]
+export const items = [
+  ['Épée du voyageur', 'weapon', 0, 0, 0, 0, 0],
+  ['Épée du guet', 'weapon', 1, 1, 0, 0, 9],
+  ['Masse d’acier', 'weapon', 2, 2, 0, 0, 24],
+  ['Couperet du roi', 'weapon', 3, 3, 0, 0, 52],
+  ['Lame de l’aube', 'weapon', 4, 3, 1, 2, 68],
+  ['Gambison', 'armor', 0, 0, 0, 0, 0],
+  ['Brigandine', 'armor', 1, 0, 1, 3, 12],
+  ['Haubert', 'armor', 2, 0, 2, 5, 25],
+  ['Égide du frêne', 'armor', 3, 0, 3, 4, 36],
+  ['Cuirasse de givre', 'armor', 4, 0, 3, 9, 55],
+  ['Sou du passeur', 'charm', 0, 0, 0, 0, 14, '+3 or par victoire'],
+  ['Cerf d’argent', 'charm', 0, 0, 0, 6, 16],
+  ['Lanterne', 'charm', 0, 0, 0, 0, 15, 'Vue étendue de 1 case'],
+  ['Dent de requin', 'charm', 0, 1, 0, 0, 23],
+  ['Tresse de lierre', 'charm', 0, 0, 0, 0, 21, '+5 PV après une victoire'],
+  ['Médaillon de pierre', 'charm', 0, 0, 2, 0, 18],
+  ['Croissant d’ivoire', 'weapon', 2, 1, 2, 0, 25],
+  ['Cotte d’épines', 'armor', 2, 1, 0, 3, 27],
+  ['Rubis des exilés', 'charm', 0, 1, 1, 0, 42],
+  ['Glaive des marées', 'weapon', 3, 2, 0, 5, 37],
+].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
+  id,
+  name,
+  slot,
+  tier,
+  attack,
+  guard,
+  hp,
+  price,
+  desc:
+    special ||
+    [
+      attack && '+' + attack + ' dégâts',
+      guard && '+' + guard + ' garde',
+      hp && '+' + hp + ' PV max.',
+    ]
+      .filter(Boolean)
+      .join(' · ') ||
+    'Équipement de départ',
+}))
+export function stats(w) {
+  const list = Object.values(w.equipped)
+    .filter((id) => id != null)
+    .map((id) => items[id])
+  const sum = (k) => list.reduce((v, m) => v + m[k], 0)
+  return {
+    weapon: items[w.equipped.weapon].tier,
+    armor: items[w.equipped.armor].tier,
+    max: 32 + sum('hp'),
+    hp: w.hp,
+    attack: sum('attack'),
+    guard: sum('guard'),
+  }
+}
+export const rewardPrice = (id) => Math.floor(items[id].price / 2)
+const keyCell = (w, key) => w.cells.find((c) => c.site?.key === key)
+const at = (w, q, r) => w.cells.find((c) => c.q === q && c.r === r)?.id
+const has = (w, key) => keyCell(w, key).site.done
+const enemy = (w, id) => w.enemies.find((u) => u.pos === id)
+export const passable = (w, id) =>
+  !!w.cells[id] && !['water', 'mountain'].includes(w.cells[id].terrain)
+function reveal(w, range = 2) {
+  for (const c of w.cells)
+    if (
+      !w.seen.includes(c.id) &&
+      distance(w.cells[w.pos], c) <= range + (w.equipped.charm === 12 ? 1 : 0)
+    )
+      w.seen.push(c.id)
+}
+function reachable(w, filter) {
+  const via = new Map([[w.pos, null]])
+  for (const [id] of via)
+    for (const n of w.cells[id].near)
+      if (!via.has(n) && passable(w, n) && filter(id, n)) via.set(n, id)
+  return via
+}
+export function pathTo(w, id) {
+  if (w.fight || !passable(w, id) || id === w.pos) return []
+  const via = reachable(
+    w,
+    (cur, n) => (w.seen.includes(n) || n === id) && !enemy(w, cur),
+  )
+  if (!via.has(id)) return []
+  const route = []
+  for (let n = id; n !== w.pos; n = via.get(n)) route.unshift(n)
+  return route
+}
+export function direction(w, id) {
+  const a = w.cells[w.pos],
+    b = w.cells[id]
+  if (!b || a === b) return 'Sur place'
+  const dr = b.r - a.r,
+    dq = b.q - a.q
+  const angle = Math.atan2(dr * 1.5, Math.sqrt(3) * (dq + dr / 2))
+  return (
+    [
+      'Est',
+      'Sud-est',
+      'Sud',
+      'Sud-ouest',
+      'Ouest',
+      'Nord-ouest',
+      'Nord',
+      'Nord-est',
+    ][(Math.round((angle * 4) / Math.PI) + 8) % 8] +
+    ' · ' +
+    distance(a, b) +
+    ' case' +
+    (distance(a, b) > 1 ? 's' : '')
+  )
+}
+export function newWorld(seed = 1) {
+  const rng = randomizer(seed)
+  const w = {
+    seed,
+    cells: [],
+    pos: 0,
+    seen: [],
+    enemies: [],
+    steps: 0,
+    day: 1,
+    hp: 32,
+    gold: 8,
+    bag: [0, 5],
+    equipped: { weapon: 0, armor: 5, charm: null },
+    fight: null,
+    victory: false,
+    victories: 0,
+    checkpoint: 'home',
+    flags: {},
+  }
+  for (let r = -radius; r <= radius; r++)
+    for (let q = -radius; q <= radius; q++) {
+      if (Math.abs(q + r) > radius) continue
+      const site = layout.find((row) => row[0] === q && row[1] === r)
+      const terrain =
+        q === 0
+          ? [-3, 2, 6].includes(r)
+            ? 'bridge'
+            : 'water'
+          : !site && rng() < 0.34
+            ? 'forest'
+            : 'plain'
+      w.cells.push({
+        q,
+        r,
+        id: w.cells.length,
+        terrain,
+        site: site
+          ? { kind: site[2], name: site[3], key: site[4], done: false }
+          : null,
+      })
+    }
+  for (const c of w.cells)
+    c.near = hex
+      .map(([x, y]) => at(w, c.q + x, c.r + y))
+      .filter((x) => x != null)
+  w.pos = keyCell(w, 'home').id
+  const routes = [
+    [-4, 4, -3, 4, 'Éclaireur des roseaux', 'goblin', 1],
+    [-6, 0, -6, 1, 'Porte-cendres', 'skeleton', 1],
+    [-1, -1, -1, -2, 'Rôdeur du moulin', 'goblin', 1],
+    [1, -3, 1, -4, 'Piquier de la rive', 'skeleton', 2],
+    [3, 0, 3, -1, 'Le coupe-bourse', 'goblin', 2],
+    [2, 4, 2, 3, 'Lancier des marais', 'skeleton', 2],
+    [5, -3, 5, -2, 'Chasseur de têtes', 'goblin', 3],
+    [6, -5, 6, -4, 'Chevalier de basalte', 'skeleton', 3],
+  ]
+  w.enemies = routes.map(([q, r, x, y, name, type, level], id) => {
+    let pair = [at(w, q, r), at(w, x, y)]
+    if (rng() < 0.5) pair.reverse()
+    return { id, pos: pair[0], next: pair[0], route: pair, name, type, level }
+  })
+  for (const c of w.cells) {
+    if (
+      c.site ||
+      !c.q ||
+      distance(c, w.cells[w.pos]) < 2 ||
+      Math.abs(c.q) === 1 ||
+      w.enemies.some((u) => u.route.includes(c.id)) ||
+      rng() > 0.19
+    )
+      continue
+    c.terrain = 'mountain'
+    const all = reachable(w, () => true)
+    if (w.cells.some((v) => passable(w, v.id) && !all.has(v.id)))
+      c.terrain = 'plain'
+  }
+  reveal(w)
+  return w
+}
+function give(w, id) {
+  const item = items[id]
+  if (w.bag.includes(id)) {
+    const coins = rewardPrice(id)
+    w.gold += coins
+    return item.name + ' déjà obtenu · +' + coins + ' or'
+  }
+  w.bag.push(id)
+  const old = items[w.equipped[item.slot]]
+  if (!old || !old.price) {
+    equip(w, id)
+    return item.name + ' équipé · ' + item.desc
+  }
+  return item.name + ' dans le sac · ' + item.desc
+}
+export function equip(w, id) {
+  if (w.fight || !w.bag.includes(id)) return ''
+  const item = items[id]
+  w.equipped[item.slot] = id
+  w.hp = Math.min(w.hp, stats(w).max)
+  reveal(w)
+  return item.name + ' équipé'
+}
+export function sell(w, id) {
+  if (
+    w.fight ||
+    w.cells[w.pos].site?.kind !== 'village' ||
+    !w.bag.includes(id) ||
+    Object.values(w.equipped).includes(id) ||
+    !rewardPrice(id)
+  )
+    return 'Vente impossible'
+  w.bag.splice(w.bag.indexOf(id), 1)
+  w.gold += rewardPrice(id)
+  return itemSale(id)
+}
+function itemSale(id) {
+  return items[id].name + ' vendu · +' + rewardPrice(id) + ' or'
+}
+const seals = ['raven', 'mill', 'mine']
+const sealCount = (w) => seals.filter((k) => has(w, k)).length
+// Nom, type, palier, PV, royaume, butin, allié.
+const guards = {
+  raven: ['Sentinelle du Corbeau', 'skeleton', 1, 16, 0, 6],
+  mill: ['Saboteur', 'goblin', 1, 20, 2, 12],
+  mine: ['Maître des pics', 'goblin', 3, 21, 1, 2, 'skeleton'],
+  king: ['Janus', 'boss', 4, 75, 5, 4],
+  healer: ['Geôlier', 'goblin', 1, 17, 0, 14],
+  stakes: ['Ossuaire', 'skeleton', 2, 22, 0, 16],
+  ice: ['Le chevalier blanc', 'skeleton', 3, 28, 3, 9],
+  fire: ['Gardien des braises', 'goblin', 3, 24, 1, 3, 'goblin'],
+  bell: ['Le noyé', 'skeleton', 2, 25, 2, 19],
+  tomb: ['Le dernier roi', 'skeleton', 3, 28, 4, 18, 'skeleton'],
+}
+function startFight(w, patrol = null) {
+  const site = w.cells[w.pos].site
+  const [name, type, level, enemyHp, realm, loot, ally] = patrol
+    ? [
+        patrol.name,
+        patrol.type,
+        patrol.level,
+        11 + patrol.level * 5,
+        patrol.type === 'goblin' ? 1 : 0,
+      ]
+    : guards[site.key]
+  w.fight = {
+    name,
+    type,
+    level,
+    enemyHp,
+    realm,
+    ally: ally || null,
+    loot: loot ?? null,
+    patrol: patrol?.id ?? null,
+    site: site?.key || null,
+  }
+  return name + ' vous défie'
+}
+function clear(w, s) {
+  s.done = true
+  if (s.key === 'king') {
+    w.victory = true
+    return 'Janus est tombé. Les Marches sont libres !'
+  }
+  return seals.includes(s.key) ? 'Sceau obtenu · ' + sealCount(w) + '/3' : ''
+}
+const line = (...parts) => parts.filter(Boolean).join(' · ')
+export function resolveAshes(w, win, hp) {
+  const battle = w.fight
+  if (!battle) return ''
+  w.fight = null
+  const cap = stats(w).max
+  if (!win) {
+    const fee = Math.min(5, w.gold)
+    w.gold -= fee
+    w.pos = keyCell(w, w.checkpoint).id
+    w.hp = cap
+    reveal(w)
+    return (
+      'Secouru à ' +
+      w.cells[w.pos].site.name +
+      ' · −' +
+      fee +
+      ' or. Vos objets sont conservés.'
+    )
+  }
+  w.hp = Math.min(
+    cap,
+    Math.max(1, hp ?? w.hp) + (w.equipped.charm === 14 ? 5 : 0),
+  )
+  w.victories++
+  if (battle.patrol != null)
+    w.enemies = w.enemies.filter((e) => e.id !== battle.patrol)
+  const message = battle.site ? clear(w, keyCell(w, battle.site).site) : ''
+  const amount =
+    5 +
+    3 * battle.level +
+    (w.equipped.charm === 10 ? 3 : 0) +
+    (battle.site === 'bell' ? 12 : 0)
+  w.gold += amount
+  return line(
+    message,
+    '+' + amount + ' or',
+    battle.loot != null && give(w, battle.loot),
+    battle.site === 'healer' && 'Soins renforcés dans les sanctuaires',
+  )
+}
+export function step(w, id) {
+  if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id))
+    return ''
+  w.pos = id
+  w.steps++
+  w.day = 1 + Math.floor(w.steps / 12)
+  reveal(w)
+  const old = enemy(w, id)
+  for (const u of w.enemies) {
+    if (u !== old) u.pos = u.next
+    u.next = w.steps % 2 ? u.route.find((k) => k !== u.pos) : u.pos
+  }
+  const arrival = old || w.enemies.find((u) => u.pos === id)
+  if (arrival) return startFight(w, arrival)
+  const site = w.cells[id].site
+  if (site?.kind === 'village') {
+    w.checkpoint = site.key
+    w.flags[site.key] = true
+  }
+  if (site?.key === 'cart' || site?.key === 'sisters') {
+    if (!site.done) {
+      site.done = true
+      return site.key === 'cart'
+        ? 'Retrouvez la guérisseuse dans l’Antre des ronces.'
+        : 'La cloche vous attend au Temple des noyés.'
+    }
+  }
+  return ''
+}
+const shop = { home: [6, 2, 12, 15], east: [7, 3, 17, 16, 13, 11] }
+function options(w, s) {
+  let actions = []
+  function add(id, label, disabled = false) {
+    actions.push({ id, label, disabled })
+  }
+  const key = s.key
+  if (s.kind === 'village') {
+    add('rest', 'Auberge · tous les PV', w.hp >= stats(w).max)
+    for (const id of shop[key])
+      if (!w.bag.includes(id)) {
+        const t = items[id]
+        add(
+          'buy' + id,
+          t.name + ' · ' + t.price + ' or · ' + t.desc,
+          w.gold < t.price,
+        )
+      }
+    return actions
+  }
+  if (s.done) return []
+  if (s.kind === 'chest') add('open', 'Ouvrir le coffre')
+  if (key === 'mill') {
+    add('pay', 'Payer le grain · 9 or', w.gold < 9)
+    add('sacrifice', 'Retenir la roue · −6 PV', w.hp <= 6)
+  }
+  if (guards[key]) {
+    const [name, , , hp, , , ally] = guards[key]
+    const locked = key === 'king' && sealCount(w) < 3
+    add(
+      'fight',
+      locked
+        ? 'Sceaux requis · ' + sealCount(w) + '/3'
+        : 'Affronter ' +
+            name +
+            ' · ' +
+            hp +
+            ' PV' +
+            (ally ? ' et son allié' : ''),
+      locked,
+    )
+  }
+  if (s.kind === 'shrine') {
+    add(
+      'heal',
+      'Récupérer ' + (has(w, 'healer') ? 20 : 12) + ' PV',
+      w.hp === stats(w).max,
+    )
+    add('scout', 'Dévoiler les environs · 5 cases')
+  }
+  if (key === 'exile') {
+    add('donate', 'Partager 8 or contre une lame', w.gold < 8)
+    add('escort', 'Escorter les familles · −4 PV, +12 or', w.hp <= 4)
+  }
+  if (key === 'nave' || key === 'ore') {
+    add('coins', 'Prendre 9 or')
+    add('dig', 'Creuser plus loin · −5 PV, +20 or', w.hp <= 5)
+  }
+  if (key === 'arches') {
+    add('solve', 'Achever la mosaïque · 3 coffres ouverts', chests(w) < 3)
+  }
+  if (key === 'spire' || key === 'south') {
+    add('scout', 'Grimper au sommet · vue sur 5 cases')
+    add('coins', 'Fouiller le poste · +9 or')
+  }
+  return actions
+}
+const ground = {
+  plain: 'Prairie',
+  mountain: 'Sommet infranchissable',
+  water: 'Rivière',
+  bridge: 'Pont de pierre',
+  forest: 'Bois',
+}
+export function describe(w, id = w.pos) {
+  const c = w.cells[id]
+  if (!c || !w.seen.includes(id))
+    return {
+      title: 'Brume',
+      text: 'Approchez pour découvrir ces terres.',
+      actions: [],
+    }
+  const u = enemy(w, id),
+    s = c.site
+  const lore = s && layout.find((row) => row[4] === s.key)?.[5]
+  const title = u?.name || s?.name || ground[c.terrain]
+  let text = u
+    ? 'Patrouille · ' +
+      (11 + u.level * 5) +
+      ' PV. Le combat commence au contact.'
+    : s?.kind === 'village'
+      ? lore + ' · Repos gratuit'
+      : s?.done
+        ? 'Lieu exploré.'
+        : lore ||
+          {
+            water: 'Cherchez un pont.',
+            mountain: 'Contournez le relief.',
+            bridge: 'Les trois ponts permettent de traverser.',
+          }[c.terrain] ||
+          'Aucune menace en vue.'
+  if (s?.key === 'cart')
+    text = has(w, 'healer')
+      ? 'La guérisseuse est rentrée auprès de son fils.'
+      : lore
+  if (s?.key === 'sisters')
+    text = has(w, 'bell') ? 'Les cloches résonnent à nouveau.' : lore
+  return {
+    title,
+    text,
+    actions: id === w.pos && s && !w.fight ? options(w, s) : [],
+  }
+}
+export function act(w, id) {
+  if (!describe(w).actions.some((a) => a.id === id && !a.disabled)) return ''
+  const s = w.cells[w.pos].site
+  if (id === 'fight') return startFight(w)
+  if (id === 'rest') {
+    w.hp = stats(w).max
+    return 'Repos complet'
+  }
+  if (id.startsWith('buy')) {
+    const n = Number(id.slice(3))
+    w.gold -= items[n].price
+    return give(w, n)
+  }
+  const message = clear(w, s)
+  switch (id) {
+    case 'open': {
+      const item = layout.find((a) => a[4] === s.key)[6]
+      const bonus = 3 + (((w.seed + w.pos) >>> 0) % 5)
+      w.gold += bonus
+      return line(give(w, item), '+' + bonus + ' or')
+    }
+    case 'heal': {
+      const before = w.hp
+      w.hp = Math.min(stats(w).max, w.hp + (has(w, 'healer') ? 20 : 12))
+      return '+' + (w.hp - before) + ' PV'
+    }
+    case 'scout':
+      reveal(w, 5)
+      return 'Les brumes se dissipent.'
+    case 'donate':
+      w.gold -= 8
+      return give(w, 16)
+    case 'solve':
+      return give(w, 18)
+    case 'pay':
+      w.gold -= 9
+      return line(message, '−9 or')
+    case 'sacrifice':
+      w.hp -= 6
+      return line(message, '−6 PV')
+    case 'dig':
+      w.hp -= 5
+      w.gold += 20
+      return '−5 PV · +20 or'
+    case 'escort':
+      w.hp -= 4
+      w.gold += 12
+      return '−4 PV · +12 or'
+    case 'coins':
+      w.gold += 9
+      return '+9 or'
+  }
+}
+const chests = (w) =>
+  w.cells.filter((c) => c.site?.kind === 'chest' && c.site.done).length
+export function quests(w) {
+  const tasks = []
+  const add = (title, text, goal, done = false) =>
+    tasks.push({
+      title,
+      text: done ? 'Terminée' : text,
+      goal: done ? null : keyCell(w, goal).id,
+      done,
+    })
+  add(
+    'L’épée du guet',
+    'Ouvrez la malle du guet.',
+    'cache',
+    has(w, 'cache') || w.victories > 0,
+  )
+  add(
+    'Le premier sceau',
+    'Libérez la Tour du Corbeau.',
+    'raven',
+    has(w, 'raven'),
+  )
+  add(
+    'Le grain ou le sang',
+    'Délivrez la roue du moulin.',
+    'mill',
+    has(w, 'mill'),
+  )
+  add(
+    'La traversée',
+    'Rejoignez Rochebrune par le pont nord.',
+    'east',
+    w.checkpoint === 'east' || has(w, 'mine') || w.flags.east,
+  )
+  add(
+    'Le fer et les cendres',
+    'Reprenez la Mine du couchant.',
+    'mine',
+    has(w, 'mine'),
+  )
+  add(
+    'La chute de Janus',
+    'Ouvrez le Cadran noir · ' + sealCount(w) + '/3 sceaux.',
+    'king',
+    w.victory,
+  )
+  add(
+    'La guérisseuse',
+    'Délivrez la captive de l’Antre des ronces.',
+    'healer',
+    has(w, 'healer'),
+  )
+  add(
+    'Le chant des noyés',
+    'Retrouvez la cloche du temple.',
+    'bell',
+    has(w, 'bell'),
+  )
+  add(
+    'Le chevalier blanc',
+    'Arrachez son armure au gardien de la grotte.',
+    'ice',
+    has(w, 'ice'),
+  )
+  add(
+    'Le dernier roi',
+    'Brisez le pacte du Caveau des rois.',
+    'tomb',
+    has(w, 'tomb'),
+  )
+  const chest = w.cells.find((c) => c.site?.kind === 'chest' && !c.site.done)
+  add(
+    'La mosaïque',
+    'Ouvrez trois coffres puis visitez les Quatre arches · ' +
+      Math.min(3, chests(w)) +
+      '/3.',
+    chests(w) >= 3 ? 'arches' : chest.site.key,
+    has(w, 'arches'),
+  )
+  return tasks
+}
+export function objective(w) {
+  const q = quests(w).find((q) => !q.done)
+  return q
+    ? { ...q, text: line(q.text.replace(/\.$/, ''), direction(w, q.goal)) }
+    : {
+        title: 'Les Marches sont libres',
+        text: 'Explorez les derniers recoins.',
+        goal: null,
+        done: true,
+      }
+}

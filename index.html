@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#100e17" />
     <link rel="icon" href="assets/192.png" />
     <link rel="manifest" href="game.webmanifest" />
-    <title>Ringfall VI · L’anneau partagé</title>
+    <title>Ringfall VII · L’anneau partagé</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="game.js"></script>
   </head>
@@ -21,10 +21,11 @@
         <button id="prefs" class="prefs" aria-label="Réglages"></button>
       </nav>
       <section id="portal">
-        <h1>Ringfall <span>VI</span></h1>
+        <h1>Ringfall <span>VII</span></h1>
         <div class="subtitle">L’anneau partagé</div>
         <button class="primary" id="firstFight">Mon premier combat</button>
         <div class="adventures">
+          <button class="primary" id="adventure">Aventure</button>
           <button id="learn">Campagne</button
           ><button id="journey" class="primary">Partir en expédition</button>
         </div>
@@ -50,6 +51,7 @@
         <button id="options"></button>
       </section>
     </main>
+    <main id="overland" hidden></main>
     <main id="lab" hidden></main>
     <main id="forgeRunes" hidden></main>
     <main id="school" hidden></main>

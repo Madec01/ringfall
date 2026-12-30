@@ -7,6 +7,7 @@ function data(file) {
     woff2: 'font/woff2',
     mp3: 'audio/mpeg',
     webm: 'video/webm',
+    glb: 'model/gltf-binary',
   }[file.split('.').pop()]
   return (
     'data:' +
@@ -24,6 +25,7 @@ const js =
   read('game.js')
     .replaceAll('assets/seal.webm', () => data('assets/seal.webm'))
     .replaceAll('assets/seal.webp', () => data('assets/seal.webp'))
+    .replace(/assets\/(?:goblin|knight|skeleton)\.glb/g, (file) => data(file))
     .replace(/assets\/(?:music|duel|vault|foley|seal-lock)\.mp3/g, (file) =>
       data(file),
     )

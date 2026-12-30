@@ -1,3 +1,4 @@
+import { actor72 } from './actors72.js'
 import { beat, posture, theatre } from './drama.js'
 import { elements } from './elements.js'
 import { radialHit } from './astrolabe.js'
@@ -213,11 +214,27 @@ export function stage(canvas, opts = {}) {
         ...(s.look || opts.look || {}),
         heroClass: s.heroClass || 0,
       }
-      const key = i ? u.name : JSON.stringify(look)
+      const modelType =
+        s.ash &&
+        (!i
+          ? 'knight'
+          : u.name === 'Gobelin'
+            ? 'goblin'
+            : u.name === 'Squelette'
+              ? 'skeleton'
+              : null)
+      const key = modelType
+        ? JSON.stringify([modelType, s.ash])
+        : i
+          ? u.name
+          : JSON.stringify(look)
       if (key !== piece.key) {
         if (piece.m) {
           world.remove(piece.m)
-          disposeFigure(piece.m)
+          if (piece.actor) {
+            piece.actor.userData.dispose()
+            piece.actor = null
+          } else disposeFigure(piece.m)
         }
         const twin = paired(u.name)
         const boss = u.name === 'Gardien' || twin
@@ -263,6 +280,27 @@ export function stage(canvas, opts = {}) {
         )
         world.add(piece.m)
         piece.key = key
+        if (modelType) {
+          const original = piece.m
+          actor72(modelType)
+            .then((model) => {
+              if (piece.m !== original) {
+                model.userData.dispose()
+                return
+              }
+              world.remove(original)
+              disposeFigure(original)
+              piece.m = new T.Group()
+              piece.m.userData.side = i === 1 ? 1 : -1
+              piece.actor = model
+              model.scale.setScalar(!i ? 2.48 : modelType === 'goblin' ? 2.35 : 2.85)
+              if (!i) model.userData.equip(s.ash)
+              piece.m.add(model)
+              world.add(piece.m)
+              dirty = true
+            })
+            .catch((e) => console.warn('Figurine', e))
+        }
         piece.slot = null
       }
       if (piece.slot !== u.slot) {
@@ -613,31 +651,58 @@ export function stage(canvas, opts = {}) {
         weapon,
         reduced: opts.reduced,
       })
-      updateFigure(m, t, pose)
-      flourish(
-        m,
-        i ? null : job,
-        p,
-        strike,
-        parry,
-        evade,
-        reveal,
-        !i && playing?.ultimate != null,
-        reveal > 0,
-      )
+      const piece = pieces[i]
+      if (piece.actor) {
+        const rig = piece.actor.userData
+        const clip = opts.reduced
+          ? 'idle'
+          : damage
+            ? 'hit'
+            : weapon
+              ? parry || heal
+                ? 'interact'
+                : 'attack'
+              : hop
+                ? 'walk'
+                : 'idle'
+        if (clip !== piece.clip || playing !== piece.lastPlay) {
+          rig.play(clip)
+          piece.clip = clip
+          piece.lastPlay = playing
+        }
+        rig.tick(
+          opts.reduced
+            ? 0
+            : Math.min(0.1, t - (piece.prevTime ?? t)) * (opts.fast ? 1.6 : 1),
+        )
+        piece.prevTime = t
+      } else {
+        updateFigure(m, t, pose)
+        flourish(
+          m,
+          i ? null : job,
+          p,
+          strike,
+          parry,
+          evade,
+          reveal,
+          !i && playing?.ultimate != null,
+          reveal > 0,
+        )
 
-      posture(
-        m,
-        weapon,
-        wind,
-        strike,
-        parry,
-        evade,
-        hop,
-        death,
-        p,
-        playing?.thrust,
-      )
+        posture(
+          m,
+          weapon,
+          wind,
+          strike,
+          parry,
+          evade,
+          hop,
+          death,
+          p,
+          playing?.thrust,
+        )
+      }
       if (entrance) {
         lit.color.setHex(tone)
         lit.intensity = 31 * entrance

@@ -1,8 +1,19 @@
-# RINGFALL VI · L’anneau partagé
+# RINGFALL VII · L’anneau partagé
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
+
+## Version 7.2.0 · Les Marches de Cendre
+
+Dans **Aventure**, touchez l’étoile près de Brumelande ou le nom de la quête, puis **Se déplacer**. Ouvrez la malle et dirigez-vous vers la Tour du Corbeau. Le journal permet de viser une quête secondaire à tout moment. Faites glisser la carte pour explorer, pincez pour zoomer et utilisez la cible pour retrouver le chevalier et le nord.
+
+- 217 cases, 30 lieux, 8 patrouilles, 6 étapes principales et 5 quêtes annexes. Le relief secondaire, les caches et les patrouilles varient selon la graine. Les grands lieux gardent leur position.
+- Retrouvez trois sceaux pour défier Janus. Au moulin, vous pouvez combattre, payer le grain ou sacrifier des PV. Votre santé persiste entre les combats. Une défaite vous ramène au dernier village et coûte jusqu’à 5 pièces d’or.
+- Le chevalier utilise votre roue active, vos sorts, vos reliques et votre rune. Le sac contient les armes, armures et talismans de cette aventure. Achetez, vendez et faites halte dans les villages. Les victoires rapportent de l’XP au profil.
+- La carte et l’affrontement en cours sont sauvegardés localement, séparément des autres modes. Pour recommencer uniquement cette région, ouvrez **? → Nouvelle aventure** sur la carte.
+
+[Captures mobiles](screenshots/v72) · Tests du moteur avec `npm test`. Pour le parcours tactile, servez le dossier `dist` après compilation puis lancez `WIDTH=393 URL=http://localhost:3272/ node v4/adventure.mjs`. Définissez `MOTION=1` pour activer les mouvements et `SHOTS` pour enregistrer les images.
 
 **Version 6.5.3 · Ringpack à 60 i/s**
 

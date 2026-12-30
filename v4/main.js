@@ -1,3 +1,7 @@
+import { ashRun, settleAsh } from './ashCombat.js'
+import { openWorld } from './adventure.js'
+import { newWorld } from './ashes.js'
+let roaming = false
 import { forecastAction, compareSheet, compact, arithmetic } from './readout.js'
 import { atlas65 } from './atlas65.js'
 import { changes, hitNumbers } from './feedback.js'
@@ -86,6 +90,7 @@ function load() {
 }
 let challenge = false
 function currentRun() {
+  if (roaming) return data.ashes.run
   return teaching
     ? data.lesson
     : travelling
@@ -137,6 +142,7 @@ function screen(id) {
   $('#overlay').close()
   for (const name of [
     'menu',
+    'overland',
     'lab',
     'forgeRunes',
     'builder',
@@ -150,6 +156,7 @@ function screen(id) {
   if (id !== 'fight') sound.score(null)
 }
 function menu() {
+  roaming = false
   teaching = false
   challenge = false
   travelling = false
@@ -164,7 +171,9 @@ function menu() {
     !data.trip &&
     opts.assistance !== 'expert'
   $('#firstFight').hidden = !first
-  $('#journey').classList.toggle('primary', !first)
+  $('#adventure').innerHTML =
+    (data.ashes ? 'Reprendre' : 'Aventure') + '<small>Les Marches</small>'
+  $('#journey').classList.remove('primary')
   $('#portal').classList.toggle('first65', first)
   $('#learn').textContent = p.lessons?.length
     ? 'Campagne · ' + p.lessons.length + ' / 15'
@@ -180,13 +189,13 @@ function menu() {
     '<small>' +
     heroes[p.hero].name +
     ' · ' +
-    (t ? (t.map?.length || 5) + ' combats' : '5 ou 10 combats') +
+    (t ? (t.map?.length || 5) + ' combats' : '5 ou 10') +
     '</small>' +
     (t
       ? ['lost', 'won'].includes(t.phase)
         ? 'Voir le bilan'
         : 'Reprendre · ' + (t.trail.length + 1) + ' / ' + (t.map?.length || 5)
-      : 'Partir en expédition')
+      : 'Expédition')
 
   atMenu()
   const e = fights[data.encounter],
@@ -220,6 +229,27 @@ function select(n) {
   menu()
   sound.play('tap')
 }
+function explore() {
+  const w = (data.ashes ||= newWorld(
+    crypto.getRandomValues(new Uint32Array(1))[0],
+  ))
+  save()
+  if (w.run || w.fight) {
+    roaming = true
+    ashRun(data)
+    save()
+    enter()
+    return
+  }
+  roaming = false
+  screen('overland')
+  sound.realm(0)
+  openWorld(w, opts, save, sound, menu, explore, () => {
+    data.ashes = null
+    explore()
+  })
+}
+btn('#adventure', explore)
 function travel() {
   const t = data.trip
   if (t?.phase === 'fight') {
@@ -305,12 +335,12 @@ function forge() {
 }
 function labHome() {
   screen('lab')
-  teaching = travelling = challenge = false
+  roaming = teaching = travelling = challenge = false
   sound.realm(0)
   laboratory(data, {
     leave() {
       const previous = trials.pop()
-      ;({ data, liveData, teaching, challenge, travelling } = previous)
+      ;({ data, liveData, teaching, challenge, travelling, roaming } = previous)
       if (previous.fromFight) return enter()
       menu()
     },
@@ -356,6 +386,7 @@ function openLab(setup, fromFight = false) {
     teaching,
     challenge,
     travelling,
+    roaming,
     setup,
   })
   liveData = data
@@ -600,7 +631,8 @@ function begin(replay = false, trial = null) {
     equipment(base, data.profile)
     randomBoard(base)
   }
-  data[challenge ? 'challenge' : 'run'] = {
+  const holder = roaming ? data.ashes : data
+  holder[challenge ? 'challenge' : 'run'] = {
     day: replay ? currentRun().day : trial?.day,
     gear: replay ? currentRun().gear : data.gear.slice(),
     start: base,
@@ -687,8 +719,8 @@ function guide() {
         ? sites[base.trip].name
         : challenge
           ? 'Défi du jour'
-          : encounterOf(base).name,
-    `<button id="report">Détail du tour</button><button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+          : base.ash?.name || encounterOf(base).name,
+    `<button id="report">Détail du tour</button><button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : base.ash ? 'Les Marches de Cendre · Chevalier · Attaques +' + base.ash.attack + ' · Gardes +' + base.ash.guard + '. Votre santé persiste entre les rencontres.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
     ${
       base.instinct
         ? base.units
@@ -718,7 +750,7 @@ function guide() {
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
- <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
+ <p>Vous jouez en premier, puis les ennemis vivants dans l’ordre indiqué. La protection expire juste avant la prochaine action de son créateur. ${travelling ? 'Objectif à remplir en ' + base.limit + ' tours.' : (challenge ? 'Défi manqué' : base.ash ? 'Retour au village' : 'Égalité') + ' après ' + base.limit + ' tours sans vainqueur.'}</p>
  <p>◆ Cible · ◈ Protection. Pendant un glissement, l’écart de PV compare le nouveau plan au précédent. Relâchez la flèche en dehors pour abandonner l’essai.</p></details>`,
   )
   if ($('#explainCore')) btn('#explainCore', () => coreInfo(plan().s))
@@ -934,6 +966,7 @@ function instructions(s, next, notes, steps) {
   const suffix = notes.filter((n) => !n.startsWith('Corruption · ')).join(' · ')
   const first =
     !s.result &&
+    !s.ash &&
     data.tutorial &&
     s.duel == null &&
     s.encounter === 0 &&
@@ -1067,17 +1100,19 @@ function paint(delta = 0) {
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
-    (teaching
-      ? lessons[s.lesson][0]
-      : travelling
-        ? sites[s.trip].name
-        : challenge
-          ? 'Défi'
-          : s.rule || s.lab
-            ? boardTitle(s)
-            : s.duel != null
-              ? encounterOf(s).name
-              : 'La Crypte') +
+    (s.ash
+      ? 'Les Marches'
+      : teaching
+        ? lessons[s.lesson][0]
+        : travelling
+          ? sites[s.trip].name
+          : challenge
+            ? 'Défi'
+            : s.rule || s.lab
+              ? boardTitle(s)
+              : s.duel != null
+                ? encounterOf(s).name
+                : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
     (tip ? '' : ' / ' + s.limit) +
@@ -1103,14 +1138,16 @@ function paint(delta = 0) {
           'Essayez une attaque de zone',
           'Évitez les sièges marqués',
         ][s.lesson - 4]
-    : travelling
-      ? data.trip.trail.length +
-        1 +
-        '/' +
-        (data.trip.map?.length || 5) +
-        ' · ' +
-        sites[s.trip].goal
-      : ''
+    : s.ash
+      ? s.ash.name + ' · Attaque +' + s.ash.attack + ' · Garde +' + s.ash.guard
+      : travelling
+        ? data.trip.trail.length +
+          1 +
+          '/' +
+          (data.trip.map?.length || 5) +
+          ' · ' +
+          sites[s.trip].goal
+        : ''
   $('#fight').classList.toggle('three', r.gear.length === 3)
   instructions(s, next, notes, steps)
   showStats(s, next, null, events)
@@ -1548,6 +1585,7 @@ async function play() {
   $('#fight').classList.add('busy')
   $('#go').textContent = 'Accélérer'
   if (
+    !s.ash &&
     s.duel == null &&
     s.encounter === 0 &&
     r.start.ids.every((id, i) => id === wheels[0][i])
@@ -1566,7 +1604,9 @@ async function play() {
       r.record = true
     }
   }
-  if (teaching && next.result) {
+  if (roaming) {
+    settleAsh(data, next)
+  } else if (teaching && next.result) {
     const done = (data.profile.lessons ||= [])
     const i = s.lesson
     if (next.result === 'Victoire' && !done.includes(i)) {
@@ -1771,6 +1811,27 @@ btn('#go', play)
 function result() {
   const s = currentRun().base
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
+  if (roaming) {
+    const d = modal(
+      s.result,
+      '<p>' +
+        s.ash.name +
+        ' · ' +
+        s.turn +
+        ' tour(s)</p><p>' +
+        currentRun().reward +
+        '</p><button class="primary" id="toMap">Retour aux Marches</button>',
+    )
+    const go = () => {
+      d.removeEventListener('close', go)
+      data.ashes.run = null
+      save()
+      explore()
+    }
+    d.addEventListener('close', go, { once: true })
+    btn('#toMap', () => d.close())
+    return
+  }
   if (teaching) {
     const i = s.lesson,
       win = s.result === 'Victoire',
