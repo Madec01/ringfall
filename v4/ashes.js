@@ -346,16 +346,55 @@ function reachable(w, filter) {
       if (!via.has(n) && passable(w, n) && filter(id, n)) via.set(n, id)
   return via
 }
+export const travelCost = (w, id) => (w.cells[id].terrain === 'forest' ? 2 : 1)
+export const elapsed = (w) => w.hours ?? w.steps
+// Bucketed shortest paths. A discovered route may end at the edge of the fog.
 export function pathTo(w, id) {
   if (w.fight || !passable(w, id) || id === w.pos) return []
-  const via = reachable(
-    w,
-    (cur, n) => (w.seen.includes(n) || n === id) && !enemy(w, cur),
-  )
-  if (!via.has(id)) return []
-  const route = []
-  for (let n = id; n !== w.pos; n = via.get(n)) route.unshift(n)
-  return route
+  const known = new Set(w.seen),
+    via = new Map(),
+    best = new Map([[w.pos, 0]]),
+    buckets = [[w.pos]]
+  for (let cost = 0; cost < buckets.length; cost++) {
+    for (const cur of buckets[cost] || []) {
+      if (best.get(cur) !== cost) continue
+      if (cur === id) {
+        const route = []
+        for (let n = id; n !== w.pos; n = via.get(n)) route.unshift(n)
+        return route
+      }
+      if (enemy(w, cur)) continue
+      for (const n of w.cells[cur].near) {
+        if (!passable(w, n) || (!known.has(n) && n !== id)) continue
+        const t = cost + travelCost(w, n)
+        if (t >= (best.get(n) ?? Infinity)) continue
+        best.set(n, t)
+        via.set(n, cur)
+        ;(buckets[t] ??= []).push(n)
+      }
+    }
+  }
+  return []
+}
+// Both the HUD and the confirmed walk use this exact simulation.
+export function journey74(w, route) {
+  const start = elapsed(w),
+    taken = []
+  let msg = ''
+  for (const id of route) {
+    if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id)) break
+    msg = step(w, id)
+    taken.push(id)
+    if (msg || w.fight || describe(w).actions.length) break
+  }
+  return {
+    taken,
+    msg,
+    hours: elapsed(w) - start,
+    day: w.day,
+    contact: w.fight?.name || null,
+    stop: w.pos,
+  }
 }
 export function direction(w, id) {
   const a = w.cells[w.pos],
@@ -604,17 +643,23 @@ export function resolveAshes(w, win, hp) {
 export function step(w, id) {
   if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id))
     return ''
+  const cost = travelCost(w, id)
+  w.hours = elapsed(w) + cost
   w.pos = id
   w.steps++
-  w.day = 1 + Math.floor(w.steps / 12)
+  w.day = 1 + Math.floor(w.hours / 12)
   if (w.surface) return ''
   reveal(w)
-  const old = enemy(w, id)
-  for (const u of w.enemies) {
-    if (u !== old) u.pos = u.next
-    u.next = w.steps % 2 ? u.route.find((k) => k !== u.pos) : u.pos
+  // Contact on entry wins over departure. Patrols pause underground.
+  let arrival = enemy(w, id)
+  for (let hour = 0; hour < cost; hour++) {
+    for (const u of w.enemies) {
+      const moves = u.next !== u.pos
+      if (u !== arrival) u.pos = u.next
+      if (u.pos === id) arrival = u
+      u.next = moves ? u.pos : u.route.find((k) => k !== u.pos)
+    }
   }
-  const arrival = old || w.enemies.find((u) => u.pos === id)
   if (arrival) return startFight(w, arrival)
   const site = w.cells[id].site
   if (site?.kind === 'village') {

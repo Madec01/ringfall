@@ -3,7 +3,8 @@ import { modal } from './cards.js'
 import {
   pathTo,
   direction,
-  step,
+  journey74,
+  elapsed,
   describe,
   act,
   stats,
@@ -64,15 +65,23 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       here = selected == null || selected === w.pos,
       id = selected ?? w.pos,
       route = pathTo(w, id),
-      d = describe(w, id)
+      d = describe(w, id),
+      preview = route.length ? journey74(structuredClone(w), route) : null
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
       : 'Les Marches de Cendre'
     goal = q.goal
-    map.show({ ...structuredClone(w), look: g, goal }, selected, route)
+    map.show(
+      { ...structuredClone(w), look: g, goal, danger: !!preview?.contact },
+      preview?.stop ?? selected,
+      preview?.taken ?? route,
+    )
     $('#day72').innerHTML =
       'Jour ' +
       w.day +
+      ' · ' +
+      (elapsed(w) % 12) +
+      '/12 h' +
       '　<b>' +
       w.hp +
       ' / ' +
@@ -101,10 +110,23 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
               : d.text
           : 'Touchez une case pour préparer le trajet.'
         : route.length
-          ? (w.seen.includes(id) ? d.text : 'Frontière inconnue') +
+          ? (preview.contact
+              ? 'Combat · ' + preview.contact
+              : preview.stop !== id
+                ? 'Halte · ' + describe(w, preview.stop).title
+                : w.seen.includes(id)
+                  ? w.cells[id].terrain === 'forest'
+                    ? 'Sous-bois · terrain lent'
+                    : d.text
+                  : 'Frontière inconnue') +
             ' · ' +
-            route.length +
-            ' pas'
+            preview.taken.length +
+            ' case' +
+            (preview.taken.length > 1 ? 's' : '') +
+            ' · ' +
+            preview.hours +
+            ' h' +
+            (preview.day > w.day ? ' · Jour ' + preview.day : '')
           : passable(w, id)
             ? 'Explorez d’abord les cases voisines.'
             : d.text) +
@@ -116,7 +138,11 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
           ? 'Journal'
           : 'Vers l’objectif'
       : route.length
-        ? 'Se déplacer'
+        ? preview.contact
+          ? 'Affronter'
+          : preview.stop !== id
+            ? 'Faire étape'
+            : 'Se déplacer'
         : 'Retour'
     $('#march').onclick = here
       ? d.actions.length
@@ -127,6 +153,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       : route.length
         ? () => walk(route)
         : reset
+    return preview?.stop
   }
   function reset() {
     selected = null
@@ -168,8 +195,8 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
         )
         .sort((a, b) => dist(a) - dist(b))
         .find((c) => pathTo(w, c.id).length)?.id ?? null
-    render()
-    map.center(selected ?? w.pos)
+    const stop = render()
+    map.center(stop ?? selected ?? w.pos)
     if (selected !== id) note('Étape vers la quête · ' + direction(w, id))
   }
   async function encounter() {
@@ -185,13 +212,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     if (busy) return
     busy = true
     root.classList.add('marching')
-    const taken = []
-    let msg = ''
-    for (const id of route) {
-      msg = step(w, id)
-      taken.push(id)
-      if (msg || w.fight || describe(w).actions.length) break
-    }
+    const { taken, msg } = journey74(w, route)
     save()
     sound.play('move')
     try {
@@ -359,7 +380,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       (w.surface
         ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. En cas de défaite, vos choix sont conservés.</p>'
         : '<p>La prison de verre est accessible dans le village de Brumelande, depuis Explorer.</p>') +
-        '<p>Touchez une case, puis confirmez le trajet. Touchez votre quête pour tracer la route. Les patrouilles se déplacent tous les deux pas et engagent le combat au contact.</p><p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
+        '<p>Touchez une case, puis confirmez le trajet. Touchez votre quête pour tracer la route. Vous pouvez rejoindre les six cases voisines. Un trajet plus long privilégie le chemin le plus rapide sur les terres découvertes. Une case coûte 1 h, une forêt 2 h. Passez par les ponts et contournez les montagnes.</p><p>Une journée dure 12 h. La marche continue le lendemain sans pénalité. Les patrouilles avancent toutes les 2 h en surface. Les points orange indiquent leur prochaine case quand elles vont bouger dans l’heure. Le contact déclenche un combat, même si l’ennemi allait repartir. Le trajet s’arrête au premier combat ou lieu à visiter. Les points de manœuvre restent réservés au combat.</p><p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
     $('#again72').onclick = () => {
       sheet(

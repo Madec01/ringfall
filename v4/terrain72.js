@@ -26,6 +26,7 @@ export function terrain72(c, fog, cleared = false) {
   const rand = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
     pick = (a) => a[Math.floor(rand() * a.length)]
+  const props = []
   const pos = [],
     colors = [],
     movement = []
@@ -93,9 +94,9 @@ export function terrain72(c, fog, cleared = false) {
   const y = fog ? -0.035 : height72(c)
   function shadow(x, z, r) {
     cap(
-      rim(x + r * 0.26, y + 0.005, z - r * 0.22, r * 1.14, 9, r * 0.74),
-      0x29302a,
-      0.85,
+      rim(x + r * 0.26, y + 0.005, z - r * 0.22, r * 0.93, 12, r * 0.63),
+      0x344c31,
+      0.93,
     )
   }
   if (c.terrain === 'cryptFloor') {
@@ -176,8 +177,8 @@ export function terrain72(c, fog, cleared = false) {
   const mount = c.terrain === 'mountain'
   const forest = c.terrain === 'forest'
   const grass = forest
-    ? pick([0x3e6548, 0x405e4b, 0x315c46])
-    : pick([0x84934a, 0x849754, 0x7d9855, 0x92a45e])
+    ? pick([0x426746, 0x426243, 0x34593b])
+    : pick([0x829c56, 0x78914a, 0x789c56, 0x8caa60])
   const earth =
     c.terrain === 'vault'
       ? 0x312542
@@ -197,8 +198,10 @@ export function terrain72(c, fog, cleared = false) {
     )
     wall(rim(0, ground - 0.036, 0, 0.993), rim(0, ground, 0, 0.981), earth)
   }
-  if (river) anim = 2
-  const border = rim(0, ground, 0, river ? 1.005 : 0.981)
+  if (fog) anim = 3
+  else if (river) anim = 2
+  else if (c.terrain !== 'vault') anim = 5
+  const border = rim(0, ground, 0, fog ? 1.013 : river ? 1.005 : 0.981)
   for (let i = 0; i < 6; i++) {
     const a = border[i],
       b = border[(i + 1) % 6]
@@ -217,11 +220,13 @@ export function terrain72(c, fog, cleared = false) {
       tri(mid, next, [0, ground, 0], earth, 0.91 + rand() * 0.15)
     }
   }
+  anim = 0
   function build() {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     geo.setAttribute('motion', new T.Float32BufferAttribute(movement, 1))
+    geo.userData.props = props
     geo.translate(cx, 0, cz)
     return geo
   }
@@ -342,49 +347,69 @@ export function terrain72(c, fog, cleared = false) {
     }
     return build()
   }
-  if (fog) {
-    anim = 3
-    for (let i = 0; i < 6; i++)
-      rock(
-        0.61 * sin((i * tau) / 6),
-        y,
-        0.61 * cos((i * tau) / 6),
-        0.42,
-        0.09 + rand() * 0.14,
-        0x27263e,
-      )
-    rock(0, y, 0, 0.65, 0.16 + rand() * 0.24, 0x34304b)
-    return build()
-  }
-  function pine(x, z, h) {
-    shadow(x, z, h * 0.32)
-    cyl(x, y, z, 0.04, h * 0.5, 0x503b28, 5)
-    const leaf = pick([0x225342, 0x1b574b, 0x1c5547, 0x27614e, 0x28715b])
-    anim = 1
-    for (let i = 0; i < 3; i++) {
-      const base = y + (0.16 + i * 0.205) * h
-      const r = h * (0.296 - 0.054 * i)
-      const pts = rim(x, base, z, r, 7, r, 0.3 * i, 0.28)
-      wall(pts, Array(7).fill([x, base + 0.43 * h, z]), leaf, 0.93 + i * 0.41)
-    }
-    anim = 0
-  }
-  function birch(x, z, h) {
-    shadow(x, z, h * 0.41)
-    cyl(x, y, z, 0.035, h * 0.8, edge, 5, 0.018)
-    anim = 1
-    for (let j = 0; j < 4; j++)
-      rock(
-        x + h * 0.18 * sin(j * 2.7),
-        y + h * (0.38 + j * 0.065),
-        z + h * 0.17 * cos(j * 2.7),
-        h * 0.29,
-        h * 0.52,
-        pick([0xc55a28, 0xee8d24, 0xf6b533, 0xffcb58]),
-      )
-    anim = 0
+  if (fog) return build()
+  function prop(name, x, z, size, angle, tint = 0xffffff, detail = false) {
+    props.push({
+      name,
+      x: cx + x,
+      z: cz + z,
+      y: y - 0.012,
+      size,
+      angle,
+      tint,
+      detail,
+    })
   }
   if (river) {
+    // Foam and reeds along the landward edges, never across a water seam.
+    for (const angle of c.banks || []) {
+      const dx = cos(angle),
+        dz = sin(angle)
+      for (let j = -5; j <= 5; j++) {
+        const t = j * 0.081,
+          r = 0.827 - rand() * 0.047
+        const x = r * dx - t * dz,
+          z = r * dz + t * dx
+        anim = 2
+        box(
+          x - dx * 0.09,
+          ground + 0.006,
+          z - dz * 0.09,
+          0.032,
+          0.004,
+          0.094,
+          0x79c6be,
+          1,
+          1,
+          angle,
+        )
+        anim = 0
+        rock(
+          x,
+          ground - 0.025,
+          z,
+          0.085 + rand() * 0.102,
+          0.13 + rand() * 0.097,
+          pick([0x817568, 0x514f48, 0x917d65]),
+        )
+        if (rand() < 0.4) {
+          anim = 1
+          for (let k = 0; k < 4; k++)
+            cyl(
+              x + 0.04 * cos(k * 2),
+              ground + 0.074,
+              z + 0.04 * sin(k * 2),
+              0.013,
+              0.16 + rand() * 0.18,
+              0x89a549,
+              4,
+              0,
+            )
+          anim = 0
+        }
+      }
+    }
+    anim = 2
     for (let n = 0; n < 16; n++) {
       const a = tau * rand(),
         r = rand() * 0.84
@@ -422,16 +447,39 @@ export function terrain72(c, fog, cleared = false) {
   }
   if (mount) {
     function crag(x, z, h, r) {
-      const lower = rim(x, y, z, r, 7, r, 0, 0.31),
-        upper = rim(x + 0.07, y + h * 0.62, z, r * 0.38, 7, r * 0.38, 0.1, 0.54)
-      upper.forEach((a) => (a[1] += h * rand() * 0.14))
-      wall(lower, upper, 0x716c77)
-      wall(
-        upper,
-        Array(7).fill([x + 0.09, y + h, z - 0.12]),
-        h > 1 ? 0xfaf5e9 : 0x91817b,
-        1.25,
+      const shape = Array.from(
+        { length: 16 },
+        (_, i) => 0.85 + 0.22 * rand() + 0.14 * sin(i * 2.7),
       )
+      let lower = rim(x, y, z, r, 16)
+      for (let j = 1; j <= 7; j++) {
+        const f = j / 7
+        const upper = rim(
+          x + f * 0.08,
+          y + h * f,
+          z - f * 0.09,
+          r * (1 - f * 0.94),
+          16,
+        )
+        upper.forEach((v, i) => {
+          const k = shape[i] * (0.84 + rand() * 0.32)
+          v[0] = x + f * 0.08 + (v[0] - x - f * 0.08) * k
+          v[2] = z - f * 0.09 + (v[2] - z + f * 0.09) * k
+          v[1] += h * (0.15 * sin(3.21 * i) + rand() * 0.12) * (1 - 0.89 * f)
+        })
+        for (let i = 0; i < 16; i++) {
+          const n = (i + 1) % 16,
+            shade = 0.81 + 0.32 * cos((i * PI) / 8 + 1.1) + 0.14 * rand()
+          const snow = h > 1 && j > 4.5 + sin(i * 3.6)
+          const tone = snow
+            ? pick([0xd1dde5, 0xfdf6dc, 0xc0cddb])
+            : pick([0x706a65, 0x726760, 0x827971, 0x91857c])
+          tri(lower[i], upper[i], lower[n], tone, shade)
+          tri(upper[i], upper[n], lower[n], tone, shade * 1.17)
+        }
+        lower = upper
+      }
+      cap(lower, h > 1 ? 0xfffaeb : 0x9d9794)
     }
     crag(-0.25, -0.21, 1.04 + rand() * 0.6, 0.585)
     crag(0.32, 0.08, 0.75 + rand() * 0.61, 0.5)
@@ -463,13 +511,61 @@ export function terrain72(c, fog, cleared = false) {
         )
     }
   }
-  const density = forest ? (kind ? 4 : 8) : kind ? 2 : rand() < 0.35 ? 2 : 0
+  const density = forest ? 7 : mount ? 3 : kind ? 2 : rand() < 0.48 ? 2 : 0
+  if (!mount) {
+    for (let i = 0; i < 5; i++) {
+      const a = rand() * tau,
+        r = 0.44 + rand() * 0.32
+      prop(
+        i === 0 && forest ? 'Champignon' : 'Fougere',
+        cos(a) * r,
+        sin(a) * r,
+        0.56 + rand() * 0.69,
+        a,
+        0xffffff,
+        true,
+      )
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = rand() * 1.14 - 0.57,
+        z = rand() * 1.1 - 0.55
+      const shade = pick([0xffdb72, 0xfffcdb, 0xd4c0ff])
+      for (let j = 0; j < 4; j++)
+        cyl(
+          x + 0.085 * sin(j * 2.4),
+          y + 0.052,
+          z + 0.085 * cos(j * 2.4),
+          0.022,
+          0.028,
+          shade,
+          4,
+          0.034,
+        )
+    }
+  }
   for (let i = 0; i < density; i++) {
     const a =
       PI + (i - density * 0.5 + 0.5) * (kind ? 0.82 : 0.61) + rand() * 0.21
     const r = 0.62 + 0.13 * rand(),
       h = forest ? 0.56 + rand() * 0.55 : 0.35 + rand() * 0.32
-    ;(rand() < 0.18 ? birch : pine)(sin(a) * r, cos(a) * r, h)
+    const x = sin(a) * r,
+      z = cos(a) * r
+    const name = mount
+      ? 'Meleze'
+      : kind
+        ? pick(['Cypres', 'Prunier'])
+        : pick(['Erable', 'Hetre', 'Meleze', 'Meleze', 'PinMaritime', 'Hetre'])
+    const scale = h * (name === 'Meleze' ? 1.04 : 1.28)
+    shadow(x, z, scale * 0.32)
+    prop(
+      'Bois35' + name,
+      x,
+      z,
+      scale,
+      rand() * tau,
+      name === 'Erable' ? 0xff8d48 : name === 'Meleze' ? 0x6399b4 : 0xffffff,
+      i === 2 || i === 4,
+    )
   }
   if (!kind) return build()
   const roof = pick([0x99392a, 0x29667d, 0x963029])
@@ -518,36 +614,41 @@ export function terrain72(c, fog, cleared = false) {
       gem(x, y + h + 0.12 + r * 2.7, z, 0.033, gold)
     }
   }
-  function house(x, z, k, col) {
-    shadow(x, z, 0.44 * k)
-    box(x, y, z, 0.51 * k, 0.32 * k, 0.41 * k, stone)
-    box(x, y + 0.31 * k, z, 0.63 * k, 0.33 * k, 0.54 * k, col, 1, 0.025)
-    box(x + 0.155 * k, y + 0.31 * k, z, 0.079 * k, 0.32 * k, 0.071 * k, edge)
-    box(x, y, z + 0.21 * k, 0.111 * k, 0.204 * k, 0.02, soot)
-    for (let j of [-1, 1]) {
-      glow(x + j * 0.142 * k, y + 0.128 * k, z + 0.21 * k, 0.061 * k, 0.09 * k)
-      box(x + j * 0.229 * k, y, z + 0.209 * k, 0.03 * k, 0.32 * k, 0.03, edge)
-    }
-  }
   const z = -0.21
   if (kind === 'village' || kind === 'mill') {
-    house(-0.37, -0.01, 0.92, 0xb5492c)
-    house(0.35, -0.11, 1.07, 0xa53b32)
+    const hamlet = kind === 'village'
+    shadow(-0.31, -0.18, 0.49)
+    shadow(0.28, -0.12, 0.43)
+    prop(
+      hamlet ? 'Colombages' : 'Pecheur',
+      -0.39,
+      -0.27,
+      hamlet ? 2.16 : 1.5,
+      0.32,
+    )
+    prop(
+      hamlet ? 'Auberge' : 'Chalet-03',
+      0.34,
+      -0.22,
+      hamlet ? 1.94 : 1.42,
+      -0.31,
+    )
+    prop('Haie', -0.55, 0.29, 0.88, 0.25)
+    for (let j = 0; j < 5; j++)
+      box(
+        0.045 * sin(j),
+        y + 0.003,
+        0.2 + 0.118 * j,
+        0.22,
+        0.022,
+        0.105,
+        0xc0ad81,
+      )
+
     if (kind === 'mill') {
-      cyl(0, y, -0.4, 0.225, 1.05, stone, 10, 0.153)
-      cyl(0, y + 1.05, -0.4, 0.24, 0.31, roof, 6, 0)
-      const h = y + 0.91
-      for (let i = 0; i < 4; i++) {
-        const a = (tau * i) / 4 + 0.68
-        const p = (u, v) => [
-          u * cos(a) - v * sin(a),
-          h + u * sin(a) + v * cos(a),
-          -0.19,
-        ]
-        tri(p(0, 0), p(0.53, 0), p(0.54, 0.13), edge)
-        tri(p(0.12, 0.012), p(0.5, 0.015), p(0.5, 0.102), 0xffe6aa)
-      }
-      gem(0, h, -0.165, 0.047, gold)
+      prop('Moulin', 0, -0.39, 1.81, 0)
+      prop('Ailes', 0, -0.021, 1.53, 0)
+      props.at(-1).y = y + 0.92
     } else {
       tower(-0.04, -0.41, 0.185, 0.644)
       flag(0.39, -0.08, y + 0.64, 0xfb7029)
@@ -562,7 +663,14 @@ export function terrain72(c, fog, cleared = false) {
       tower(-0.29, -0.478, 0.144, 0.92)
       tower(0.29, -0.478, 0.144, 0.92)
     }
-    tower(0, z, 0.23, 1.05, kind === 'fort')
+    if (kind === 'fort') tower(0, z, 0.23, 1.05, true)
+    else {
+      prop('Tour', 0, z, 1.78, 0)
+      prop('Ruines', 0.37, 0.22, 0.85, -0.46)
+      box(0, y, 0.131, 0.15, 0.289, 0.052, soot)
+      box(0, y + 0.26, 0.156, 0.185, 0.05, 0.083, gold)
+      shadow(0, z, 0.43)
+    }
     flag(
       0,
       z,
@@ -612,6 +720,7 @@ export function terrain72(c, fog, cleared = false) {
         0,
       )
   } else if (kind === 'ruin') {
+    prop('Ruines', 0.29, 0.17, 0.98, -0.31)
     for (let i of [-1, 1]) {
       cyl(0.265 * i, y, z, 0.139, 0.733, stone, 7, 0.099)
       cyl(0.265 * i, y + 0.713, z, 0.157, 0.075, edge, 6)
@@ -621,6 +730,21 @@ export function terrain72(c, fog, cleared = false) {
     rock(-0.38, y, 0.15, 0.18, 0.247, edge)
   } else {
     rock(0, y, -0.21, 0.704, 0.85, 0x65555d)
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4
+      rock(
+        0.46 * sin(a),
+        y + 0.08 + rand() * 0.21,
+        -0.21 + 0.28 * cos(a),
+        0.11 + rand() * 0.15,
+        0.22 + rand() * 0.35,
+        pick([0x786961, 0x544e57, 0x635952]),
+      )
+    }
+    for (const dir of [-1, 1])
+      box(dir * 0.106, y, 0.51, 0.025, 0.042, 0.56, edge)
+    for (let j = 0; j < 5; j++)
+      box(0, y + 0.009, 0.3 + j * 0.102, 0.295, 0.026, 0.045, 0x966b4c)
     box(0, y, 0.225, 0.365, 0.41, 0.162, 0x261726)
     for (let j of [-1, 1]) {
       rock(j * 0.379, y, 0.137, 0.261, 0.58, 0x806959)
@@ -640,15 +764,15 @@ export function paint72(time) {
     vertexShader: `
   uniform float clock;
   attribute float motion;
-  varying vec3 pigment;
+  varying vec3 pigment;varying vec3 land;
   void main(){
    vec3 p=position;
    float t=clock;
    float ripple=sin(p.x*11.+p.z*6.+t*2.)*cos(p.z*17.+t*.73);
-   pigment=color;
-   if(motion>3.5){p.y+=.038*sin(t*6.+p.x*24.);pigment*=1.24+.24*sin(t*7.+p.x*7.); }else if(motion>2.5){
+   pigment=color;land=vec3(p.xz,motion);
+   if(motion>4.5){}else if(motion>3.5){p.y+=.038*sin(t*6.+p.x*24.);pigment*=1.24+.24*sin(t*7.+p.x*7.); }else if(motion>2.5){
     float cloud=sin(p.x*3.+t*.66)*cos(p.z*4.-t*.31);
-    p.y+=cloud*.074;
+    p.y+=cloud*.012;
     pigment+=vec3(.014,.013,.024)*cloud;
    }else if(motion>1.5){
     p.y+=ripple*.014;
@@ -664,9 +788,30 @@ export function paint72(time) {
    pigment*=vec3(1.,.992,.974)+vec3(.09,.07,.02)*sin(.7*p.z+.25*p.x+t*.14);
   }`,
     fragmentShader: `
-  varying vec3 pigment;
+  uniform float clock;
+  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+  float noise74(vec2 p){
+   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+   return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y);
+  }
+  varying vec3 pigment;varying vec3 land;
   void main(){
-   gl_FragColor=vec4(pigment,1.);
+   vec2 uv=land.xy;
+   vec3 col=pigment;
+   if(land.z>4.5){
+     float field=.55*noise74(uv*3.)+.31*noise74(uv*10.)+.14*noise74(uv*38.);
+     col*=.55+field*.86;
+     col+=vec3(.11,.055,.009)*smoothstep(.48,.81,field);
+   }else if(land.z>2.5&&land.z<3.5){
+     vec2 q=uv*.86+vec2(clock*.042,clock*.015);
+     float n=noise74(q)*.6+noise74(q*2.5)*.24+noise74(q*5.2)*.12+noise74(q*13.)*.04;
+     col=mix(vec3(.006,.005,.021),vec3(.102,.103,.188),n*n);
+   }else if(land.z>1.5&&land.z<2.5){
+     float ripple=noise74(uv*vec2(3.,21.)+clock*.58);
+     col*=.68+ripple*.68;
+     col+=vec3(.39,.66,.68)*smoothstep(.72,.99,ripple);
+   }
+   gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`,
   })

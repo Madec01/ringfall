@@ -36,7 +36,7 @@ const css = read('style.css').replace(
   /url\((assets\/[^)]+)\)/g,
   (_, file) => 'url(' + data(file) + ')',
 )
-const licenses = ['cinzel', 'alegreya-sans', 'three']
+const licenses = ['cinzel', 'alegreya-sans', 'three', 'cent-saisons']
   .map((f) => read('assets/' + f + '.txt'))
   .join('\n')
 const html = read('index.html')

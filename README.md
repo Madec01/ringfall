@@ -4,6 +4,15 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
+## Version 7.4.0 · Les chemins des Marches
+
+Le paysage reprend les générateurs de végétation et d’architecture de Cent Saisons 2. La carte et les sauvegardes de Ringfall conservent leurs hexagones. [Vue élargie avec la brume levée pour le test](screenshots/v74/region393.png) · [Trajet sur petit écran](screenshots/v74/path320.png)
+
+- Touchez un hexagone pour voir le trajet, le temps et la première halte. Confirmez avec le bouton du bas ou touchez à nouveau la même case. L’itinéraire privilégie le temps de marche. Il peut atteindre la lisière de la brume, sans la traverser.
+- Comptez 1 h par case ou salle et 2 h pour entrer dans une forêt. Les montagnes sont infranchissables. La rivière se traverse sur les ponts. Les 12 h de marche par journée se renouvellent sans pénalité. Aucun PM de combat n’est consommé.
+- Les patrouilles avancent toutes les 2 h en surface et restent immobiles pendant les excursions souterraines. Les points orange indiquent leur prochaine case lorsqu’elles bougeront dans l’heure. Une rencontre sur la case d’arrivée interrompt le trajet, même si la patrouille s’apprêtait à quitter les lieux. Le bouton **Affronter** annonce ce contact.
+- Une halte marque le premier lieu où vous avez une décision à prendre. Touchez ensuite le bandeau de quête pour préparer la suite.
+
 ## Version 7.3.0 · La prison de verre
 
 Dans **Aventure → Brumelande → Explorer**, choisissez **Descendre**. Depuis une autre région des Marches, ouvrez le journal et touchez **La prison de verre** pour retrouver l’entrée. Aucune réinitialisation nécessaire.

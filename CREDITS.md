@@ -45,3 +45,9 @@ Créations originales pour MaDeC Games. Le chevalier, le squelette et le gobelin
 ## La prison de verre · 7.3
 
 Nox, son bâton et sa fiole, la hache et la masse du chevalier ont été créés dans Blender avec [le générateur des figurines](models72/build.py). Les salles, braseros, dalles et gravures sont des géométries originales créées dans [terrain72.js](v4/terrain72.js).
+
+## Les Marches · 7.4
+
+Les générateurs de modèles de [Cent Saisons 2, révision 8f01250](https://github.com/Madec01/cent-saisons-2/blob/8f01250ca6048a469685e35f86d62c7d86a86705/src/main.js) ont été adaptés dans [models74.js](v4/models74.js). Arbres, sous-bois, maisons, tours, ruines et moulin sont construits avec la version de Three.js de Ringfall et regroupés par modèle dans [scenery74.js](v4/scenery74.js).
+
+Copyright (c) 2026 Feux de Brume contributors. [Licence MIT intégrale](assets/cent-saisons.txt), également incluse dans l’édition autonome.

@@ -1,3 +1,4 @@
+import { scenery74 } from './scenery74.js'
 import * as T from 'three'
 import { terrain72, height72, xy72, paint72 } from './terrain72.js'
 import { actor72 } from './actors72.js'
@@ -74,6 +75,7 @@ export function world72(canvas, onHex, opts = {}) {
   const rim = new T.DirectionalLight(0xbde9ff, 1.33)
   rim.position.set(1, 4, -4)
   scene.add(key, rim)
+  const scenery = scenery74(scene, clock, opts.low)
   const tiles = new Map(),
     units = new Map(),
     materials = [],
@@ -117,6 +119,7 @@ export function world72(canvas, onHex, opts = {}) {
   scene.add(trail)
   const heroRing = horizontal(mesh(spot, blue))
   const aim = horizontal(mesh(spot, ivory))
+  const dash = mat(0xff9a62)
   const shots = new T.Raycaster()
   const keys = new Map()
   const focus = new T.Vector3(),
@@ -150,7 +153,19 @@ export function world72(canvas, onHex, opts = {}) {
       existing.geometry.dispose()
       scene.remove(existing)
     }
-    const obj = mesh(terrain72(c, !visible, c.site?.done), material)
+    let tileCell = c
+    if (visible && ['water', 'bridge'].includes(c.terrain)) {
+      const [x, z] = xy72(c)
+      const banks = c.near
+        .map((i) => byId.get(i))
+        .filter((n) => !['water', 'bridge'].includes(n.terrain))
+        .map((n) => {
+          const [u, v] = xy72(n)
+          return Math.atan2(v - z, u - x)
+        })
+      tileCell = { ...c, banks }
+    }
+    const obj = mesh(terrain72(tileCell, !visible, c.site?.done), material)
     obj.userData = { id: c.id, sig }
     tiles.set(c.id, obj)
   }
@@ -187,7 +202,8 @@ export function world72(canvas, onHex, opts = {}) {
   function stand(id) {
     const c = byId.get(id)
     const pos = hex(c, 0.053)
-    if (c.site && !['bridge', 'water'].includes(c.terrain)) pos.z += 0.39
+    if (c.site && !['bridge', 'water'].includes(c.terrain))
+      pos.z += c.site.kind === 'village' ? 0.55 : 0.39
     return pos
   }
   function orient(p, v) {
@@ -195,6 +211,19 @@ export function world72(canvas, onHex, opts = {}) {
   }
   function markRoute(selected, path) {
     trail.clear()
+    if (!w.surface && !path.length) {
+      for (const u of w.enemies) {
+        if (!seen.has(u.pos) || !seen.has(u.next) || u.pos === u.next) continue
+        const a = hex(byId.get(u.pos), 0.085),
+          b = hex(byId.get(u.next), 0.085)
+        for (let i = 0; i < 3; i++) {
+          const bead = horizontal(mesh(dot, dash, trail))
+          bead.position.lerpVectors(a, b, 0.36 + 0.145 * i)
+          bead.scale.setScalar(0.54 + 0.24 * i)
+        }
+      }
+    }
+    aim.material = w.danger ? red : ivory
     aim.visible = byId.has(selected)
     if (aim.visible) {
       aim.position.copy(hex(byId.get(selected), 0.057))
@@ -207,7 +236,7 @@ export function world72(canvas, onHex, opts = {}) {
       const to = hex(c, 0.06)
       if (!seen.has(id)) to.y = 0.25
       for (let j = 1; j <= 4; j++) {
-        const o = horizontal(mesh(dot, ivory, trail))
+        const o = horizontal(mesh(dot, w.danger ? red : ivory, trail))
         o.position.lerpVectors(last, to, j * 0.2)
         o.position.y = Math.max(last.y, to.y)
       }
@@ -233,6 +262,7 @@ export function world72(canvas, onHex, opts = {}) {
     }
     if (cryptFloor) cryptFloor.visible = !!w.surface
     for (const c of w.cells) tile(c)
+    scenery.show(tiles)
     for (const m of markers) scene.remove(m)
     markers.length = 0
     for (const c of w.cells) {
@@ -452,6 +482,7 @@ export function world72(canvas, onHex, opts = {}) {
     for (const m of markers)
       m.position.y =
         m.userData.y + 0.047 * Math.sin(clock.value * 2.7 + m.position.x)
+    scenery.tick()
     renderer.render(scene, camera)
   }
   function pick(e) {
@@ -554,6 +585,7 @@ export function world72(canvas, onHex, opts = {}) {
     for (const item of tiles.values()) item.geometry.dispose()
     for (const resource of [...materials, ...geometries, token, star])
       resource.dispose()
+    scenery.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
   }
