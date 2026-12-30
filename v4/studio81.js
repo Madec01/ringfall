@@ -33,7 +33,13 @@ export function studioButton(box, items, back) {
 }
 export function openStudio(items, back, fit = null) {
   const d = modal(
-    fit?.bag ? 'Équipement' : fit ? 'Essayage' : 'Les effigies',
+    fit?.team
+      ? 'Compagnie'
+      : fit?.bag
+        ? 'Équipement'
+        : fit
+          ? 'Essayage'
+          : 'Les effigies',
     `
     <div style="position:relative;background:radial-gradient(ellipse at 50% 40%,#483d49,#1c1624 57%,#0b0910);border-radius:1em;overflow:hidden">
     <button id="zoom83" style="position:absolute;top:3px;right:9px;width:45px;z-index:1" aria-label="Gros plan" aria-pressed="false">＋</button><canvas aria-label="Tourner la miniature" id="effigy81" style="position:static;transform:none;width:100%;height:clamp(170px,calc(90dvh - 322px),min(46dvh,405px));touch-action:none;display:block"></canvas>
@@ -112,10 +118,10 @@ export function openStudio(items, back, fit = null) {
     const id = ++stamp,
       keys = Object.keys(cast)
     index = (index + delta + keys.length) % keys.length
-    const type = keys[index]
+    const type = fit?.type || keys[index]
     label.textContent = 'Chargement…'
     try {
-      const next = await actor72(type, 'studio')
+      const next = await actor72(type, 'studio', fit?.team)
       if (stopped || stamp !== id) {
         next.userData.dispose()
         return
@@ -125,7 +131,7 @@ export function openStudio(items, back, fit = null) {
         model.userData.dispose()
       }
       model = next
-      if (type === 'knight') model.userData.equip(items)
+      if (type === 'knight' || fit?.team) model.userData.equip(items)
       stage.add(model)
       stage.rotation.y = fit?.bag ? -0.36 : 0.37
       label.textContent = cast[type]
@@ -221,8 +227,9 @@ export function openStudio(items, back, fit = null) {
       'Glissez pour tourner · Ornements sans bonus'
     fit.mount(
       d,
-      (look) => {
+      (look, reload) => {
         items = look
+        if (reload) return load(0)
         model?.userData.equip(items)
         dirty = true
       },

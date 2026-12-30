@@ -1,3 +1,4 @@
+import { party, look90 } from './company90.js'
 import { direct, shotAngle } from './camera84.js'
 import { guardContact, bladePath, resonance } from './contact81.js'
 import { actor72 } from './actors72.js'
@@ -184,9 +185,37 @@ export function stage(canvas, opts = {}) {
     trail = tracer(world)
   let split = false,
     hasRune = false
+  let allyKey = '',
+    allyModel = null,
+    allyTime = 0
+  function companion(ally) {
+    const key = ally ? ally.id + ally.kit : ''
+    if (key === allyKey) return
+    allyKey = key
+    if (allyModel) {
+      world.remove(allyModel)
+      allyModel.userData.dispose()
+      allyModel = null
+    }
+    if (!ally) return
+    actor72(party[ally.id].type, 'battle', true)
+      .then((model) => {
+        if (allyKey !== key || allyModel) return model.userData.dispose()
+        allyModel = model
+        model.userData.equip(look90(ally))
+        model.scale.setScalar(1.86)
+        world.add(model)
+        dirty = true
+      })
+      .catch((e) => {
+        allyKey = ''
+        console.warn('Compagnon', e)
+      })
+  }
   function show(s, delta = 0) {
     if (!s.inner) splitStart = -1e4
     split = !!s.inner?.length
+    companion(s.ash?.ally90)
     hasRune = !!(s.crystal || s.core)
     opening = false
     job = s.heroClass ?? 0
@@ -547,6 +576,26 @@ export function stage(canvas, opts = {}) {
       const x = restingX * (1 - reveal) + (i === 1 ? -1.92 : 1.92) * reveal
       const z = restingZ * (1 - reveal) + 1.4 * reveal
       m.visible = shadow.visible = scale > 0.001
+      if (!i && allyModel) {
+        const rig = allyModel.userData
+        const protect = allyKey.startsWith('maelle')
+        const act =
+          playing &&
+          !opts.reduced &&
+          (protect ? playing.target === 0 : playing.actor === 0) &&
+          !playing.paused
+        const angle = Math.atan2(restingX, -restingZ)
+        const ax = restingX + Math.cos(angle) * 1.62,
+          az = restingZ + Math.sin(angle) * 1.62
+        allyModel.visible = m.visible && reveal < 0.15
+        allyModel.position.set(ax, -0.03, az)
+        allyModel.rotation.y = Math.atan2(-ax, -az)
+        if (hop) rig.pose('sprint', travel)
+        else if (act) rig.pose(protect ? 'guard' : 'cast', p)
+        else rig.play('idle')
+        rig.tick(Math.max(0, Math.min(0.06, t - allyTime)))
+        allyTime = t
+      }
       const sealAge = recalled ? (p - 0.43) * 1.48 : time
       sigil.visible = sealAge > 0 && sealAge < 0.8
       if (sigil.visible) {

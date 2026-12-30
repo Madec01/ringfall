@@ -1,3 +1,4 @@
+import { active } from './company90.js'
 import { activeSuit, forgeOpen, yieldMetal } from './loot89.js'
 import { scenes, chooseStory, thread } from './stories87.js'
 import { styles } from './techniques.js'
@@ -803,7 +804,7 @@ export function resolveAshes(w, win, hp) {
   )
   w.hp = Math.min(
     cap,
-    before + (w.equipped.charm === 14 ? 5 : 0) + (w.nox ? 3 : 0),
+    before + (w.equipped.charm === 14 ? 5 : 0) + (active(w) === 'nox' ? 3 : 0),
   )
   w.victories++
   if (w.surface) w.vaultWins = (w.vaultWins || 0) + 1
@@ -819,8 +820,12 @@ export function resolveAshes(w, win, hp) {
   return line(
     message,
     w.hp > before &&
-      (w.nox ? 'Nox' : '') +
-        (w.equipped.charm === 14 ? (w.nox ? ' et tresse' : 'Tresse') : '') +
+      (active(w) === 'nox' ? 'Nox' : '') +
+        (w.equipped.charm === 14
+          ? active(w) === 'nox'
+            ? ' et tresse'
+            : 'Tresse'
+          : '') +
         ' · +' +
         (w.hp - before) +
         ' PV',

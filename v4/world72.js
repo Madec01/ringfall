@@ -1,3 +1,4 @@
+import { support, party, look90, active } from './company90.js'
 import { beacons } from './beacons88.js'
 import { atmosphere } from './sky88.js'
 import { scenery74 } from './scenery74.js'
@@ -185,12 +186,16 @@ export function world72(canvas, onHex, opts = {}) {
     scene.add(root)
     mesh(pad, dark, root)
     horizontal(
-      mesh(jewel, id === 'hero' || id === 'nox' ? blue : red, root),
+      mesh(
+        jewel,
+        id === 'hero' || String(id).startsWith('ally:') ? blue : red,
+        root,
+      ),
     ).position.y = 0.046
 
     p = { root, id, type, actor: null, move: null, slot: null }
     units.set(id, p)
-    actor72(type, 'map')
+    actor72(type, 'map', String(id).startsWith('ally:'))
       .then((model) => {
         if (disposed || units.get(id) !== p) {
           model.userData.dispose()
@@ -200,7 +205,13 @@ export function world72(canvas, onHex, opts = {}) {
         model.position.y = 0.056
         model.scale.setScalar(id === 'hero' ? 1.33 : 1.13)
         root.add(model)
-        model.userData.equip(id === 'hero' ? w.look || {} : {})
+        model.userData.equip(
+          id === 'hero'
+            ? w.look || {}
+            : String(id).startsWith('ally:')
+              ? look90(support(w))
+              : {},
+        )
         if (p.move || (id === 'hero' && flying)) model.userData.play('walk')
         dirty = true
       })
@@ -317,12 +328,15 @@ export function world72(canvas, onHex, opts = {}) {
     }
     player.actor?.userData.equip(w.look || {})
     const live = new Set(['hero'])
-    if (w.nox) {
-      const friend = piece('nox', 'nox')
+    const companion = support(w)
+    if (companion) {
+      const key = 'ally:' + companion.id
+      const friend = piece(key, party[companion.id].type)
+      friend.actor?.userData.equip(look90(companion))
       friend.root.scale.setScalar(0.8)
       friend.root.rotation.y = 0.36
       friend.slot = w.pos
-      live.add('nox')
+      live.add(key)
     }
     for (const enemy of w.enemies) {
       if (!seen.has(enemy.pos) || enemy.pos === w.pos) continue
@@ -393,7 +407,7 @@ export function world72(canvas, onHex, opts = {}) {
   function action(name) {
     if (opts.reduced) return
     units.get('hero')?.actor?.userData.play(name)
-    units.get('nox')?.actor?.userData.play(name)
+    units.get('ally:' + active(w))?.actor?.userData.play(name)
     dirty = true
   }
   function walk(ids, revealed = []) {
@@ -522,10 +536,10 @@ export function world72(canvas, onHex, opts = {}) {
           )
         }
       }
-      if (p.id === 'nox') {
+      if (String(p.id).startsWith('ally:')) {
         const h = units.get('hero').root
         p.root.position.copy(h.position)
-        p.root.position.x -= 0.55
+        p.root.position.x -= 0.68
         p.root.position.z -= 0.18
         if (flying) p.root.rotation.y = h.rotation.y
       }

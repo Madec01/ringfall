@@ -1,3 +1,4 @@
+import { assist, party } from './company90.js'
 import { technique, styleOf } from './techniques.js'
 import { stonesOf, resonate } from './runes.js'
 // Les indices des illustrations renvoient uniquement aux atlas de la V3.
@@ -1128,6 +1129,23 @@ export function resolve(s, targetIndex = 1, trace = null) {
       : original
     meter?.('perk', c.value)
     if (!actor && s.ash) {
+      const ally = s.ash.ally90
+      const help = assist(s, c)
+      const cover = ally?.id === 'maelle' && ally.kit && c.kind === 'attack'
+      if (cover) c = { ...c, selfGuard: (c.selfGuard || 0) + 1 }
+      if (help || cover) {
+        if (help) {
+          c = { ...c, value: c.value + help }
+          if (c.kind === 'guard' && c.guard) c.guard += help
+          meter?.('ally', c.value)
+        }
+        parts.push(
+          party[ally.id].name +
+            ' +' +
+            (help || 1) +
+            (cover || c.kind === 'guard' ? ' garde' : ' dégâts'),
+        )
+      }
       const bonus =
         c.kind === 'attack'
           ? s.ash.attack

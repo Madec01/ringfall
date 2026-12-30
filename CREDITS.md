@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 8.9.0.
+Jeu original pour MaDeC Games, version 9.0.0.
+
+## Compagnie des Marches
+
+Maëlle et Ysée utilisent des variantes des figurines originales du Gardien et du Chevalier, avec leurs animations Blender et des finitions propres aux alliés. Nox reprend sa figurine des Marches. Les brèves interventions sonores utilisent les voix sans paroles existantes.
 
 ## Arsenal d’Orme
 

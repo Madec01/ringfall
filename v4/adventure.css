@@ -517,3 +517,70 @@
 #overlay.ashSheet .diff87 {
   color: #9edfd0;
 }
+#overland .time76 {
+  gap: 4px;
+}
+#overland #team90 {
+  font: 600 16px ale;
+  color: #9be7dc;
+  padding: 0 6px;
+  min-height: 40px;
+}
+@media (max-width: 365px) {
+  #overland .time76 button:is(#camp76, #rules75, #team90) {
+    font-size: 15px;
+    padding: 0 3px;
+  }
+}
+#overlay.team90 {
+  background: linear-gradient(160deg, #302237, #0e0e19 65%);
+  width: min(96vw, 414px);
+  padding: 12px;
+  max-height: 97dvh;
+}
+#overlay.team90 h2 {
+  margin: 4px 0 10px;
+}
+.team90 nav {
+  position: static;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+#overlay.team90 button {
+  margin: 3px 0;
+  min-height: 43px;
+  padding: 6px;
+  font: 18px ale;
+}
+#overlay.team90 [aria-pressed='true'] {
+  color: #ffe59d;
+  border-color: #ffc876;
+  background: #503120;
+  opacity: 1;
+}
+#overlay.team90 [data-kit] {
+  display: block;
+  text-align: left;
+  padding-left: 13px;
+}
+#overlay.team90 [data-kit] span {
+  display: block;
+  color: #f8ecd5;
+  font-size: 16px;
+}
+#overlay.team90 [data-kit]:disabled {
+  opacity: 1;
+}
+.team90 small {
+  font: 16px ale;
+  color: #8ce0d4;
+}
+.team90 blockquote {
+  margin: 6px auto 10px;
+  font: italic 17px ale;
+  color: #fff0d6;
+}
+#overlay.team90 #effigy81 {
+  height: clamp(128px, calc(92dvh - 461px), 330px) !important;
+}

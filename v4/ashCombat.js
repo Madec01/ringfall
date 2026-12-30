@@ -1,3 +1,4 @@
+import { support } from './company90.js'
 import { create } from './engine.js'
 import { awaken } from './instinct.js'
 import { enchant } from './hand.js'
@@ -24,6 +25,7 @@ export function ashRun(data) {
   )
   base.ash = {
     name: f.name,
+    ally90: support(w),
     site: f.site,
     terrain: f.effect?.text,
     attack: gear.attack + (f.effect?.attack || 0),

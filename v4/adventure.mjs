@@ -52,6 +52,34 @@ try {
     }, newWorld(1))
     await page.reload()
     await tap('#adventure')
+    if (process.env.TEAM) {
+      await tap('#team90')
+      const ready = (name) =>
+        page.waitForFunction(
+          (n) => document.querySelector('#overlay strong')?.textContent === n,
+          name,
+        )
+      await ready('Gardien')
+      await snap('maelle')
+      await tap('#take90')
+      await tap('[data-kit="1"]')
+      await tap('#no90')
+      assert.equal((await read()).ashes.gold, 8)
+      await tap('[data-kit="1"]')
+      await tap('#yes90')
+      assert.equal((await read()).ashes.gold, 3)
+      await tap('[data-ally="ysee"]')
+      await ready('Chevalier')
+      assert.equal(await page.locator('#take90').count(), 0)
+      await snap('ysee')
+      await tap('[data-ally="nox"]')
+      await ready('Nox')
+      await snap('nox')
+      await tap('#close')
+      await pause(1200)
+      await snap('duo')
+      assert.equal((await read()).ashes.partner90, 'maelle')
+    }
     await tap('#march')
     await tap('[data-visit="story-start"]')
     await tap('#march')
@@ -140,6 +168,11 @@ try {
   }
   await page.waitForSelector('#go')
   await pause(1300)
+  if (process.env.TEAM)
+    assert.deepEqual((await read()).ashes.run.base.ash.ally90, {
+      id: 'maelle',
+      kit: 1,
+    })
   await snap('arena')
   for (let n = 0; n < 12; n++) {
     const s = (await read()).ashes.run.base
@@ -214,6 +247,13 @@ try {
     const q = (await read()).ashes
     assert.deepEqual(q.forged, [24])
     assert.equal(q.tale.end, 'woods')
+    if (process.env.TEAM) {
+      await tap('#team90')
+      await tap('[data-ally="ysee"]')
+      await tap('#take90')
+      assert.equal((await read()).ashes.partner90, 'ysee')
+      await tap('#close')
+    }
     await tap('#bag72')
     await page.waitForFunction(
       () =>
@@ -247,6 +287,7 @@ try {
     assert.ok(
       await page.evaluate(async () => (await fetch('assets/knight.glb')).ok),
     )
+    if (process.env.TEAM) assert.equal((await read()).ashes.partner90, 'ysee')
     console.log('Reprise hors ligne vérifiée')
   }
   assert.deepEqual(errors, [])

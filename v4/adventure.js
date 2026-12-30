@@ -1,3 +1,5 @@
+import { team } from './team90.js'
+import { active, party } from './company90.js'
 import { sky } from './sky88.js'
 import { speaker, roadside, roadBlocked } from './stories87.js'
 import { panel, standing, badge } from './encounters87.js'
@@ -67,7 +69,7 @@ export function openWorld(
  <div class="lens72"><button aria-label="Zoom avant">+</button><button aria-label="Zoom arrière">−</button><button aria-label="Tourner">${icon('tour')}</button><button aria-label="Recentrer">${icon('centre')}</button></div>
  <div id="note72" role="status"></div>
  <div class="dock72"><div id="paths76"></div><div id="place72" aria-live="polite"></div>
- <div class="time76"><button id="camp76"></button><button id="rules75">Règles ›</button></div>
+ <div class="time76"><button id="camp76"></button><button id="team90">Équipe</button><button id="rules75">Règles ›</button></div>
  <div class="bar72"><button id="quests72">${icon('livre')}Journal</button><button class="primary" id="march"></button><button id="bag72">${icon('sac')}Sac</button></div></div>`
   let selected = w.continueTo ?? null,
     mode = w.trip76?.mode || 'Rapide',
@@ -93,6 +95,7 @@ export function openWorld(
     timer = setTimeout(() => ($('#note72').textContent = ''), 3500)
   }
   function render() {
+    $('#team90').textContent = party[active(w)]?.name || 'Équipe'
     const g = stats(w),
       q = objective(w),
       here = selected == null || selected === w.pos,
@@ -579,7 +582,7 @@ export function openWorld(
         (w.hoard
           ? '<p>Galerie du passeur · Barque ↔ Frêne creux · 2 h</p>'
           : '') +
-        (w.nox ? '<p>Nox · +3 PV après chaque victoire</p>' : '') +
+        (active(w) ? '<p>Allié · ' + party[active(w)].name + '</p>' : '') +
         (!w.surface && !w.depths?.cells[6].site.done
           ? '<button data-goal="' +
             w.cells.find((c) => c.site?.key === 'home').id +
@@ -730,6 +733,13 @@ export function openWorld(
           note(msg)
         }),
     )
+  }
+  $('#team90').onclick = () => {
+    if (!busy)
+      team(w, sound, () => {
+        save()
+        render()
+      })
   }
   $('#camp76').onclick = camp
   const rules =

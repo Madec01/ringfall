@@ -33,7 +33,11 @@ const files = {
   },
 }
 // One immutable source per character. Each miniature has its own pose and mixer.
-export async function actor72(type = 'knight', tier = 'battle') {
+export async function actor72(
+  type = 'knight',
+  tier = 'battle',
+  companion = false,
+) {
   if (!Object.hasOwn(files, type)) throw new Error('Figurine inconnue')
   const path = files[type][tier]
   if (!sources.has(path)) {
@@ -92,7 +96,7 @@ export async function actor72(type = 'knight', tier = 'battle') {
   const gear = ['knight', 'guardian'].includes(type) ? fittings(actor) : null
   const dye = { value: 0 }
   const personal = []
-  if (type === 'knight')
+  if (type === 'knight' || companion)
     actor.traverse((obj) => {
       if (obj.isSkinnedMesh) {
         obj.material = obj.material.clone()
@@ -172,14 +176,15 @@ export async function actor72(type = 'knight', tier = 'battle') {
           )
         if (m.name.startsWith('Opale'))
           m.emissive.setHex(
-            {
-              16: 0xffe6ad,
-              19: 0x11e9eb,
-              24: 0x39c664,
-              25: 0xe43512,
-              26: 0xb981ff,
-              27: 0xffb60a,
-            }[equipment.itemId] ??
+            equipment.glow90 ??
+              {
+                16: 0xffe6ad,
+                19: 0x11e9eb,
+                24: 0x39c664,
+                25: 0xe43512,
+                26: 0xb981ff,
+                27: 0xffb60a,
+              }[equipment.itemId] ??
               [0x0480b1, 0x2cabcc, 0xff7231, 0xf23419, 0xfdd252, 0xff470d][
                 equipment.weapon
               ] ??

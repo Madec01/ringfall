@@ -1,8 +1,22 @@
-# RINGFALL VIII · L’anneau partagé
+# RINGFALL IX · L’anneau partagé
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
+
+## Version 9.0.0 · La compagnie des Marches
+
+Dans **Aventure**, ouvrez **Équipe** entre Camp et Règles. Le bouton prend le nom de votre allié actif. Touchez sa figurine et glissez pour la faire pivoter. Un seul compagnon suit le chevalier et intervient en soutien, sans prendre de siège ni consommer de points de manœuvre. Le bouton **Voyager seul** permet de laisser le compagnon en réserve.
+
+| Allié | Recrutement | Équipement initial | Second équipement |
+| --- | --- | --- | --- |
+| Maëlle | À Brumelande dès le départ | Pavois du guet · +3 sur les actions de garde | Gantelet de fer · 1 de garde à chaque attaque |
+| Ysée | Dans un village après la victoire sur la Sentinelle du Corbeau | Flèche du matin · +3 dégâts au premier tour | Carquois du vent · +2 dégâts si le héros a changé de siège depuis le début du tour |
+| Nox | Avec la clé de la prison de verre, en renonçant à la hache | Calice de verre · +3 PV après une victoire | Lune de sang · même soin et +1 dégât à la moitié des PV ou moins |
+
+Chaque second équipement coûte 5 or une seule fois par aventure et par compagnon. Les changements sont ensuite gratuits hors combat. Sélection et équipement sont enregistrés avec les Marches. Les aventures antérieures où Nox était libre conservent ses soins. Une bataille déjà commencée garde ses règles.
+
+Pour le parcours tactile, lancer `TEAM=1 ORME=1 OFFLINE=1 WIDTH=412 URL=http://localhost:3900/ SHOTS=../captures node v4/adventure.mjs` avec Chromium et le dossier dist servi sur le port indiqué. Le scénario utilise une aventure de graine 1 dans un profil de navigateur temporaire.
 
 ## Version 8.9.0 · L’arsenal d’Orme
 

@@ -1,3 +1,4 @@
+import { party } from './company90.js'
 import { styleOf } from './techniques.js'
 import { cards, resolve } from './engine.js'
 import { heroes, spells, affinity } from './magic.js'
@@ -36,6 +37,7 @@ export function forecastAction(s, target) {
     floor: 'Minimum de zéro',
     perk: 'Relique',
     kit: 'Équipement',
+    ally: party[s.ash?.ally90?.id]?.name,
     weapon: s.crystal ? styleOf(s, 0)[0] : 'Arme',
     ultimate: 'Capacité ultime',
     ring: s.inner

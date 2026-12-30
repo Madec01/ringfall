@@ -1,3 +1,4 @@
+import { active } from './company90.js'
 // The expedition keeps one inventory and one clock. Only the local map changes.
 const rooms = [
   [
@@ -105,7 +106,9 @@ export function room(w, id, max) {
       text =
         w.keyUsed === id
           ? id === 1
-            ? 'Nox vous accompagne. Vous récupérez 3 PV après chaque victoire.'
+            ? active(w) === 'nox'
+              ? 'Nox vous accompagne. Vous récupérez 3 PV après chaque victoire.'
+              : 'Nox a rejoint votre compagnie.'
             : 'La hache est à vous.'
           : 'La clé a été brisée dans l’autre serrure.'
     else {
@@ -182,6 +185,7 @@ export function vaultAct(w, id, give, max) {
     w.cells[1].site.done = w.cells[2].site.done = true
     if (id === 'axe') return give(w, 20)
     w.nox = true
+    w.partner90 = 'nox'
     return 'Nox vous rejoint · +3 PV après chaque victoire'
   }
   w.bell = id
@@ -199,8 +203,7 @@ export function vaultQuests(w) {
   if (!w.keyUsed) {
     add('Une clé pour deux', 'Nox ou la forge ?', 1)
     add('La forge scellée', 'Voir l’arme avant de choisir.', 2)
-  } else
-    add(w.nox ? 'Nox vous accompagne' : 'La hache du guet', '', w.keyUsed, true)
+  } else add(w.nox ? 'Nox libérée' : 'La hache du guet', '', w.keyUsed, true)
   add('Le prix du silence', 'Décidez du sort des mineurs.', 3, !!w.bell)
   add('Le dernier salaire', 'Affrontez le Prévôt.', 6, w.cells[6].site.done)
   add('Retour au jour', 'Remontez à Brumelande.', 0)
