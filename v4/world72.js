@@ -456,6 +456,7 @@ export function world72(canvas, onHex, opts = {}) {
     if (
       !initialized ||
       document.hidden ||
+      document.body.classList.contains('inStudio81') ||
       !canvas.clientWidth ||
       !canvas.clientHeight
     )

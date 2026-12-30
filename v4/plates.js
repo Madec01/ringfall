@@ -552,12 +552,22 @@ export function plates(invalidate) {
       const wave = Math.max(0, Math.min(1, (birth - delay) * 1.62))
       // Approach from opposite edges in screen space, then lock to the rotor.
       const offset = owner === 0 ? 1 : owner === 1 ? -1 : 0
-      const drift = offset * 3.1 * (1 - wave) ** 2
-      const dx = drift * Math.sin(angle),
-        dz = drift * Math.cos(angle)
+      const settling = Math.sin(wave * Math.PI)
+      const drift = offset * (3.45 * (1 - wave) ** 2 - 0.24 * settling)
+      const radial = owner === 2 ? 2.45 * (1 - wave) ** 2 : 0
+      const curl = offset * settling * (i % 2 ? 0.54 : -0.54)
+      const dx =
+          drift * Math.sin(angle) +
+          curl * Math.cos(angle) +
+          radial * Math.sin(-i * step),
+        dz =
+          drift * Math.cos(angle) -
+          curl * Math.sin(angle) +
+          radial * Math.cos(-i * step)
       const up =
         (actor === ((i + target) & 7) ? lift * 0.49 : 0) +
-        1.15 * (1 - wave) ** 2
+        (owner === 2 ? 3 : 1.15) * (1 - wave) ** 2 +
+        0.36 * settling
       socket.rotation.y = -i * step
       socket.position.set(dx, up, dz)
       socket.updateMatrix()
@@ -724,7 +734,7 @@ export function plates(invalidate) {
     const age = reduced ? 1 : Math.max(0, Math.min(1, (ms - start) / 345))
     const offset = (1 - age) ** 2 * (1 - 1.67 * age)
     const angle = target * step + (from - target * step) * offset
-    orient(angle, actor, lift, reduced ? 1 : Math.max(0, (ms - landing) / 660))
+    orient(angle, actor, lift, reduced ? 1 : Math.max(0, (ms - landing) / 820))
     const wake =
       reduced || reactivated < 0 ? 0 : Math.max(0, 1 - (ms - awaken) / 520)
     glow.visible = !!(lift || wake)

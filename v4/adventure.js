@@ -1,3 +1,4 @@
+import { studioButton } from './studio81.js'
 import {
   migrate,
   remaining,
@@ -133,7 +134,12 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       : 'Les Marches de Cendre'
     goal = q.goal
     map.show(
-      { ...structuredClone(w), look: g, goal, danger: !!preview?.contact },
+      {
+        ...structuredClone(w),
+        look: { ...g, itemId: w.equipped.weapon },
+        goal,
+        danger: !!preview?.contact,
+      },
       preview?.stop ?? selected,
       preview?.taken ?? route,
     )
@@ -501,6 +507,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
           })
           .join(''),
     )
+    studioButton(box, { ...g, itemId: w.equipped.weapon }, () => bag(msg))
     box.querySelectorAll('[data-equip],[data-sell]').forEach(
       (b) =>
         (b.onclick = () => {

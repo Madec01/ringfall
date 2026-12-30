@@ -21,13 +21,13 @@ const rim=new T.DirectionalLight('#83c9ff',2.1)
 rim.position.set(-1.3,1,-1.3)
 scene.add(new T.HemisphereLight('#fff4ff','#fe9f8d',1.72),d,rim)
 window.show=async function(mode,time,angle,equip){
-const models=await Promise.all(['knight','nox','skeleton','goblin'].map(actor72))
+const models=await Promise.all(['knight','guardian','skeleton','goblin'].map(actor72))
 let i=-1.5
 for(const o of models){
 o.position.x=i++
 o.rotation.y=angle
 o.userData.play(mode)
-o.userData.equip({weapon:equip,armor:equip})
+o.userData.equip({weapon:i===0.5?2:equip,armor:equip})
 o.userData.tick(time)
 scene.add(o)
 }
@@ -69,6 +69,12 @@ try {
   await p.addScriptTag({ content: code })
   for (const [mode, t, y, e] of [
     ['idle', 0, 0, 0],
+    ['heavy', 0.41, 0.12, 1],
+    ['guard', 0.32, 0, 0],
+    ['cast', 0.41, 0, 0],
+    ['thrust', 0.31, 0, 0],
+    ['dodge', 0.27, 0, 0],
+    ['fall', 0.34, 0, 0],
     ['walk', 0.36, 0.98, 0],
     ['idle', 0.16, 0.32, 5],
     ['attack', 0.29, -0.15, 2],

@@ -92,6 +92,7 @@ export function theatre(world) {
     0.68,
   )
   function draw(mesh, x, y, z, w, h, d, a, b, c, tint) {
+    if (mesh.count >= mesh.instanceMatrix.count) return
     temp.position.set(x, y, z)
     temp.scale.set(w, h, d)
     temp.rotation.set(a, b, c)
@@ -216,6 +217,61 @@ export function theatre(world) {
   return (pieces, units, previous, playing, t, p, birth, tone, arrival) => {
     crystals.count = circles.count = 0
     fracture(birth, 0x75edff)
+    if (playing?.resonant && p > 0.03 && p < 0.58) {
+      const f = (p - 0.03) / 0.55,
+        { x, y, z } = pieces[playing.actor].m.position
+      for (let j = 0; j < 2; j++) {
+        const hue = j ? 0xffbc53 : 0x62eaff
+        halo(
+          x,
+          y + 0.13 + 1.6 * f,
+          z,
+          0.97 * Math.sin(f * Math.PI),
+          hue,
+          (j ? 1 : -1) * 0.52,
+        )
+        for (let l = 0; l < 9; l++) {
+          const a = j * Math.PI + f * 10 - l * 0.137,
+            r = 0.99 - 0.52 * f,
+            k = 0.012 * (9 - l)
+          draw(
+            crystals,
+            x + Math.sin(a) * r,
+            y + 0.23 + f * 2.15,
+            z + Math.cos(a) * r,
+            k,
+            k * 1.6,
+            k,
+            0,
+            a,
+            0.52,
+            hue,
+          )
+        }
+      }
+    }
+    if (playing?.shattered && p > 0.42 && p < 0.91) {
+      const f = (p - 0.42) / 0.49,
+        { x, z } = pieces[playing.target].m.position
+      for (let j = 0; j < 18; j++) {
+        const a = 2.4 * j,
+          r = 0.32 + Math.sqrt(f) * (0.67 + (j % 5) * 0.26),
+          k = 0.11 * (1 - f)
+        draw(
+          crystals,
+          x + r * Math.cos(a),
+          1.2 + f * (2 + (j % 3)) - 4 * f * f,
+          z + r * Math.sin(a),
+          k,
+          k * (2 + (j % 3)),
+          k * 0.49,
+          a + 6 * f,
+          2 * a,
+          f * 8,
+          j % 3 ? 0x71dcff : 0xffe6a1,
+        )
+      }
+    }
     for (let i = 0; i < units.length; i++) {
       const m = pieces[i].m
       const current = playing && p >= 0.42 ? playing.units[i] : previous[i]

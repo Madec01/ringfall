@@ -14,9 +14,9 @@ try {
     },
     hasTouch: true,
     isMobile: true,
-    reducedMotion: 'reduce',
+    reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce',
   })
-  p.setDefaultTimeout(50000)
+  p.setDefaultTimeout(90000)
   const errors = []
   p.on('pageerror', (e) => {
     errors.push(e.message)
@@ -31,26 +31,68 @@ try {
       await p.screenshot({ path: process.env.SHOTS + '/' + n + width + '.png' })
   }
   await p.goto(process.env.URL || 'http://localhost:3575/')
-  await tap('#runeMenu')
-  await tap('[data-stone="1"]')
-  await tap('#equipRune')
-  assert.equal((await read()).profile.secondRune, 1)
-  await snap('runes')
-  await tap('#leaveRune')
-  await tap('#edit')
-  await snap('atelier')
-  await tap('#bTest')
-  await snap('essai')
-  await tap('#bBack')
+  if (!process.env.DIRECT) {
+    await tap('#runeMenu')
+    await tap('[data-stone="1"]')
+    await tap('#equipRune')
+    assert.equal((await read()).profile.secondRune, 1)
+    await snap('runes')
+    await tap('#leaveRune')
+    await tap('#edit')
+    await snap('atelier')
+    await tap('#bTest')
+    await snap('essai')
+    await tap('#bBack')
+  }
   await tap('#start')
   await p.waitForSelector('#go')
+  await p.waitForTimeout(2100)
   await snap('combat')
   const initial = (await read()).run.base
-  assert.equal(initial.partner.id, 1)
+  if (!process.env.DIRECT) assert.equal(initial.partner.id, 1)
   assert.ok(initial.crystal)
   await tap('#stage canvas')
-  assert.match(await p.innerText('#overlay'), /Égide ardente/)
+  if (!process.env.DIRECT)
+    assert.match(await p.innerText('#overlay'), /Égide ardente/)
   await snap('cristal')
+  if (process.env.STUDIO) {
+    await tap('#studio81')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#overlay strong')?.textContent === 'Chevalier',
+    )
+    await snap('chevalier')
+    await tap('[aria-label="Suivante"]')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#overlay strong')?.textContent === 'Gardien',
+    )
+    await snap('gardien')
+    const slider = await p.locator('#overlay input').boundingBox()
+    await p.touchscreen.tap(
+      slider.x + slider.width * 0.5,
+      slider.y + slider.height * 0.5,
+    )
+    assert.equal(await p.inputValue('#overlay input'), '0.5')
+    const art = await p.locator('#effigy81').boundingBox()
+    const cdp = await p.context().newCDPSession(p)
+    for (const [type, x] of [
+      ['touchStart', 0.33],
+      ['touchMove', 0.52],
+      ['touchEnd', null],
+    ])
+      await cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x
+          ? [{ x: art.x + art.width * x, y: art.y + art.height * 0.5 }]
+          : [],
+      })
+    await p.selectOption('#overlay select', 'heavy')
+    await tap('#play81')
+    await tap('#back81')
+    await p.waitForSelector('#studio81')
+    assert.deepEqual((await read()).run.base, initial)
+  }
   await tap('#close')
   await tap('#right')
   await tap('#undo')

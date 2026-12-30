@@ -1,8 +1,28 @@
-# RINGFALL VII · L’anneau partagé
+# RINGFALL VIII · L’anneau partagé
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
+
+## Version 8.1.0 · Les effigies
+
+Touchez le cristal pendant la préparation ou ouvrez le sac dans les Marches, puis choisissez **Figurines en 3D**. Faites tourner la miniature, choisissez un geste et utilisez le curseur pour ralentir ou suspendre le mouvement. Retour vous ramène à la fiche précédente sans consommer de tour.
+
+- **7.9.1** Le balayage de la Hache du guet ajoute 1 dégât de zone au lieu de 2. Le cœur Éclipse propose Percée astrale à la place de Siphon pour réduire les duels qui s’éternisent. Les combats déjà enregistrés conservent leurs secteurs.
+- **8.0** Le Chevalier, le Squelette, le Gobelin et le Gardien ont des silhouettes et des postures distinctes. Nox partage les douze animations. Les autres classes et les tenues personnalisées hors des Marches conservent leurs modèles spécifiques. Les armes utilisent les familles visuelles épée, masse et hache.
+- **8.1** Le déplacement suit les sièges. Le contact à 42 % de la frappe synchronise le geste avec les dégâts. La traînée suit la main armée. Une garde brisée projette des éclats et les résonances dessinent une double spirale. Le rendu de la carte ou du plateau se suspend dans la galerie.
+
+[Chevalier](screenshots/v810/chevalier393.png) · [Gardien](screenshots/v810/gardien393.png) · [Combat](screenshots/v810/combat393.png) · [Exploration](screenshots/v810/map412.png)
+
+### Reproduire les essais
+
+Les fichiers Blender et leur générateur se trouvent dans [models72](models72). Régénérer les GLB avec Blender 4.3.2 via `blender -b -t 4 -P models72/build.py`. Ajouter `-- --blend` pour enregistrer les projets. Les mouvements sont définis sur une base de 60 images par seconde et interpolés à l’affichage. La cadence réelle dépend de l’appareil.
+
+Lancer `npm ci && npm test && npm run build`, servir dist sur le port 3575 puis utiliser `STUDIO=1 WIDTH=393 SHOTS=../captures node v4/convergence.mjs`. Ajouter `MOTION=1` pour le rythme normal et `OFFLINE=1` pour la reprise hors ligne.
+
+L’essai `node v4/audit791.mjs` joue 4 480 combats de mine avec 14 roues, 8 armes, 10 cristaux et 4 tirages par combinaison. Les bonus de statistiques de l’équipement sont neutralisés pour isoler les techniques. La stratégie privilégie les PV et les dégâts, sans sorts ni reliques. Les paires de runes varient avec les tirages, ce qui empêche de classer les runes indépendamment. Les colonnes donnent le groupe, les essais, les victoires, le taux de victoire, les tours moyens et les PV restants moyens.
+
+[Avant](screenshots/v810/avant.txt) · [Après](screenshots/v810/apres.txt). La moyenne passe de 8,33 à 8,20 tours. La hache passe de 82,5 % à 75,9 % de victoires. Les roues restent inégales avec cette stratégie, entre 63,1 % et 90,9 %. Ces résultats concernent uniquement ce scénario automatisé.
 
 ## Version 7.9.0 · Convergence
 

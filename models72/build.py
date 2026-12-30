@@ -1,4 +1,4 @@
-"""Ringfall. Build the four skinned adventure miniatures.
+"""Ringfall. Build the five skinned adventure miniatures.
 From the project directory: blender -b -t 4 -P models72/build.py
 """
 import bpy as b, os, sys
@@ -13,7 +13,9 @@ def add(points,polys,mat):
     vertices.extend(points)
     skin.setdefault(joint,[]).extend(range(index,index+len(points)))
     col=tuple((int(mat[j:j+2],16)/255)**2.2 for j in (1,3,5))
-    colors.extend([(*col,1)]*len(points))
+    for x,y,z in points:
+        tint=.86+.094*min(1,z/1.6)+.05*sin(25*x+47*z+33*y)
+        colors.append((*[v*tint for v in col],1))
     for poly in polys:
         faces.append(tuple(index+i for i in poly))
         slots.append('sml'.index(mat[0]))
@@ -160,8 +162,79 @@ def body():
         plate([a,b,c],gold)
         rod(a,b,.022,rim,.008)
         jewel(j*.252,-.085,1.674,.025,.048,aqua)
+def warden():
+    profile(0,-.04,[(1.57,.14,.15),(1.72,.21,.23),(1.93,.215,.23),(2.04,.148,.16),(2.1,.03,.06)],iron,16)
+    for z in [1.71,1.93]:
+        profile(0,-.04,[(z,.222,.24),(z+.026,.225,.245)],gold,16)
+    for i in [-1,1]:
+        tube([(i*.139,0,1.91),(i*.286,.04,2.025),(i*.341,.108,2.18),(i*.293,.18,2.37)],[.108,.084,.048,.002],bronze,10)
+        rod((i*.25,.03,2),(i*.286,.04,2.046),.094,gold,.086)
+        rod((i*.022,-.286,1.84),(i*.175,-.213,1.897),.022,'lff5a14',.008)
+        for j in range(3):
+            x=i*(.036+j*.045)
+            rod((x,-.282+j*.014,1.81),(x,-.211+j*.01,1.61+j*.025),.014,bronze,.01)
+    jewel(0,-.3,1.943,.046,.16,gold)
+    jewel(0,-.323,1.958,.027,.063,'lff6714')
+def pavise(x,y,z):
+    for w,h,dy,c in [(1,1,0,bronze),(.94,.94,-.035,iron),(.8,.85,-.06,'s5a1324')]:
+        plate([(x+w*a,y+dy,z+b*h) for a,b in [(0,-.71),(.337,-.433),(.36,.34),(0,.57),(-.36,.34),(-.337,-.433)]],c,.044)
+    for i in [-1,1]:
+        for j in range(3):
+            a=.319-.084*j
+            tube([(x+i*a,y-.108,z-.42+.067*j),(x+i*a,y-.108,z+.31-.052*j),(x,y-.108,z+.513-.112*j)],[.012,.02,.01],gold)
+        for j in range(6):ball((x+i*.341,y-.054,z-.38+j*.132),.023,.022,.023,rim,7)
+    jewel(x,y-.14,z,.14,.56,bronze)
+    jewel(x,y-.18,z,.09,.26,gold)
+    jewel(x,y-.204,z,.061,.14,'lff410e')
+def regalia():
+    if nox:return
+    use('Head')
+    if sk:
+        profile(0,-.03,[(1.951,.203,.21),(1.999,.201,.217)],bronze)
+        for j in range(11):
+            a=tau*j/11
+            x,y=.19*sin(a),-.21*cos(a)
+            rod((x,y-.03,1.97),(x*1.25,y*1.18-.03,2.11+.086*cos(3*a)),.047,gold,.002,5)
+            ball((x,y-.03,1.985),.03,.026,.03,'lff3914',6)
+    if gb:
+        for i in (-1,1):
+            tube([(i*.12,-.231,1.68),(i*.139,-.308,1.744),(i*.12,-.317,1.812)],[.036,.022,.001],boneHi)
+            for j in range(3):
+                rod((i*(.18+.04*j),.01,1.93-j*.021),(i*(.27+.082*j),.235,2.19-j*.138),.045,'s8e1e23' if j%2 else scarlet,.002)
+    for i,suf in [(1,'L'),(-1,'R')]:
+        use('Arm'+suf)
+        if kn or sk and i==1 or gb and i==-1:
+            for j in range(3):
+                x=(.386+.035*j)*i
+                z=1.555-.035*j
+                profile(x,0,[(z,.14,.165),(z+.054,.107,.144),(z+.08,.042,.076)],bronze if guard else steel if kn else iron)
+                profile(x,0,[(z,.143,.171),(z+.014,.143,.174)],gold)
+            for j in range(-2,3):
+                a=j*.69
+                x=.405*i+i*.137*cos(a);y=.177*sin(a)
+                ball((x,y,1.527),.021,.021,.022,rim,6)
+                if guard or sk or gb:rod((x,y,1.529),(x+i*.101*cos(a),y*1.47,1.721-.028*abs(j)),.036,bronze if guard else bone,.001)
+        use('Elbow'+suf)
+        for j in range(3):
+            y=-.18-j*.057
+            z=1.146+(.042 if i==1 else -.05)*(j+1)/3
+            rod((i*.473,y,z),(i*.475,y-.026,z),.092-j*.004,bronze if j%2 else gold,.087-j*.004)
+        use('Torso')
+        for j in range(7):
+            x=.293*i*(1-j/7)
+            ball((x,-.167-.092*sin(j*pi/14),1.53-.15*sin(j*pi/14)),.022,.02,.025,gold,7)
+        if kn:
+            use('Cape')
+            for j in range(3):
+                tube([(0,.423,1.04-.092*j),(i*(.21-j*.046),.392,1.27-.097*j),(i*(.32-j*.045),.337,1.38-.098*j)],[.022,.017,.002],gold)
+            rod((0,.47,.68),(i*.084,.45,.91),.009,rim,.018)
+            rod((i*.084,.45,.91),(0,.394,1.16),.018,rim,.009)
+    if kn:
+        use('Cape');ball((0,.46,.91),.045,.033,.081,sea)
+
 def helm():
     pivot('Head','Torso',(0,-.027,1.59))
+    if guard:return warden()
     if kn:
         profile(0,-.033,[(1.619,.117,.118),(1.72,.18,.184),(1.889,.174,.19),(1.969,.138,.157),(2.035,.037,.063)],steel)
         for side in (-1,1):
@@ -255,6 +328,7 @@ def arms():
         else:shield(wrist)
 def shield(p):
     x,y,z=p;y-=.128;z-=.056
+    if guard:return pavise(x,y,z)
     if nox:
         rod(p,(x,y,z),.03,gold)
         profile(x,y,[(z-.19,.095,.095),(z-.11,.166,.166),(z+.02,.145,.145),(z+.077,.058,.058)],aqua)
@@ -353,7 +427,7 @@ def build():
         n.inputs['Metallic'].default_value=[.03,.39,.17][i]
         n.inputs['Roughness'].default_value=[.78,.41,.19][i]
         if i==2:
-            n.inputs['Emission Color'].default_value=(.01,.44,.7,1) if kn else (.84,.092,.007,1)
+            n.inputs['Emission Color'].default_value=(.01,.44,.7,1) if kn and not guard else (.84,.092,.007,1)
             n.inputs['Emission Strength'].default_value=.67
         me.materials.append(m)
     for i,f in enumerate(me.polygons):f.material_index=slots[i]
@@ -387,7 +461,17 @@ def animate(rig,name,end):
         rot('Head',-2*t,0,-6*t)
         rot('Cape',-4+3*t,0,2*u)
         rot('ArmR',3*t,2,1.8*t);rot('ElbowR',-3*t)
-        if name=='walk':
+        if name=='idle':
+            # A planted lead foot, a trailing heel and a shield held across the body.
+            root=.015*t,-.014,-.056+.008*t
+            rot('Torso',(14 if gb else 7 if sk else 4)+1.4*t,3+u,13+2*t)
+            rot('Head',-6-2*t,2*u,-12-4*t)
+            rot('ThighL',-26,-6);rot('ShinL',21);rot('FootL',5,6)
+            rot('ThighR',3,6);rot('ShinR',16);rot('FootR',-19,-6)
+            rot('ArmL',-13+2*u,-5,-25);rot('ElbowL',12,0,-6);rot('HandL',2,0,16)
+            rot('ArmR',-8+2*t,12,-9);rot('ElbowR',-6-3*t)
+            rot('HandR',23+2*u,-8,0)
+        elif name=='walk':
             root=.029*t,0,-.038-.028*cos(2*a)
             rot('Torso',6,-2*t,-7*u);rot('Head',-6,0,5*u)
             rot('Cape',7+6*sin(2*a),-6*t,-5*u)
@@ -401,8 +485,21 @@ def animate(rig,name,end):
                 rot('Arm'+suf,i*u*18,0,i*u*5)
                 rot('Elbow'+suf,-3-5*i*u)
                 rot('Hand'+suf,-8*i*u)
+        elif name=='sprint':
+            root=.037*t,0,-.077-.065*cos(2*a)
+            rot('Torso',17,-5*t,-13*u);rot('Head',-14,0,9*u)
+            rot('Cape',34+9*sin(2*a),-7*t,-12*u)
+            for i,suf in [(1,'L'),(-1,'R')]:
+                hip=-39*i*u-18-17*max(0,-i*t)
+                knee=25+58*max(0,-i*t)+7*max(0,i*t)
+                rot('Thigh'+suf,hip)
+                rot('Shin'+suf,knee)
+                rot('Foot'+suf,-hip-knee+28*max(0,-i*t))
+                rot('Arm'+suf,i*u*29,0,i*u*9)
+                rot('Elbow'+suf,-17-9*i*u)
+                rot('Hand'+suf,-13*i*u)
         elif name=='attack':
-            wind=pulse(.27,.18);strike=pulse(.55,.146)
+            wind=pulse(.19,.132);strike=pulse(.42,.151)
             root=.041*wind,-.169*strike+.061*wind,-.043*wind-.079*strike
             rot('Torso',-9*wind+18*strike,10*wind-9*strike,-28*wind+36*strike)
             rot('Head',6*wind-10*strike,0,19*wind-23*strike)
@@ -413,6 +510,38 @@ def animate(rig,name,end):
             rot('ThighR',-17*wind-24*strike);rot('ShinR',22*wind+21*strike)
             rot('ThighL',-5*wind-8*strike);rot('ShinL',21*strike)
             rot('Cape',19*strike,-15*strike,9*wind)
+        elif name in ('heavy','thrust','cast'):
+            w=pulse(.206,.124);k=pulse(.423,.143);r=pulse(.62,.185)
+            heavy=name=='heavy';cast=name=='cast'
+            root=.065*w,.085*w-.184*k,-.079*w-.115*k
+            rot('Torso',-15*w+24*k+6*r,9*w-6*k,-34*w+42*k+13*r)
+            rot('Head',10*w-17*k,0,25*w-30*k)
+            rot('ArmR',-(133 if heavy else 76)*w-(65 if heavy else 86)*k-18*r,28*w-17*k,20*k)
+            rot('ElbowR',19*w+39*k+14*r)
+            rot('HandR',-25*w+(99 if heavy else 84)*k+47*r,16*k)
+            rot('ArmL',26*k-21*w,-22*k,-8*w)
+            rot('ThighR',-33*k-17*w);rot('ShinR',43*k+19*w)
+            rot('ThighL',-22*w-7*k);rot('ShinL',24*w+28*k)
+            rot('Cape',38*k+20*r,-16*k,14*w)
+            if cast:
+                rot('ArmR',-105*k-32*w,47*k);rot('HandR',43*k)
+                rot('ArmL',-57*k,-31*k);rot('Torso',-16*k,0,9*w)
+        elif name in ('guard','dodge'):
+            p=pulse(.427,.251);d=p if name=='dodge' else 0
+            root=.217*d,.086*p,-.124*p
+            rot('Torso',13*p-35*d,23*d,32*p);rot('Head',-9*p,0,-28*p)
+            rot('ArmL',-34*p,-8*p,-48*p);rot('ElbowL',27*p,0,-12*p)
+            rot('HandL',10*p,0,24*p);rot('ArmR',18*p,24*p)
+            for suf in ('L','R'):
+                rot('Thigh'+suf,-32*p,-21*d);rot('Shin'+suf,54*p);rot('Foot'+suf,-22*p)
+            rot('Cape',16*p,0,-21*p)
+        elif name=='fall':
+            p=1-(1-f)**3;q=sin(pi*f)
+            root=.08*p,.27*p,-.773*p
+            rot('Torso',-86*p,16*q,17*p);rot('Head',-20*q,0,35*p)
+            rot('ArmR',24*q,55*p);rot('ArmL',-33*q,-51*p)
+            rot('ThighR',-72*p);rot('ShinR',18*q);rot('ThighL',-90*p);rot('ShinL',41*q)
+            rot('Cape',-66*p)
         elif name=='hit':
             p=pulse(.3,.18)
             root=.042*p,.19*p,-.04*p
@@ -436,22 +565,23 @@ def animate(rig,name,end):
             else:pb.rotation_euler=(0,0,0)
     rig.animation_data.action=None
     for p in rig.pose.bones:p.matrix_basis.identity()
-for hero in ('knight','skeleton','goblin','nox'):
+for hero in ('knight','skeleton','goblin','nox','guardian'):
     if '--nox' in sys.argv and hero!='nox':continue
     if '--knight' in sys.argv and hero!='knight':continue
     b.ops.wm.read_factory_settings(use_empty=True)
-    s=b.context.scene;s.render.fps=30
-    kn=hero=='knight';sk=hero=='skeleton';nox=hero=='nox';gb=hero=='goblin' or nox
+    s=b.context.scene;s.render.fps=60
+    guard=hero=='guardian';kn=guard or hero=='knight';sk=hero=='skeleton';nox=hero=='nox';gb=hero=='goblin' or nox
     vertices=[];faces=[];slots=[];colors=[];bones={};skin={}
     sea=aqua if kn or nox else 'lff5b12'
     fabric,fold=(blue,'s255194') if kn else (red,scarlet) if sk else (hide,tan)
     if nox:fabric,fold=('s008886','s42dddd')
-    legs();body();helm();arms()
+    if guard:fabric,fold,sea='s550f24',red,'lff5211'
+    legs();body();helm();arms();regalia()
     rig=build()
-    for name,length in [('walk',24),('attack',20),('hit',16),('interact',36),('idle',72)]:
-        animate(rig,name,length)
+    for name,length in [('walk',24),('sprint',16),('attack',20),('hit',16),('interact',36),('idle',72),('heavy',29),('thrust',22),('cast',29),('guard',24),('dodge',20),('fall',22)]:
+        animate(rig,name,length*2)
     rig.animation_data.action=b.data.actions['idle']
-    s.frame_set(1);s.frame_end=73
+    s.frame_set(1);s.frame_end=145
     if '--blend' in sys.argv:b.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(__file__),hero+'.blend'),compress=True)
     b.ops.export_scene.gltf(filepath=os.path.join(out,hero+'.glb'),export_format='GLB',export_animations=True,export_vertex_color='ACTIVE',export_skins=True,export_force_sampling=True,export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,export_cameras=False,export_yup=True)
     print(hero,len(vertices),len(faces))

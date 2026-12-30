@@ -1,3 +1,4 @@
+import { bladePath, resonance } from './contact81.js'
 import { actor72 } from './actors72.js'
 import { beat, posture, theatre } from './drama.js'
 import { elements } from './elements.js'
@@ -130,6 +131,7 @@ export function stage(canvas, opts = {}) {
   const ground = arena(world)
   const invoke = invocation(world)
   const castEffect = elements(world)
+  const slash = bladePath(world)
   const drama = theatre(world)
   let splitStart = -1e4,
     splitDuration = 650
@@ -214,17 +216,21 @@ export function stage(canvas, opts = {}) {
         ...(s.look || opts.look || {}),
         heroClass: s.heroClass || 0,
       }
-      const modelType =
-        s.ash &&
-        (!i
+      const modelType = !i
+        ? s.ash ||
+          ((!job || job === 3) &&
+            !Object.entries(look).some(([k, n]) => k !== 'heroClass' && n))
           ? 'knight'
+          : null
+        : u.name === 'Gardien'
+          ? 'guardian'
           : u.name === 'Gobelin'
             ? 'goblin'
             : u.name === 'Squelette'
               ? 'skeleton'
-              : null)
+              : null
       const key = modelType
-        ? JSON.stringify([modelType, s.ash])
+        ? JSON.stringify([modelType, s.ash, s.crystal?.weapon, job, opts.look])
         : i
           ? u.name
           : JSON.stringify(look)
@@ -296,7 +302,12 @@ export function stage(canvas, opts = {}) {
               model.scale.setScalar(
                 !i ? 2.48 : modelType === 'goblin' ? 2.35 : 2.85,
               )
-              if (!i) model.userData.equip(s.ash)
+              if (!i)
+                model.userData.equip({
+                  weapon: job === 3 ? 2 : 0,
+                  ...s.ash,
+                  itemId: s.crystal?.weapon,
+                })
               piece.m.add(model)
               world.add(piece.m)
               dirty = true
@@ -366,6 +377,7 @@ export function stage(canvas, opts = {}) {
         after?.[target]?.hp === 0,
       thrust: physical === 'Percée',
       element,
+      resonant: resonance(event),
       reaction: event.reaction,
       repeated: /Deuxième frappe/.test(event.label),
       ultimate: event.ultimate,
@@ -398,6 +410,7 @@ export function stage(canvas, opts = {}) {
     requestAnimationFrame(render)
     if (
       document.hidden ||
+      document.body.classList.contains('inStudio81') ||
       !canvas.clientWidth ||
       !units.length ||
       ms - last < (opts.low ? 32 : 15)
@@ -500,7 +513,7 @@ export function stage(canvas, opts = {}) {
       const travel = opts.reduced
         ? 1
         : smooth(0, opts.fast ? 190 : 355, ms - since)
-      const hop = slot === from ? 0 : Math.sin(travel * Math.PI)
+      const hop = slot === from || travel >= 1 ? 0 : Math.sin(travel * Math.PI)
       const [a, b] = spots[i],
         [u, v] = seats[from]
       // Opposite seats can exchange at once. Bend each path to the
@@ -606,7 +619,7 @@ export function stage(canvas, opts = {}) {
         arrival * 1.05 +
         heal * 0.25 +
         jump +
-        (jumpSeats ? 2.45 : 0.66) * hop +
+        (jumpSeats ? 2.45 : pieces[i].actor ? 0.15 : 0.66) * hop +
         strike * (weapon === 'Arc' ? 0 : caster ? 0.48 : rogue ? 0.42 : 0.61)
       shadow.position.set(bx, -0.03 + strike * 0.42, bz)
       shadow.scale.setScalar(scale)
@@ -629,6 +642,7 @@ export function stage(canvas, opts = {}) {
           ? -0.68
           : 0.68
         : -x * 0.167 + (i ? 0 : -0.21)
+      const stride = Math.atan2(a - u, b - v) - base
       const aim = attack ? angle : angle + Math.PI
       const turn = Math.atan2(Math.sin(aim - base), Math.cos(aim - base))
       m.rotation.set(
@@ -637,8 +651,15 @@ export function stage(canvas, opts = {}) {
           reveal * (i === 1 ? 0.26 : -0.26) +
           (strike + 0.63 * parry + 0.32 * evade) * turn +
           side * (0.8 * arrival + 0.54 * strike - 0.47 * wind + 0.2 * death) +
-          0.22 * hop,
-        side * (death * 1.57 + damage * 0.18 + evade * 0.31 - parry * 0.22),
+          (pieces[i].actor
+            ? Math.atan2(Math.sin(stride), Math.cos(stride)) *
+              Math.min(1, hop * 1.72)
+            : 0.22 * hop),
+        side *
+          (death * (pieces[i].actor ? 0 : 1.57) +
+            damage * 0.18 +
+            evade * 0.31 -
+            parry * 0.22),
       )
       Object.assign(pose, {
         wind,
@@ -657,22 +678,24 @@ export function stage(canvas, opts = {}) {
       const piece = pieces[i]
       if (piece.actor) {
         const rig = piece.actor.userData
-        const clip = opts.reduced
-          ? 'idle'
-          : damage
-            ? 'hit'
-            : weapon
-              ? parry || heal
-                ? 'interact'
-                : 'attack'
-              : hop
-                ? 'walk'
-                : 'idle'
-        if (clip !== piece.clip || playing !== piece.lastPlay) {
-          rig.play(clip)
-          piece.clip = clip
-          piece.lastPlay = playing
-        }
+        if (opts.reduced) rig.play('idle')
+        else if (death && !recalled) rig.pose('fall', (p - 0.49) / 0.37)
+        else if (evade) rig.pose('dodge', p)
+        else if (parry || weapon === 'Bouclier') rig.pose('guard', p)
+        else if (playing?.units[i].hp < previous[i].hp && p >= 0.41)
+          rig.pose('hit', (p - 0.41) / 0.54)
+        else if (heal || weapon === 'Arc') rig.pose('cast', p)
+        else if (attack)
+          rig.pose(
+            weapon === 'Marteau'
+              ? 'heavy'
+              : playing.thrust
+                ? 'thrust'
+                : 'attack',
+            p,
+          )
+        else if (hop) rig.pose('sprint', travel)
+        else rig.play('idle')
         rig.tick(
           opts.reduced
             ? 0
@@ -727,6 +750,7 @@ export function stage(canvas, opts = {}) {
       }
     }
     castEffect(playing, phase, spots, previous, units[playing?.actor]?.slot)
+    slash(playing, p, pieces[playing?.actor]?.actor, lit.color)
     drama(
       pieces,
       units,

@@ -9,7 +9,7 @@ export const hearts = [
   ['Braise', 0xff6332, 'charge', [0, 48, 31, 20]],
   ['Marées', 0x45cffa, 'tide', [50, 16, 42, 27]],
   ['Givre', 0x9fe5ff, 'ice', [43, 29, 54, 10]],
-  ['Éclipse', 0xba86ff, 'eclipse', [9, 37, 55, 56]],
+  ['Éclipse', 0xba86ff, 'eclipse', [15, 37, 55, 56]],
   ['Temps', 0xfed269, 'swap', [51, 57, 52, 14]],
   ['Racines', 0x88eb95, 'fort', [26, 18, 40, 19]],
   ['Venin', 0xadf15c, 'curse', [49, 37, 24, 9]],

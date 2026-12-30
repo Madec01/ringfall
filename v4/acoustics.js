@@ -1,3 +1,4 @@
+import { resonance } from './contact81.js'
 import { familyOf, spells } from './magic.js'
 
 export const secondAct = (s) =>
@@ -179,7 +180,12 @@ export function strike(hit, s, e, c, duration) {
   if (/Deuxième frappe/.test(e.label))
     play('weight', 1.25, duration * 0.00034, 0.84)
   if (e.drained || e.label.includes('revient')) play('hiss', 0.53, 0.125, 0.79)
+  if (resonance(e)) {
+    play('rim', 1.33, 0.059, 0.43)
+    play('steel', 1.87, 0.153, 0.31)
+  }
   if (broken) {
+    play('wood', 0.66, 0.018, 0.54)
     play('rim', 1.19, 0.07)
     play('gravel', 1.51, 0.13)
   } else if (blocked) play('rim', 0.65, 0.044)

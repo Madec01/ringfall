@@ -1,3 +1,4 @@
+import { studioButton } from './studio81.js'
 import { styleOf } from './techniques.js'
 import { pairing } from './runes.js'
 import { sources } from './convergence.js'
@@ -145,7 +146,13 @@ export function coreInfo(s, slot = null) {
   else if (s.splitMode === 'phase')
     html +=
       '<p>À mi-vie, le boss ouvre un deuxième anneau. Ses modificateurs valent pour les deux camps.</p>'
-  modal(s.crystal ? 'Cœur · ' + s.crystal.name : 'Cœur du plateau', html)
+  const box = modal(
+    s.crystal ? 'Cœur · ' + s.crystal.name : 'Cœur du plateau',
+    html,
+  )
+  studioButton(box, { ...s.ash, itemId: s.crystal?.weapon }, () =>
+    coreInfo(s, slot),
+  )
 }
 export function boardControls(s, apply) {
   const el = document.querySelector('#innerControls')

@@ -23,7 +23,7 @@ export const styles = {
   19: ['Glaive des marées', 'Attaques élémentaires +2', 'Élément'],
   20: [
     'Hache du guet',
-    'Chaque attaque touche les autres ennemis pour 2',
+    'Chaque attaque touche les autres ennemis pour 1',
     'Balayage',
     'Marteau',
   ],
@@ -86,7 +86,7 @@ export function technique(s, actor, target, c, family, parts) {
       if (elemental) x.value += kind === 'Sort' ? 1 : 2
       break
     case 'Balayage':
-      x.splash = (x.splash || 0) + 2
+      x.splash = (x.splash || 0) + 1
       break
     case 'Arc':
       if (family === 'Arc') x.value += 2

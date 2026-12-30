@@ -4,6 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 
 const sources = new Map()
 const files = {
+  guardian: 'assets/guardian.glb',
   knight: 'assets/knight.glb',
   skeleton: 'assets/skeleton.glb',
   goblin: 'assets/goblin.glb',
@@ -43,13 +44,13 @@ export async function actor72(type = 'knight') {
   function play(name) {
     const next = actions.get(name)
     if (!next || next === current) return
-    if (current) current.fadeOut(0.105)
+    if (current) current.fadeOut(0.062)
     next.reset()
-    if (!['idle', 'walk'].includes(name)) {
+    if (!['idle', 'walk', 'sprint'].includes(name)) {
       next.setLoop(LoopOnce, 1)
       next.clampWhenFinished = true
     }
-    if (current) next.fadeIn(0.105)
+    if (current) next.fadeIn(0.062)
     current = next
     next.play()
   }
@@ -69,9 +70,10 @@ export async function actor72(type = 'knight') {
     })
   const blade = actor.getObjectByName('Sigil')
   const crest = actor.getObjectByName('Crest')
-  let equipment = { weapon: 0, armor: 0 }
+  let equipment = { weapon: type === 'guardian' ? 2 : 0, armor: 0 }
   function dress() {
-    const n = equipment.weapon
+    const n =
+      { 3: 5, 20: 5, 16: 1, 19: 1, 33: 2 }[equipment.itemId] ?? equipment.weapon
     sword?.scale.setScalar(n === 2 || n === 5 ? 0.001 : 1)
     axe?.scale.setScalar(n === 5 ? 1 : 0.001)
     mace?.scale.setScalar(n === 2 ? 1 : 0.001)
@@ -79,7 +81,19 @@ export async function actor72(type = 'knight') {
     crest?.scale.setScalar(equipment.armor > 0 ? 1 : 0.001)
   }
   root.userData = {
+    grip: actor.getObjectByName('HandR'),
     play,
+    restart(name) {
+      play(name)
+      current.reset().play()
+    },
+    // Sample the authored motion from the same clock as the hit and particles.
+    pose(name, phase) {
+      play(name)
+      current.paused = true
+      current.time =
+        Math.max(0, Math.min(1, phase)) * current.getClip().duration
+    },
     tick(dt) {
       mixer.update(dt)
       dress()
