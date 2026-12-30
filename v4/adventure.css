@@ -244,3 +244,42 @@
     animation: none;
   }
 }
+#overland #rules75,
+#overland #detour75 {
+  pointer-events: auto;
+  font: 500 16px ale;
+  min-height: 40px;
+  padding: 0 12px;
+  color: #f4e7d5;
+}
+#overland #rules75 b {
+  color: #ffd58b;
+}
+#overland #detour75 {
+  background: #132529f2;
+  border: 1px solid #6ecabc;
+  color: #a0f7df;
+  border-radius: 24px;
+  margin-bottom: 6px;
+}
+#overland #place72 {
+  margin-bottom: 0;
+}
+#overland #place72 small {
+  font-size: 16px;
+}
+#overland #note72 {
+  bottom: 36%;
+}
+@media (max-height: 650px) {
+  #overland #rules75 {
+    font-size: 15px;
+    min-height: 36px;
+  }
+  #overland #place72 small {
+    font-size: 14px;
+  }
+}
+#overland:is(.marching, .into72) .dock72 {
+  visibility: hidden;
+}

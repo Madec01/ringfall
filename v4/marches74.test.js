@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  routes75,
+  quests,
   newWorld,
   pathTo,
   journey74,
@@ -88,5 +90,44 @@ test('Le décor ne révèle pas les cases cachées et tous les modèles sont dis
     for (const p of tile.userData.props)
       assert.ok(lib[p.name]?.attributes.normal)
     tile.dispose()
+  }
+})
+
+test('Un seul départ à travers la brume sans fouiller les coffres ni déclencher de choix facultatifs', () => {
+  const w = newWorld(317)
+  const goal = quests(w)[3].goal
+  const old = structuredClone(w)
+  const [trip] = routes75(w, goal)
+  assert.deepEqual(w, old)
+  assert.equal(trip.taken.length, 8)
+  assert.equal(trip.hours, 9)
+  assert.ok(!w.seen.includes(goal))
+  assert.equal(trip.stop, goal)
+  assert.deepEqual(journey74(w, trip.taken), trip)
+  assert.equal(w.pos, goal)
+  assert.deepEqual(w.bag, old.bag)
+  assert.equal(w.checkpoint, 'east')
+})
+test('Le détour présenté évite les patrouilles sans modifier les heures avant validation', () => {
+  const w = newWorld(317)
+  const goal = quests(w)[1].goal
+  const [direct, safe] = routes75(w, goal)
+  assert.ok(direct.contact)
+  assert.ok(!safe.contact)
+  assert.equal(safe.stop, goal)
+  assert.equal(elapsed(w), 0)
+  assert.deepEqual(journey74(w, safe.taken), safe)
+})
+test('Toutes les quêtes lointaines donnent une route ou une interception explicite', () => {
+  for (let seed = 0; seed < 30; seed++) {
+    const w = newWorld(seed)
+    for (const q of quests(w)) {
+      if (q.goal === w.pos || q.done) continue
+      const [route] = routes75(w, q.goal)
+      assert.ok(route.taken.length)
+      assert.ok(route.stop === q.goal || route.contact)
+      const clone = JSON.parse(JSON.stringify(w))
+      assert.deepEqual(journey74(clone, route.taken), route)
+    }
   }
 })

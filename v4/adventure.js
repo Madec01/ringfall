@@ -1,7 +1,7 @@
 import { world72 } from './world72.js'
 import { modal } from './cards.js'
 import {
-  pathTo,
+  routes75,
   direction,
   journey74,
   elapsed,
@@ -13,7 +13,6 @@ import {
   sell,
   quests,
   objective,
-  passable,
   rewardPrice,
 } from './ashes.js'
 
@@ -39,9 +38,12 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
  <button id="track72"></button>
  <div class="lens72"><button aria-label="Zoom avant">+</button><button aria-label="Zoom arrière">−</button><button aria-label="Tourner">${icon('tour')}</button><button aria-label="Recentrer">${icon('centre')}</button></div>
  <div id="note72" role="status"></div>
- <div class="dock72"><div id="place72"></div>
+ <div class="dock72"><button id="detour75" hidden></button><div id="place72" aria-live="polite"></div>
+ <button id="rules75"></button>
  <div class="bar72"><button id="quests72">${icon('livre')}Journal</button><button class="primary" id="march"></button><button id="bag72">${icon('sac')}Sac</button></div></div>`
-  let selected = null,
+  let selected = w.continueTo ?? null,
+    alternate = false,
+    planned = [],
     busy = false,
     timer,
     goal
@@ -64,9 +66,20 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       q = objective(w),
       here = selected == null || selected === w.pos,
       id = selected ?? w.pos,
-      route = pathTo(w, id),
-      d = describe(w, id),
-      preview = route.length ? journey74(structuredClone(w), route) : null
+      options = here ? [] : routes75(w, id),
+      preview = options[alternate ? 1 : 0] || options[0],
+      route = preview?.taken || [],
+      d = describe(w, id)
+    planned = route
+    const detour = $('#detour75')
+    detour.hidden = options.length < 2
+    if (!detour.hidden)
+      detour.textContent = alternate
+        ? 'Voir le trajet avec combat'
+        : 'Éviter le combat · ' + options[1].hours + ' h'
+    $('#rules75').innerHTML = w.surface
+      ? '1 h par salle · <b>Règles ›</b>'
+      : '1 h par case · Forêt 2 h · <b>Règles ›</b>'
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
       : 'Les Marches de Cendre'
@@ -97,40 +110,37 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       '</b><small>' +
       q.text +
       '</small></span>'
-    $('#place72').innerHTML =
-      '<b>' +
-      d.title +
-      '</b><small>' +
-      (here
-        ? d.actions.length
-          ? w.surface && w.pos === 0 && !w.keyUsed
-            ? 'Touchez la cage ou la forge pour comparer les deux choix.'
-            : w.cells[w.pos].site?.key === 'home'
-              ? 'Explorez le village ou descendez dans la prison de verre.'
-              : d.text
-          : 'Touchez une case pour préparer le trajet.'
-        : route.length
-          ? (preview.contact
-              ? 'Combat · ' + preview.contact
-              : preview.stop !== id
-                ? 'Halte · ' + describe(w, preview.stop).title
-                : w.seen.includes(id)
-                  ? w.cells[id].terrain === 'forest'
-                    ? 'Sous-bois · terrain lent'
-                    : d.text
-                  : 'Frontière inconnue') +
-            ' · ' +
-            preview.taken.length +
-            ' case' +
-            (preview.taken.length > 1 ? 's' : '') +
-            ' · ' +
-            preview.hours +
-            ' h' +
-            (preview.day > w.day ? ' · Jour ' + preview.day : '')
-          : passable(w, id)
-            ? 'Explorez d’abord les cases voisines.'
-            : d.text) +
-      '</small>'
+    const quest = quests(w).find((q) => q.goal === id && !q.done)
+    const title = w.seen.includes(id)
+      ? d.title
+      : quest?.title || 'Terres inexplorées'
+    let hint = w.surface
+      ? 'Touchez une salle, même éloignée.'
+      : 'Touchez une destination, même dans la brume.'
+    if (here && w.surface && w.pos === 0 && !w.keyUsed)
+      hint = 'Touchez la cage ou la forge pour comparer.'
+    if (!here) {
+      if (!preview)
+        hint =
+          w.cells[id].terrain === 'water'
+            ? 'Rivière · passez par un pont.'
+            : 'Montagne · choisissez une autre destination.'
+      else {
+        const count = route.length
+        const cost =
+          count +
+          ' case' +
+          (count > 1 ? 's' : '') +
+          ' · ' +
+          preview.hours +
+          ' h' +
+          (preview.day > w.day ? ' · Jour ' + preview.day : '')
+        hint = preview.contact
+          ? 'Combat contre ' + preview.contact + ' après ' + cost
+          : cost + ' · ' + (alternate ? 'Détour sûr' : 'Sans combat en chemin')
+      }
+    }
+    $('#place72').innerHTML = '<b>' + title + '</b><small>' + hint + '</small>'
     $('#march').textContent = here
       ? d.actions.length
         ? 'Explorer'
@@ -140,9 +150,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       : route.length
         ? preview.contact
           ? 'Affronter'
-          : preview.stop !== id
-            ? 'Faire étape'
-            : 'Se déplacer'
+          : 'Voyager'
         : 'Retour'
     $('#march').onclick = here
       ? d.actions.length
@@ -156,6 +164,11 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     return preview?.stop
   }
   function reset() {
+    if (w.continueTo != null) {
+      delete w.continueTo
+      save()
+    }
+    alternate = false
     selected = null
     render()
     map.center()
@@ -168,36 +181,30 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       if (describe(w).actions.length) visit()
       return
     }
-    if (selected === id && pathTo(w, id).length) {
-      walk(pathTo(w, id))
+    if (selected === id && planned.length) {
+      walk(planned)
       return
+    }
+    alternate = false
+    if (w.continueTo != null) {
+      delete w.continueTo
+      save()
     }
     selected = id
     render()
+    if (planned.length > 2) map.framePath(planned)
   }
   function track(id) {
     if (id == null) return journal()
     if (id === w.pos) return visit()
-    // Point to the closest reachable edge of the mist, never teleport across it.
-    const dist = (c) => {
-      const a = w.cells[id],
-        x = c.q - a.q,
-        y = c.r - a.r
-      return Math.max(Math.abs(x), Math.abs(y), Math.abs(x + y))
+    alternate = false
+    if (w.continueTo != null) {
+      delete w.continueTo
+      save()
     }
-    selected =
-      w.cells
-        .filter(
-          (c) =>
-            passable(w, c.id) &&
-            c.id !== w.pos &&
-            (w.seen.includes(c.id) || c.near.some((i) => w.seen.includes(i))),
-        )
-        .sort((a, b) => dist(a) - dist(b))
-        .find((c) => pathTo(w, c.id).length)?.id ?? null
-    const stop = render()
-    map.center(stop ?? selected ?? w.pos)
-    if (selected !== id) note('Étape vers la quête · ' + direction(w, id))
+    selected = id
+    render()
+    map.framePath(planned)
   }
   async function encounter() {
     busy = true
@@ -213,14 +220,17 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     busy = true
     root.classList.add('marching')
     const { taken, msg } = journey74(w, route)
+    if (w.fight && w.pos !== selected) w.continueTo = selected
+    else delete w.continueTo
     save()
     sound.play('move')
     try {
-      await map.walk(taken)
+      await map.walk(taken, w.seen)
     } finally {
       busy = false
       root.classList.remove('marching')
       selected = null
+      alternate = false
       render()
     }
     if (w.fight) return encounter()
@@ -374,13 +384,22 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   $('#track72').onclick = () => track(goal)
   $('#quests72').onclick = journal
   $('#bag72').onclick = () => bag()
+  const rules =
+    '<p><b>Une destination, un seul départ</b><br>Touchez une case, le bandeau de quête ou une destination du journal. Vérifiez le tracé et confirmez. La brume se lève en chemin.</p><p><b>1 h par case · 2 h en forêt</b><br>La route la plus rapide suit les six directions. Il faut contourner les montagnes et franchir les rivières par les ponts. Après 12 h, le voyage continue le lendemain sans pénalité. Aucun PM de combat dépensé.</p><p><b>Seul un combat interrompt la marche</b><br>Les patrouilles avancent toutes les 2 h en surface. Les points orange annoncent leur prochain pas. Un tracé rouge indique le premier contact. Si un détour sûr est disponible, comparez sa durée. Après la victoire, confirmez la suite du trajet.</p><p>Pour visiter un lieu ou ouvrir un coffre, choisissez-le comme destination. Les salles du donjon coûtent 1 h chacune. Les patrouilles de surface restent alors immobiles.</p>'
+  $('#rules75').onclick = () => sheet('Déplacements', rules)
+  $('#detour75').onclick = () => {
+    alternate = !alternate
+    render()
+    map.framePath(planned)
+  }
   $('#guide72').onclick = () => {
     sheet(
       w.surface ? 'La prison de verre' : 'Les Marches',
       (w.surface
         ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. En cas de défaite, vos choix sont conservés.</p>'
         : '<p>La prison de verre est accessible dans le village de Brumelande, depuis Explorer.</p>') +
-        '<p>Touchez une case, puis confirmez le trajet. Touchez votre quête pour tracer la route. Vous pouvez rejoindre les six cases voisines. Un trajet plus long privilégie le chemin le plus rapide sur les terres découvertes. Une case coûte 1 h, une forêt 2 h. Passez par les ponts et contournez les montagnes.</p><p>Une journée dure 12 h. La marche continue le lendemain sans pénalité. Les patrouilles avancent toutes les 2 h en surface. Les points orange indiquent leur prochaine case quand elles vont bouger dans l’heure. Le contact déclenche un combat, même si l’ennemi allait repartir. Le trajet s’arrête au premier combat ou lieu à visiter. Les points de manœuvre restent réservés au combat.</p><p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
+        rules +
+        '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
     $('#again72').onclick = () => {
       sheet(
@@ -402,4 +421,5 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
         ][i]),
     )
   render()
+  if (planned.length) map.framePath(planned)
 }

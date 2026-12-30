@@ -349,8 +349,9 @@ function reachable(w, filter) {
 export const travelCost = (w, id) => (w.cells[id].terrain === 'forest' ? 2 : 1)
 export const elapsed = (w) => w.hours ?? w.steps
 // Bucketed shortest paths. A discovered route may end at the edge of the fog.
-export function pathTo(w, id) {
+export function pathTo(w, id, { explore = false, avoid = false } = {}) {
   if (w.fight || !passable(w, id) || id === w.pos) return []
+  const blocked = avoid ? new Set(w.enemies.flatMap((u) => u.route)) : null
   const known = new Set(w.seen),
     via = new Map(),
     best = new Map([[w.pos, 0]]),
@@ -363,9 +364,14 @@ export function pathTo(w, id) {
         for (let n = id; n !== w.pos; n = via.get(n)) route.unshift(n)
         return route
       }
-      if (enemy(w, cur)) continue
+      if (!explore && enemy(w, cur)) continue
       for (const n of w.cells[cur].near) {
-        if (!passable(w, n) || (!known.has(n) && n !== id)) continue
+        if (
+          !passable(w, n) ||
+          blocked?.has(n) ||
+          (!explore && !known.has(n) && n !== id)
+        )
+          continue
         const t = cost + travelCost(w, n)
         if (t >= (best.get(n) ?? Infinity)) continue
         best.set(n, t)
@@ -380,21 +386,35 @@ export function pathTo(w, id) {
 export function journey74(w, route) {
   const start = elapsed(w),
     taken = []
-  let msg = ''
+  const messages = []
   for (const id of route) {
     if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id)) break
-    msg = step(w, id)
+    const message = step(w, id)
     taken.push(id)
-    if (msg || w.fight || describe(w).actions.length) break
+    if (w.fight) break
+    if (message) messages.push(message)
   }
   return {
     taken,
-    msg,
+    msg: messages.join(' · '),
     hours: elapsed(w) - start,
     day: w.day,
     contact: w.fight?.name || null,
     stop: w.pos,
   }
+}
+// Plot a whole journey without exposing or mutating unrevealed sites.
+export function routes75(w, id) {
+  const direct = pathTo(w, id, { explore: true })
+  if (!direct.length) return []
+  const simulate = (route) => journey74(structuredClone(w), route)
+  const first = simulate(direct)
+  if (!first.contact || first.stop === id) return [first]
+  const bypass = pathTo(w, id, { explore: true, avoid: true })
+  if (!bypass.length) return [first]
+  const safe = simulate(bypass)
+  const total = direct.reduce((sum, n) => sum + travelCost(w, n), 0)
+  return safe.hours === total ? [safe] : [first, safe]
 }
 export function direction(w, id) {
   const a = w.cells[w.pos],
@@ -597,6 +617,7 @@ export function resolveAshes(w, win, hp) {
   w.fight = null
   const cap = stats(w).max
   if (!win) {
+    delete w.continueTo
     if (w.surface) ascend(w)
     const fee = Math.min(5, w.gold)
     w.gold -= fee

@@ -356,6 +356,22 @@ export function world72(canvas, onHex, opts = {}) {
     if (w.surface && goalRadius >= 7.5) desired.set(0.28, 0.11, -2.05)
     dirty = true
   }
+  function framePath(ids) {
+    if (!ids.length || w.surface) return
+    const box = new T.Box3()
+    for (const id of [w.pos, ...ids]) box.expandByPoint(hex(byId.get(id)))
+    box.getCenter(desired)
+    const span = box.getSize(new T.Vector3())
+    const dx = Math.abs(Math.cos(heading)),
+      dz = Math.abs(Math.sin(heading))
+    const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight)
+    goalRadius = Math.max(
+      7.6,
+      (span.x * dx + span.z * dz + 2.6) * 1.13,
+      (span.x * dz + span.z * dx + 3) * ratio * 1.95,
+    )
+    dirty = true
+  }
   function zoom(dir) {
     goalRadius = clamp(goalRadius * Math.pow(0.8, dir), 3.7, 23)
     dirty = true
@@ -370,16 +386,27 @@ export function world72(canvas, onHex, opts = {}) {
     units.get('nox')?.actor?.userData.play(name)
     dirty = true
   }
-  function walk(ids) {
+  function walk(ids, revealed = []) {
     if (!ids.length || disposed || flying) return Promise.resolve()
     oldTime = performance.now()
     const player = units.get('hero')
     const points = [player.root.position.clone(), ...ids.map(stand)]
-    const duration = opts.reduced ? 0 : opts.fast ? 0.15 : 0.39
+    if (!w.surface) goalRadius = 7.6
+    const duration = opts.reduced
+      ? 0
+      : Math.min(opts.fast ? 0.15 : 0.39, (opts.fast ? 1.4 : 3.6) / ids.length)
     action('walk')
     heroRing.visible = false
     return new Promise((resolve) => {
-      flying = { points, duration, resolve, t: 0, ids }
+      flying = {
+        points,
+        duration,
+        resolve,
+        t: 0,
+        ids,
+        revealed: revealed.filter((n) => !seen.has(n)),
+        cursor: 0,
+      }
       dirty = true
     })
   }
@@ -390,6 +417,20 @@ export function world72(canvas, onHex, opts = {}) {
     const i = Math.min(last - 1, Math.floor(time)),
       a = p.points[i],
       b = p.points[i + 1]
+    if (!opts.reduced && p.cursor <= i && p.revealed.length) {
+      p.cursor = i + 1
+      const next = byId.get(p.ids[i])
+      p.revealed = p.revealed.filter((id) => {
+        const c = byId.get(id),
+          x = c.q - next.q,
+          z = c.r - next.r
+        if (Math.max(Math.abs(x), Math.abs(z), Math.abs(x + z)) > 2) return true
+        seen.add(id)
+        tile(c)
+        return false
+      })
+      scenery.show(tiles)
+    }
     const hero = units.get('hero')
     hero.root.position.lerpVectors(a, b, time - i)
     hero.root.position.y += Math.sin(Math.PI * (time - i)) * 0.091
@@ -589,5 +630,5 @@ export function world72(canvas, onHex, opts = {}) {
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return { show, walk, action, zoom, rotate, center, destroy }
+  return { show, walk, action, zoom, rotate, center, framePath, destroy }
 }
