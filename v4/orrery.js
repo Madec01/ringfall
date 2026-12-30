@@ -123,13 +123,16 @@ export function orrery(core, rotor) {
     },
   )
   const gem = core.children.find(
-    (m) => m.geometry?.type === 'BufferGeometry' && m.material.vertexColors,
+    (m) =>
+      !m.isInstancedMesh &&
+      m.geometry?.type === 'BufferGeometry' &&
+      m.material.vertexColors,
   )
   const base = gem.geometry.attributes.color.array.slice()
   const ringColor = new T.Color()
   return {
     show(s) {
-      const c = stones[s.realm] || stones[0]
+      const c = s.crystal?.color || stones[s.realm] || stones[0]
       ringColor.setHex(c)
       eyes.material.color.setHex(c)
       const rgb = gem.geometry.attributes.color
@@ -140,7 +143,7 @@ export function orrery(core, rotor) {
           i,
           ringColor.r * v + base[n] * 0.56,
           ringColor.g * v + base[n] * 0.31,
-          ringColor.b * v + base[n] * 0.36,
+          ringColor.b * v + base[n] * 0.26,
         )
       }
       rgb.needsUpdate = true

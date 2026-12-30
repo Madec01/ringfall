@@ -1,3 +1,6 @@
+import { styleOf } from './techniques.js'
+import { pairing } from './runes.js'
+import { sources } from './convergence.js'
 import { cards } from './engine.js'
 import { modal } from './cards.js'
 import { glyphs, rules, realms, innerModes, eventLabel } from './boards.js'
@@ -19,7 +22,78 @@ export function coreInfo(s, slot = null) {
     html +=
       '<h3>Siège ' + (slot + 1) + ' · ' + name + '</h3><p>' + text + '</p>'
   }
-  if (c)
+  if (s.crystal) {
+    const res = pairing(c?.id, s.partner?.id)
+    const group = (i) =>
+      s.ids
+        .filter((n) => s.crystal.origins[n] === i)
+        .map((n) => cards[n].name)
+        .join(' · ')
+    html +=
+      '<p>' +
+      (rules[s.rule]?.[1] ||
+        s.crystal.nativeRule ||
+        'Le lieu impose son événement.') +
+      '</p>'
+    html +=
+      '<h3>Anneau partagé</h3><p>Toutes les figurines utilisent la technique en face d’elles avec leur propre arme.</p>'
+    html += sources
+      .map(
+        (name, i) =>
+          '<p><b>' +
+          ['●', '▲', '■'][i] +
+          ' ' +
+          name +
+          '</b><br>' +
+          group(i) +
+          '</p>',
+      )
+      .join('')
+    html +=
+      '<h3>Armes</h3>' +
+      s.units
+        .map(
+          (u, i) =>
+            '<p>' +
+            u.name +
+            ' · <b>' +
+            styleOf(s, i)[0] +
+            '</b><br>' +
+            styleOf(s, i)[1] +
+            '</p>',
+        )
+        .join('')
+    html +=
+      '<h3>Vos runes</h3>' +
+      ([c, s.partner]
+        .filter(Boolean)
+        .map(
+          (r) =>
+            '<p>' +
+            runes[r.id].name +
+            ' · Niv. ' +
+            r.level +
+            '<br>' +
+            runeDesc(r.id, r.level) +
+            '</p>',
+        )
+        .join('') || '<p>Aucune rune équipée</p>')
+    if (res) html += '<p>✦ ' + res[2] + ' · ' + res[3] + '</p>'
+    if (s.hostile.length)
+      html +=
+        '<h3>Runes adverses</h3>' +
+        s.hostile
+          .map(
+            (r) =>
+              '<p>' +
+              runes[r.id].name +
+              ' · ' +
+              runeDesc(r.id, r.level) +
+              '</p>',
+          )
+          .join('')
+  }
+  if (c && !s.crystal)
     html +=
       '<div class="bigSigil">' +
       runeSVG(c.id, c.level) +
@@ -38,7 +112,7 @@ export function coreInfo(s, slot = null) {
       ' · ' +
       rules[s.coreMode][1].replace('au prochain tour', 'ce tour') +
       '</p>'
-  if (rules[s.rule])
+  if (!s.crystal && rules[s.rule])
     html +=
       '<h3>' + eventLabel(s.upcoming) + '</h3><p>' + rules[s.rule][1] + '</p>'
   if (s.inner)
@@ -71,7 +145,7 @@ export function coreInfo(s, slot = null) {
   else if (s.splitMode === 'phase')
     html +=
       '<p>À mi-vie, le boss ouvre un deuxième anneau. Ses modificateurs valent pour les deux camps.</p>'
-  modal('Cœur du plateau', html)
+  modal(s.crystal ? 'Cœur · ' + s.crystal.name : 'Cœur du plateau', html)
 }
 export function boardControls(s, apply) {
   const el = document.querySelector('#innerControls')

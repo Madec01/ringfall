@@ -1,3 +1,5 @@
+import { styles } from './techniques.js'
+import { hearts, converge } from './convergence.js'
 import { recipes } from './reactions.js'
 import { create, cards, wheels, wheelNames, encounters } from './engine.js'
 import { sites, voyage, embark } from './expedition.js'
@@ -35,6 +37,8 @@ export function sandbox(data) {
   })
   q.solar = true
   q.cfg = {
+    heart79: -1,
+    weapon79: 0,
     foe: '1',
     tactics: 1,
     opponent: '',
@@ -71,6 +75,12 @@ export function equipment(s, p) {
   runeStart(s)
   s.cardLevels = p.cardLevels?.slice() || []
   s.holo = p.holo?.slice() || []
+  if (s.crystal) {
+    s.cardLevels = s.cardLevels.map((l, i) =>
+      s.crystal.origins[i] === 0 ? l : 1,
+    )
+    s.holo = s.holo.filter((i) => s.crystal.origins[i] === 0)
+  }
 }
 export function experiment(q) {
   const p = q.profile,
@@ -124,15 +134,20 @@ export function experiment(q) {
   s.book.hand = deck.slice(0, 3)
   s.book.draw = deck.slice(3)
   equipment(s, p)
+  if (s.partner) s.partner.level = c.lv
   if (s.core) s.core.level = c.lv
   if (c.coreMode) s.coreMode = c.coreMode
   if (c.level > 1) s.cardLevels = range(60).map(() => c.level)
-  setBoard(
-    s,
-    c.rule === 'native' && !s.trip ? 'fracture' : c.rule,
-    c.period,
-    c.mode,
-  )
+  if (c.heart79 >= 0) {
+    converge(s, ids, c.heart79, c.shift, c.weapon79)
+    setBoard(s, s.rule, c.period, c.mode)
+  } else
+    setBoard(
+      s,
+      c.rule === 'native' && !s.trip ? 'fracture' : c.rule,
+      c.period,
+      c.mode,
+    )
   if (c.mode === 'phase' && s.encounter === 3) s.boss = true
   return s
 }
@@ -269,8 +284,9 @@ export function laboratory(q, handlers) {
  <div class="labShort"><button data-preset="spark">⚡ Foudre</button><button data-preset="boss">Scission</button><button data-preset="phase">Phase II</button><button data-preset="random">Hasard</button></div>
  <div class="controls"><label>Combo prêt à jouer<select id="combo"><option value="">Choisir un exemple</option>${opt(Object.fromEntries(Object.entries(recipes).map(([id, o]) => [id, o.name])))}</select></label>${select('Conducteur', 'conduct', { 0: 'Non', 1: 'Oui' })}</div>
  <div class="controls">${select('Rencontre', 'foe', foes)}${select('Décor', 'realm', realms)}${select('Événement', 'rule', { native: 'Règle du lieu', ...Object.fromEntries(Object.entries(rules).map(([i, v]) => [i, v[0]])) })}${select('Fréquence', 'period', { 1: 'Chaque tour', 2: '2 tours', 3: '3 tours', 4: '4 tours' })}</div>
- <p>${rules[c.rule]?.[1] || sites[c.foe]?.rule || 'Fracture annoncée en combat libre.'}</p>
- <div class="controls">${select('Anneaux', 'mode', innerModes)}${choice('Héros', 'hero', names(heroes), p.hero)}${choice('Rune', 'runeId', { '-1': 'Aucune', ...names(runes) }, p.runeId ?? -1)}${select('Niveau de rune', 'lv', levels)}</div>
+ <div class="controls">${select('Fusion', 'heart79', { '-1': 'Roue originale', ...Object.fromEntries(hearts.map(([name], i) => [i, 'Cœur · ' + name])) })}${select('Arme de fusion', 'weapon79', Object.fromEntries(Object.entries(styles).map(([id, [name]]) => [id, name])))}</div>
+ <p>${c.heart79 >= 0 ? 'Le cristal impose son événement. ' + rules[hearts[c.heart79][2]][1] : rules[c.rule]?.[1] || sites[c.foe]?.rule || 'Fracture annoncée en combat libre.'}</p>
+ <div class="controls">${select('Anneaux', 'mode', innerModes)}${choice('Héros', 'hero', names(heroes), p.hero)}${choice('Rune', 'runeId', { '-1': 'Aucune', ...names(runes) }, p.runeId ?? -1)}${choice('Seconde rune', 'secondRune', { '-1': 'Aucune', ...names(runes) }, p.secondRune ?? -1)}${select('Niveau des runes', 'lv', levels)}</div>
  <p>${p.runeId >= 0 && p.runeId != null ? runeDesc(p.runeId, c.lv) : 'Cœur neutre'}</p>
  ${c.element ? '<p>Attaques du héros · ' + c.element + ' <button id="clearForce">× Retirer</button></p>' : ''}
  <div class="labWheel">${q.sets[q.index].ids.map((id) => art(id)).join('')}</div>
@@ -359,7 +375,7 @@ export function laboratory(q, handlers) {
             el.type === 'number'
               ? Math.max(+el.min, Math.min(+el.max, Math.floor(+el.value)))
               : el.value
-          if (k === 'hero' || k === 'runeId') p[k] = +v
+          if (k === 'hero' || k === 'runeId' || k === 'secondRune') p[k] = +v
           else if (k === 'model') {
             if (+v >= 0)
               q.sets[q.index] = { name: wheelNames[v], ids: wheels[v].slice() }

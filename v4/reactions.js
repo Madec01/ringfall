@@ -20,7 +20,7 @@ export const recipes = {
     formula: 'Huile + Feu',
     art: 11,
     desc: '+3 dégâts sur la cible huilée et +2 sur chaque autre adversaire.',
-    tip: 'Huilez avec Emprise, Engrenage ou Silex. Allumez avec Braise ou Lame de feu.',
+    tip: 'Huilez avec Emprise, Engrenage ou Silex. Allumez avec Braise ou Frappe incendiaire.',
   },
   toxic: {
     name: 'Combustion toxique',

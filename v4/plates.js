@@ -1,3 +1,4 @@
+import { tagName } from './techniques.js'
 import { astrolabe } from './astrolabe.js'
 import { emblem } from './emblems.js'
 import { affinityBonus } from './magic.js'
@@ -211,11 +212,31 @@ function badges(ids, spent, rune, s) {
               ? '×2'
               : s.testElement && id === s.ids[s.units[0].slot]
                 ? s.testElement
-                : name,
+                : tagName(s, name),
           0,
           74,
           201,
         )
+      }
+      if (s.crystal) {
+        const owner = s.crystal.origins[id] ?? 2
+        c.save()
+        c.translate(0, -h)
+        c.fillStyle = ['#7bfff1', '#ff9678', '#ffe399'][owner]
+        c.strokeStyle = '#190f15'
+        c.lineWidth = 5
+        c.beginPath()
+        if (owner === 0) c.arc(0, 0, 14, 0, Math.PI * 2)
+        if (owner === 1) {
+          c.moveTo(0, -17)
+          c.lineTo(18, 13)
+          c.lineTo(-18, 13)
+          c.closePath()
+        }
+        if (owner === 2) c.rect(-13, -13, 26, 26)
+        c.fill()
+        c.stroke()
+        c.restore()
       }
       if (caption) c.translate(0, -29)
       c.save()
@@ -513,6 +534,7 @@ export function plates(invalidate) {
   }
   let lastAngle,
     lastLift = 0
+  let owners = null
   let landing = -2000,
     wasLanding = false
   function orient(angle, actor, lift, birth) {
@@ -524,12 +546,20 @@ export function plates(invalidate) {
     rotor.rotation.y = -angle
     for (let i = 0; i < 8; i++) {
       const theta = i * step + angle
-      const wave = Math.max(0, Math.min(1, (birth - (i % 4) * 0.123) * 1.62))
+      const owner = owners?.[original[i]]
+      const delay =
+        owner == null ? (i % 4) * 0.123 : owner === 2 ? 0.34 : i * 0.022
+      const wave = Math.max(0, Math.min(1, (birth - delay) * 1.62))
+      // Approach from opposite edges in screen space, then lock to the rotor.
+      const offset = owner === 0 ? 1 : owner === 1 ? -1 : 0
+      const drift = offset * 3.1 * (1 - wave) ** 2
+      const dx = drift * Math.sin(angle),
+        dz = drift * Math.cos(angle)
       const up =
         (actor === ((i + target) & 7) ? lift * 0.49 : 0) +
         1.15 * (1 - wave) ** 2
       socket.rotation.y = -i * step
-      socket.position.y = up
+      socket.position.set(dx, up, dz)
       socket.updateMatrix()
       mounts.setMatrixAt(i, socket.matrix)
       const ux = ((i % 4) + 0.5) / 4,
@@ -539,7 +569,13 @@ export function plates(invalidate) {
       for (let j = 0; j < vertices.count; j++) {
         const x = vertices.getX(j),
           z = 3.22 - vertices.getY(j)
-        artGeo.attributes.position.setY(i * vertices.count + j, 0.211 + up)
+        const k = i * vertices.count + j
+        artGeo.attributes.position.setXYZ(
+          k,
+          fixed[k * 3] + dx,
+          0.211 + up,
+          fixed[k * 3 + 2] + dz,
+        )
         uv.setXY(
           i * vertices.count + j,
           ux + (c * x - s * z) / 15,
@@ -548,7 +584,7 @@ export function plates(invalidate) {
       }
       const radius = 3.04 - 0.19 * Math.max(0, -c) ** 10
       const x = s * radius,
-        z = -c * radius
+        z = -c * radius + drift
       numbers.setXYZ(4 * i, x - 1.102, 0.278 + up, z + 1.2)
       numbers.setXYZ(4 * i + 1, x + 1.102, 0.278 + up, z + 1.2)
       numbers.setXYZ(4 * i + 2, x + 1.102, 0.278 + up, z - 1.2)
@@ -594,6 +630,7 @@ export function plates(invalidate) {
     ring.rotation.z = -slot * step
   }
   function show(s, delta, reduced) {
+    owners = s.crystal?.origins
     jewels.show(s)
     center.show(s, reduced)
     const now = performance.now()
@@ -622,6 +659,7 @@ export function plates(invalidate) {
     const signature =
       [
         s.assistance,
+        JSON.stringify(s.crystal?.origins),
         s.synergy,
         s.units.map((u) => (u.hp ? s.ids[u.slot] : '')).join('.'),
         s.mute,

@@ -249,9 +249,9 @@ export function runeDesc(id, l = 1) {
       (l === 5 ? ' Sur élimination directe, 2 dégâts aux autres ennemis.' : ''),
     'Boucliers +' + l + ' garde.',
     'Soins +' + l + ' PV.',
-    'Lame +' + l + ' dégâts.',
-    'Arc +' + l + ' dégâts.',
-    'Marteau brise ' + l + ' garde de plus et gagne +' + n + ' dégâts.',
+    'Taille (lame) +' + l + ' dégâts.',
+    'Tir (arc) +' + l + ' dégâts.',
+    'Choc (marteau) brise ' + l + ' garde de plus et gagne +' + n + ' dégâts.',
     'Les attaques au contact donnent ' + l + ' garde.',
     'Changer de siège donne ' + l + ' garde sur une dalle active.',
     'Glace +' + l + ' dégâts et +1 garde.',
@@ -316,12 +316,16 @@ export function equipRune(s, p) {
   const id = p.runeId
   if (runes[id] && p.runeLevels[id]) s.core = { id, level: p.runeLevels[id] }
   else delete s.core
+  const b = p.secondRune
+  if (s.core && b != null && b !== id && runes[b] && p.runeLevels[b])
+    s.partner = { id: b, level: p.runeLevels[b] }
+  else delete s.partner
   return s
 }
 const shared = (s, actor) =>
   s.core &&
   s.coreMode !== 'silence' &&
-  (runes[s.core.id]?.shared ||
+  ((!s.crystal && runes[s.core.id]?.shared) ||
     s.coreMode === 'copy' ||
     (s.coreMode === 'reverse' ? !!actor : !actor))
 const strength = (s) => s.core.level * (s.coreMode === 'overload' ? 2 : 1)
@@ -329,8 +333,9 @@ const live = (s) => shared(s, 0)
 const chaos = (s, turn) =>
   s.ids[(Math.imul(s.seed + turn, 0x9e3779b9) >>> 22) % 8]
 export function runeStart(s) {
-  if (s.core?.id === 24) s.chaos = chaos(s, s.turn)
-  if (s.core?.id === 7) s.lastSlots = s.units.map((u) => u.slot)
+  if (s.core?.id === 24 || s.partner?.id === 24) s.chaos = chaos(s, s.turn)
+  if (s.core?.id === 7 || s.partner?.id === 7)
+    s.lastSlots = s.units.map((u) => u.slot)
   return s
 }
 export function runeAction(s, next, actor, target, c, family, parts) {
@@ -589,4 +594,66 @@ export function fuse(p, id) {
   p.fragments[id] -= price.fragments
   p.runeLevels[id]++
   return true
+}
+
+// A pair is unordered. The two individual effects are resolved before resonance.
+export const pairs = [
+  [0, 1, 'Égide ardente', 'Feu · +2 de garde'],
+  [1, 2, 'Source sûre', 'Soins · +2 de garde'],
+  [0, 10, 'Brasier', 'Feu · +2 dégâts'],
+  [2, 14, 'Orage', 'Foudre · +2 dégâts'],
+  [5, 8, 'Éclat', 'Glace et choc · brise 3 protections'],
+  [9, 15, 'Soif', 'Ombre · drain +2'],
+  [7, 17, 'Traque', 'Après un pas · attaque +2'],
+  [1, 16, 'Épines', 'Gardes · renvoi +2'],
+  [20, 33, 'Pendule', 'Attaque +2 aux tours pairs'],
+]
+export function pairing(a, b) {
+  return pairs.find(([x, y]) => (a === x && b === y) || (a === y && b === x))
+}
+export function resonate(s, actor, c, family, parts) {
+  if (actor || !s.partner || ['silence', 'reverse'].includes(s.coreMode))
+    return c
+  const p = pairing(s.core.id, s.partner.id)
+  if (!p) return c
+  const x = { ...c },
+    hit = x.kind === 'attack'
+  switch (p[2]) {
+    case 'Égide ardente':
+      if (hit && family === 'Feu') x.selfGuard = (x.selfGuard || 0) + 2
+      break
+    case 'Source sûre':
+      if (x.kind === 'heal') x.guard = (x.guard || 0) + 2
+      break
+    case 'Brasier':
+      if (hit && family === 'Feu') x.value += 2
+      break
+    case 'Orage':
+      if (hit && family === 'Foudre') x.value += 2
+      break
+    case 'Éclat':
+      if (hit && ['Glace', 'Marteau'].includes(family))
+        x.shatter = (x.shatter || 0) + 3
+      break
+    case 'Soif':
+      if (hit && family === 'Ombre') x.drain = (x.drain || 0) + 2
+      break
+    case 'Traque':
+      if (hit && s.origin != null && s.units[0].slot !== s.origin) x.value += 2
+      break
+    case 'Épines':
+      if (x.kind === 'guard') x.thorns = (x.thorns || 0) + 2
+      break
+    case 'Pendule':
+      if (hit && !(s.turn % 2)) x.value += 2
+      break
+  }
+  if (Object.keys(x).some((k) => x[k] !== c[k])) parts.push(p[2])
+  return x
+}
+export function stonesOf(s) {
+  if (!s.partner) return [s]
+  // Braise consumes the once-per-action kill flag before the other rune.
+  const other = { ...s, core: s.partner, partner: null }
+  return s.partner.id === 0 ? [other, s] : [s, other]
 }

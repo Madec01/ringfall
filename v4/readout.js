@@ -1,3 +1,4 @@
+import { styleOf } from './techniques.js'
 import { cards, resolve } from './engine.js'
 import { heroes, spells, affinity } from './magic.js'
 import { runes } from './runes.js'
@@ -35,11 +36,15 @@ export function forecastAction(s, target) {
     floor: 'Minimum de zéro',
     perk: 'Relique',
     kit: 'Équipement',
+    weapon: s.crystal ? styleOf(s, 0)[0] : 'Arme',
     ultimate: 'Capacité ultime',
     ring: s.inner
       ? 'Centre · ' + glyphs[s.inner[s.units[0].slot]][0]
       : 'Effet du siège',
-    rune: 'Rune · ' + runes[s.core?.id]?.name,
+    rune:
+      'Rune · ' +
+      runes[s.core?.id]?.name +
+      (s.partner ? ' + ' + runes[s.partner.id].name : ''),
     reaction: recipes[action.reaction]?.name,
     fort: 'Siège fortifié',
     armor: 'Armure',

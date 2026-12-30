@@ -272,7 +272,7 @@ export function codex(back) {
  <p>Sur chaque attaque, lisez la famille sous le chiffre. La dalle de votre héros affiche sa puissance avant protection. Touchez-la pour lire la carte complète.</p>
  <div class="familyKey">${[11, 1, 3, 0, 5, 12, 43, 9, 15, 50].map(example).join('')}</div>
  <div class="fieldbook">${[
-   [3, 'Lame', 'La Lame de bronze est une attaque de la famille Lame.'],
+   [3, 'Lame', 'La Frappe précise est une attaque de la famille Lame.'],
    [
      4,
      'Garde',
@@ -323,7 +323,7 @@ export function introduction(i) {
     ],
     [
       'Pourquoi seulement 2 dégâts ?',
-      'La carte Salve porte le symbole Arc. Le Squelette résiste aux arcs. Sur les 5 dégâts de base, il en bloque 3.',
+      'La carte Tir ciblé porte le symbole Arc. Le Squelette résiste aux arcs. Sur les 5 dégâts de base, il en bloque 3.',
       'Le Squelette est faible face au marteau. Ajoutez 3 dégâts aux 7 de cette arme. Tournez la roue pour comparer.',
     ],
     [
@@ -364,7 +364,7 @@ export function introduction(i) {
     ],
     [
       'Préparez la roue',
-      'Sur cette roue d’exercice, déplacez la Lame de feu devant vous pour exploiter la faiblesse du Vampire. Le Gobelin reçoit votre ancienne carte.',
+      'Sur cette roue d’exercice, déplacez la Frappe incendiaire devant vous pour exploiter la faiblesse du Vampire. Le Gobelin reçoit votre ancienne carte.',
     ],
     [
       'Prévoir un événement',

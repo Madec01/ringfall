@@ -201,3 +201,41 @@
     font-size: 15px;
   }
 }
+.pair79 {
+  display: flex;
+  gap: 8px;
+}
+.pair79 button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  background: #100b18;
+  border: 1px solid #836851;
+  border-radius: 10px;
+  font: 600 16px ale;
+  color: #ffe4ba;
+}
+.pair79 button[aria-pressed='true'] {
+  border-color: #84e4cf;
+  background: #152327;
+}
+.pair79 svg {
+  width: 32px;
+  height: 32px;
+}
+.res79,
+.link79 {
+  color: #9fe0d5;
+  font: 500 16px ale;
+  margin: 8px 0;
+  text-align: center;
+}
+#player .worn79 svg {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+}

@@ -221,7 +221,7 @@ export function astrolabe(parent, core) {
       }
       layout = ids.slice()
       split = ring.visible = active
-      hub.visible = !!(s.core && runes[s.core.id])
+      hub.visible = !s.crystal && !!(s.core && runes[s.core.id])
       for (const obj of hide) obj.visible = !hub.visible
       if (hub.visible) {
         const { id, level } = s.core

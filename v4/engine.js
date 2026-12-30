@@ -1,3 +1,5 @@
+import { technique, styleOf } from './techniques.js'
+import { stonesOf, resonate } from './runes.js'
 // Les indices des illustrations renvoient uniquement aux atlas de la V3.
 // Aucun identifiant de collection ou de sauvegarde V3 n’est réutilisé.
 export const cards = []
@@ -15,7 +17,7 @@ function add(name, kind, value, art, rarity, desc, quote, extras = {}) {
   })
 }
 add(
-  'Lame de feu',
+  'Frappe incendiaire',
   'attack',
   11,
   12,
@@ -24,7 +26,7 @@ add(
   'La braise ne choisit pas sa main.',
 )
 add(
-  'Marteau du veilleur',
+  'Coup puissant',
   'attack',
   7,
   9,
@@ -43,7 +45,7 @@ add(
   'Même le cuivre ferme les yeux.',
 )
 add(
-  'Lame de bronze',
+  'Frappe précise',
   'attack',
   8,
   20,
@@ -119,7 +121,7 @@ add(
   { guard: 4 },
 )
 add(
-  'Salve',
+  'Tir ciblé',
   'attack',
   5,
   109,
@@ -159,7 +161,7 @@ add(
   { delay: true },
 )
 add(
-  'Lame astrale',
+  'Percée astrale',
   'attack',
   9,
   49,
@@ -332,7 +334,7 @@ add(
   { splash: 1 },
 )
 add(
-  'Crosse',
+  'Revers',
   'attack',
   3,
   93,
@@ -678,7 +680,7 @@ export function valid(ids) {
 export const encounters = [
   {
     name: 'Le veilleur',
-    desc: 'Le Squelette se relève une fois avec 5 PV. Donnez le coup final avec un marteau pour l’en empêcher.',
+    desc: 'Le Squelette se relève une fois avec 5 PV. Un choc final empêche son retour.',
     period: 3,
     life: 22,
     enemies: [['Squelette', 0, 27]],
@@ -1037,6 +1039,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
   const units = copy(s.units),
     hero = units[0],
     upcoming = { ...s.upcoming }
+  const stones = s.core ? stonesOf(s) : []
   let next = { ...s, units, upcoming, points: 2, rune: null }
   const perks = s.passives?.length ? triggers(s, next) : null
   const selected =
@@ -1146,6 +1149,10 @@ export function resolve(s, targetIndex = 1, trace = null) {
             : null) ||
           (!actor && spell?.tag) ||
           familyOf(baseCard)
+    if (s.crystal) {
+      c = technique(s, actor, selected, c, family, parts)
+      meter?.('weapon', c.value)
+    }
     const boost =
       s.instinct && actor && c.kind === 'attack' && advantage(user, hero)
     if (boost) {
@@ -1158,8 +1165,20 @@ export function resolve(s, targetIndex = 1, trace = null) {
     meter?.('ultimate', c.value)
     if (s.inner || s.rule) c = boardAction(s, actor, c, parts)
     meter?.('ring', c.value)
-    if (s.core)
-      c = runeAction(s, next, actor, actor ? 0 : selected, c, family, parts)
+    for (const stone of stones)
+      c = runeAction(stone, next, actor, actor ? 0 : selected, c, family, parts)
+    if (actor)
+      for (const core of s.hostile || [])
+        c = runeAction(
+          { ...s, core, coreMode: 'reverse' },
+          next,
+          actor,
+          0,
+          c,
+          family,
+          parts,
+        )
+    if (s.partner) c = resonate(s, actor, c, family, parts)
     meter?.('rune', c.value)
     let reaction = null
     if (s.alchemy) {
@@ -1256,7 +1275,8 @@ export function resolve(s, targetIndex = 1, trace = null) {
         meter?.('repeat', c.value, true)
         loss += damage(target, c.value)
       }
-      if (s.core) runeAfter(s, next, actor, target, loss, parts)
+      for (const stone of stones)
+        runeAfter(stone, next, actor, target, loss, parts)
       if (c.burn && units[target].hp) {
         const u = units[target]
         const burn = Math.min(c.burn, u.hp)
@@ -1339,7 +1359,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
           delete u.thorns
         }
     }
-    if (s.core) runeRevive(s, next, parts)
+    for (const stone of stones) runeRevive(stone, next, parts)
     if (s.instinct) recall(s, units, parts)
     if (s.alchemy)
       for (const u of units)
@@ -1349,6 +1369,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
           delete u.conductor
         }
     events.push({
+      ...(s.crystal ? { weapon: styleOf(s, actor)[3] || 'Épée' } : {}),
       ...(c.ultimate != null ? { ultimate: c.ultimate } : {}),
       ...(s.odyssey && c.steps ? { movesWheel: true } : {}),
       ...(reaction ? { reaction, reactionBonus: c.reactionBonus || 0 } : {}),
@@ -1390,7 +1411,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
         continue
       const loss = Math.min(7, u.hp)
       u.hp -= loss
-      if (s.core) runeRevive(s, next, notes)
+      for (const stone of stones) runeRevive(stone, next, notes)
       if (s.encounter === 3 && actor) units[3 - actor].hp = u.hp
       if (s.instinct) {
         delete u.shattered
@@ -1469,7 +1490,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
     steps = 0
     notes.push('Rotation annulée')
   }
-  if (s.core) steps = runeRotation(s, next, steps, notes)
+  for (const stone of stones) steps = runeRotation(stone, next, steps, notes)
   steps = steps % 8
   if (steps > 4) steps -= 8
   if (steps < -4) steps += 8
@@ -1490,7 +1511,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
   }
   reposition(next, notes, events)
   if (s.instinct && s.tactics !== true && s.turn % 2 === 0) corrupt(next, notes)
-  if (s.core) runeEnd(s, next, notes)
+  for (const stone of stones) runeEnd(stone, next, notes)
   boardEnd(s, next, upcoming, notes)
   if (s.tactics === true) schemes(s, next, events, notes, upcoming)
   if (upcoming.rule && s.turn === upcoming.turn)

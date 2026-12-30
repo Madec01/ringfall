@@ -1,3 +1,4 @@
+import { styles } from './techniques.js'
 import {
   migrate,
   cost76,
@@ -327,6 +328,8 @@ export const items = [
       .join(' · ') ||
     'Équipement de départ',
 }))
+for (const item of items)
+  if (item.slot === 'weapon') item.desc += ' · ' + styles[item.id][1]
 export function stats(w) {
   const list = Object.values(w.equipped)
     .filter((id) => id != null)

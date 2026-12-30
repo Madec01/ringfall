@@ -2,7 +2,22 @@
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
-Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
+Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
+
+## Version 7.9.0 · Convergence
+
+Dans le menu **Runes**, associez Braise à Bastion. Ouvrez ensuite **Atelier**, glissez Frappe incendiaire sur une étoile et enregistrez. Lancez un combat libre. La résonance Égide ardente ajoute deux points de garde quand vous attaquez avec le feu. Touchez le cristal pour examiner les armes, les runes des deux camps et la règle du lieu.
+
+- **7.6 · Techniques.** Les 60 identifiants, illustrations, raretés et niveaux sont conservés. Lame de bronze devient Frappe précise, Marteau du veilleur devient Coup puissant, Lame de feu devient Frappe incendiaire, Lame astrale devient Percée astrale, Salve devient Tir ciblé et Crosse devient Revers. Les familles physiques sont indiquées par Taille, Choc et Tir sur l’anneau fusionné. Dans les Marches, les propriétés viennent de l’arme du sac. En combat libre et en expédition, chaque archétype a une arme définie. Les apparences achetées restent cosmétiques.
+- **7.7 · Anneau partagé.** Les emplacements étoilés sont garantis. La troisième carte provient des six autres, avec priorité aux gravures compatibles et à une attaque si les deux favorites sont défensives. La graine détermine la sélection. Les cercles turquoise identifient les trois techniques du héros, les triangles cuivrés les trois du groupe ennemi et les carrés ivoire les deux du lieu. Les améliorations des cartes du héros restent utilisables par quiconque arrive devant elles. Les huit sièges sont conservés sur tous les formats.
+- **7.8 · Cristaux.** Le terrain ou le site impose son cristal dans les Marches. La Prison de verre conserve sa mutation de salle en salle. En expédition, les événements propres à chaque étape et les phases des boss sont préservés. Un combat libre tire un cœur parmi dix. Le cristal présente la règle exacte au toucher.
+- **7.9 · Runes.** Équipez jusqu’à deux runes distinctes parmi 36. Les effets individuels se cumulent. Neuf paires disposent d’un bonus nommé. Les groupes et les boss affichent aussi leurs runes dans la fiche du cristal. Le Laboratoire permet de choisir le cœur, l’arme et les deux runes sur une copie du profil.
+
+Les combats et expéditions déjà lancés conservent leur configuration. Les exercices de campagne et le défi quotidien gardent leurs roues imposées. Les résultats d’équilibrage sont des simulations sans sort ni relique, sur 32 graines par rencontre. La Tour donne 24 victoires, la Mine 21 et Janus 20. Le duel de la Tour commence sur une technique de rupture. Dans les Marches, Janus accorde 11 tours pour vaincre ses deux faces.
+
+[Atelier](screenshots/v790/atelier320.png) · [Duo de runes](screenshots/v790/runes393.png) · [Anneau](screenshots/v790/combat393.png) · [Cristal](screenshots/v790/cristal320.png)
+
+Pour tester, lancez `npm test` puis `npm run build`. Avec le dossier dist servi sur le port 3575, lancez `WIDTH=393 node v4/convergence.mjs`. La variable URL permet de viser une autre adresse et OFFLINE=1 vérifie le rechargement hors connexion.
 
 ## Version 7.5.0 · Les bivouacs des Marches
 

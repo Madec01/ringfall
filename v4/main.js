@@ -1,3 +1,5 @@
+import { converge } from './convergence.js'
+import { classWeapon, tagName } from './techniques.js'
 import { ashRun, settleAsh } from './ashCombat.js'
 import { openWorld } from './adventure.js'
 import { newWorld } from './ashes.js'
@@ -8,8 +10,8 @@ import { changes, hitNumbers } from './feedback.js'
 import { boardTitle, boardControls, coreInfo } from './coreUI.js'
 import { sandbox, laboratory, equipment } from './lab.js'
 import { runeForge } from './runeForge.js'
-import { runes } from './runes.js'
-import { randomBoard, eventLabel, glyphs, rules } from './boards.js'
+import { runes, runeSVG } from './runes.js'
+import { eventLabel, glyphs, rules } from './boards.js'
 import { paintPower } from './powerUI.js'
 import { eliteName, arts, eliteText } from './valor.js'
 import { hunts, awaken, intention, traitText } from './instinct.js'
@@ -164,7 +166,11 @@ function menu() {
   if (data.sandbox) return labHome()
   screen('menu')
   const p = profile(data)
-  $('#runeMenu').textContent = 'Runes · ' + (runes[p.runeId]?.name || 'Forge')
+  $('#runeMenu').textContent =
+    'Runes · ' +
+    ([runes[p.runeId]?.name, runes[p.secondRune]?.name]
+      .filter(Boolean)
+      .join(' + ') || 'Forge')
   const first =
     !p.lessons?.length &&
     !data.run &&
@@ -629,7 +635,14 @@ function begin(replay = false, trial = null) {
     base.odyssey = true
     enchant(awaken(base, data.encounter), data)
     equipment(base, data.profile)
-    randomBoard(base)
+    base.realm = [0, 1, 2, 3, 4, 5, 0, 2, 4, 3][seed % 10]
+    converge(
+      base,
+      data.sets[data.index].ids,
+      seed % 10,
+      data.shift === -1 ? seed % 8 : data.shift,
+      classWeapon[data.profile.hero] ?? 0,
+    )
   }
   const holder = roaming ? data.ashes : data
   holder[challenge ? 'challenge' : 'run'] = {
@@ -720,7 +733,7 @@ function guide() {
         : challenge
           ? 'Défi du jour'
           : base.ash?.name || encounterOf(base).name,
-    `<button id="report">Détail du tour</button><button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : base.ash ? 'Les Marches de Cendre · Chevalier · Attaques +' + base.ash.attack + ' · Gardes +' + base.ash.guard + '. Votre santé persiste entre les rencontres.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+    `<button id="report">Détail du tour</button>${base.crystal || base.core || base.inner || base.rule || base.splitMode ? '<button id="explainCore">Cristal, armes et runes</button>' : ''}<button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : base.ash ? 'Les Marches de Cendre · Chevalier · Attaques +' + base.ash.attack + ' · Gardes +' + base.ash.guard + '. Votre santé persiste entre les rencontres.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
     ${
       base.instinct
         ? base.units
@@ -746,7 +759,7 @@ function guide() {
     }
     ${relics(base.passives)}
     ${base.charm ? '<p>' + (base.charm === 'fang' ? 'Croc de verre · +2 PV par attaque qui blesse la cible principale.' : 'Ressort royal · 3 PM au premier tour.') + '</p>' : ''}
- ${base.core || base.inner || base.rule || base.splitMode ? '<button id="explainCore">Rune et règle du plateau</button>' : ''}
+
  <p>Le losange bleu repère votre chevalier. Chaque figurine joue la carte face à elle. Touchez une dalle pour lire son effet, un ennemi pour le viser.</p>
  <p><b>Dalles éteintes · sablier</b> Après chaque tour, les cartes sous les figurines s’éteignent pour les deux camps. Laissez une carte devant un siège libre pendant une résolution pour la réactiver.</p>
  <p>Deux points de manœuvre. Un point pour tourner la roue d’un cran ou rejoindre un siège voisin marqué +. Glissez le losange ou touchez le siège. Les flèches entre sièges annoncent les mouvements adverses.</p><p>Touchez le bandeau pour voir le prochain tour. Les reliques sont gratuites, chacune une fois par combat. Touchez-en une puis sa cible. Annuler restitue aussi les reliques.</p><p> Gardez le doigt sur une flèche pour essayer. La flèche entre les PV indique la vie prévue.</p>
@@ -835,9 +848,10 @@ function info(s, next, i, current = null, acted = false, event = null) {
   const face = i && s.encounter === 3
   const factor = i && s.magic ? affinityBonus(s, i) : 0
   const f = affinity(u)
+  const tag = (t) => tagName(s, t)
   const tip =
     i && s.magic && f.weak && s.units.length === 2
-      ? `<span class="weak"><span class="${factor > 0 ? 'active' : ''}">Faiblesse · ${f.weak} +3</span> <span class="${factor < 0 ? 'active' : ''}">Résistance · ${f.strong} −3</span></span>` +
+      ? `<span class="weak"><span class="${factor > 0 ? 'active' : ''}">Faiblesse · ${tag(f.weak)} +3</span> <span class="${factor < 0 ? 'active' : ''}">Résistance · ${tag(f.strong)} −3</span></span>` +
         status
       : i && s.magic && f.weak
         ? '<span class="weak">' +
@@ -845,11 +859,11 @@ function info(s, next, i, current = null, acted = false, event = null) {
           '<span class="' +
           (factor > 0 ? 'active' : '') +
           '">+3 ' +
-          f.weak +
+          tag(f.weak) +
           '</span> <span class="' +
           (factor < 0 ? 'active' : '') +
           '">−3 ' +
-          f.strong +
+          tag(f.strong) +
           '</span></span>'
         : ''
   const power = current
@@ -864,7 +878,7 @@ function info(s, next, i, current = null, acted = false, event = null) {
   const guard = v.shield !== u.shield && !current ? ' → ' + v.shield : ''
   const forecast = !current && delta ? ' → ' + v.hp : ''
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
- <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : '1 · Vous' + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
+ <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : (s.crystal && s.core ? '<span class="worn79">' + runeSVG(s.core.id, s.core.level) + (s.partner ? runeSVG(s.partner.id, s.partner.level) : '') + '</span> Vous' : '1 · Vous') + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
  <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : (elite ? '<small>' + elite + ' · </small>' : '') + cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${mod ? '<span class="modifier">' + glyphs[mod][0] + '</span>' : ''}${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
@@ -911,15 +925,15 @@ function showStats(s, next, snapshot, events = []) {
           save()
           paint()
         } else {
-          detail(s.ids[s.units[i].slot], s)
+          detail(s.ids[s.units[i].slot], s, i)
           if (i && s.magic && affinity(s.units[i]).weak) {
             const f = affinity(s.units[i])
             $('#overlay .relic h2').insertAdjacentHTML(
               'afterend',
               '<p>Faiblesse · ' +
-                f.weak +
+                tagName(s, f.weak) +
                 ' +3<br>Résistance · ' +
-                f.strong +
+                tagName(s, f.strong) +
                 ' −3</p>',
             )
           }
@@ -1100,19 +1114,21 @@ function paint(delta = 0) {
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
-    (s.ash
-      ? 'Les Marches'
-      : teaching
-        ? lessons[s.lesson][0]
-        : travelling
-          ? sites[s.trip].name
-          : challenge
-            ? 'Défi'
-            : s.rule || s.lab
-              ? boardTitle(s)
-              : s.duel != null
-                ? encounterOf(s).name
-                : 'La Crypte') +
+    (s.crystal && !travelling
+      ? 'Cœur · ' + s.crystal.name
+      : s.ash
+        ? 'Les Marches'
+        : teaching
+          ? lessons[s.lesson][0]
+          : travelling
+            ? sites[s.trip].name
+            : challenge
+              ? 'Défi'
+              : s.rule || s.lab
+                ? boardTitle(s)
+                : s.duel != null
+                  ? encounterOf(s).name
+                  : 'La Crypte') +
     ' <span>· Tour ' +
     s.turn +
     (tip ? '' : ' / ' + s.limit) +
@@ -1139,7 +1155,7 @@ function paint(delta = 0) {
           'Évitez les sièges marqués',
         ][s.lesson - 4]
     : s.ash
-      ? s.ash.name + (s.ash.terrain?' · '+s.ash.terrain:'') + ' · Attaque +' + s.ash.attack + ' · Garde +' + s.ash.guard
+      ? s.ash.name + (s.ash.terrain ? ' · ' + s.ash.terrain : '')
       : travelling
         ? data.trip.trail.length +
           1 +

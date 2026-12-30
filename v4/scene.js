@@ -183,7 +183,7 @@ export function stage(canvas, opts = {}) {
   function show(s, delta = 0) {
     if (!s.inner) splitStart = -1e4
     split = !!s.inner?.length
-    hasRune = !!s.core
+    hasRune = !!(s.crystal || s.core)
     opening = false
     job = s.heroClass ?? 0
     bossTitle =
@@ -293,7 +293,9 @@ export function stage(canvas, opts = {}) {
               piece.m = new T.Group()
               piece.m.userData.side = i === 1 ? 1 : -1
               piece.actor = model
-              model.scale.setScalar(!i ? 2.48 : modelType === 'goblin' ? 2.35 : 2.85)
+              model.scale.setScalar(
+                !i ? 2.48 : modelType === 'goblin' ? 2.35 : 2.85,
+              )
               if (!i) model.userData.equip(s.ash)
               piece.m.add(model)
               world.add(piece.m)
@@ -331,11 +333,12 @@ export function stage(canvas, opts = {}) {
       ? family
       : familyOf(card)
     const action = attack
-      ? physical === 'Arc'
-        ? 'Arc'
-        : physical === 'Marteau'
-          ? 'Marteau'
-          : 'Épée'
+      ? event.weapon ||
+        (physical === 'Arc'
+          ? 'Arc'
+          : physical === 'Marteau'
+            ? 'Marteau'
+            : 'Épée')
       : weapons[kind]
     const element =
       event.reaction === 'toxic' ||

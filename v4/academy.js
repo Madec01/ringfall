@@ -7,7 +7,7 @@ export const chapters = ['L’éveil', 'La maîtrise', 'Les épreuves']
 export const lessons = [
   [
     'La roue',
-    'Tournez ↻ une fois. Vous prenez la Lame de bronze et le Squelette perd sa Lame de feu.',
+    'Tournez ↻ une fois. Vous prenez la Frappe précise et le Squelette perd sa Frappe incendiaire.',
     0,
     ['Squelette'],
     [8],
@@ -237,7 +237,7 @@ export function arrangeLesson(run, confirm, reduced = false) {
     const prompt = ready
       ? 'La lame est devant vous. Le Gobelin reçoit ' + cards[ids[0]].name + '.'
       : a === null
-        ? 'Touchez la Lame de feu en haut.'
+        ? 'Touchez la Frappe incendiaire en haut.'
         : ids[a] === 0
           ? 'Touchez maintenant votre dalle en bas.'
           : 'Touchez une seconde dalle pour les échanger.'

@@ -251,7 +251,7 @@ export function entries65() {
     add(
       3,
       r.name,
-      ranks[r.rank] + ' · ' + (r.shared ? 'Deux camps' : 'Héros'),
+      ranks[r.rank] + ' · Héros',
       runeDesc(r.id, 1),
       runeSVG(r.id),
       (q) => {

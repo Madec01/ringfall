@@ -2,7 +2,7 @@ import { create } from './engine.js'
 import { awaken } from './instinct.js'
 import { enchant } from './hand.js'
 import { equipment } from './lab.js'
-import { setBoard } from './boards.js'
+import { converge, locationHeart } from './convergence.js'
 import { stats, resolveAshes } from './ashes.js'
 import { earn } from './profile.js'
 
@@ -24,6 +24,7 @@ export function ashRun(data) {
   )
   base.ash = {
     name: f.name,
+    site: f.site,
     terrain: f.effect?.text,
     attack: gear.attack + (f.effect?.attack || 0),
     guard: gear.guard + (f.effect?.guard || 0),
@@ -32,7 +33,7 @@ export function ashRun(data) {
   }
   base.realm = f.realm
   base.tactics = base.alchemy = base.odyssey = true
-  base.limit = boss ? 18 : 12
+  base.limit = boss ? 11 : 12
   const knight = base.units[0]
   knight.hp = w.hp
   knight.max = gear.max
@@ -48,12 +49,12 @@ export function ashRun(data) {
   enchant(base, { profile: { ...data.profile, hero: 0 } })
   equipment(base, data.profile)
   if (boss) base.boss = true
-  setBoard(
+  converge(
     base,
-    ['fracture', 'charge', 'tide', 'ice', 'swap', 'echo'][base.realm] ||
-      'fracture',
-    boss ? 2 : 3,
-    boss ? 'phase' : 'off',
+    data.sets[data.index].ids,
+    locationHeart(w),
+    seed % 8,
+    w.equipped.weapon,
   )
   return (w.run = {
     start: base,

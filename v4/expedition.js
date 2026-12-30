@@ -1,3 +1,5 @@
+import { converge } from './convergence.js'
+import { classWeapon } from './techniques.js'
 import { spice } from './valor.js'
 import { applyDifficulty } from './chronicle.js'
 import { recordPass } from './detours.js'
@@ -300,6 +302,10 @@ export function embark(t, site, action) {
     if (t.alchemy) base.alchemy = true
     base.passives = q.passives.slice()
     prepare(base)
+  }
+  if (q.build?.convergence) {
+    converge(base, q.ids, d.zone % 6, seed % 8, classWeapon[q.build.hero] ?? 0)
+    base.crystal.nativeRule = d.rule
   }
   if (q.ascent) base.ascent = q.ascent
   if (q.ascent >= 5 && base.boss) arm(base, 1, [])

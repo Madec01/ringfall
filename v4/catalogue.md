@@ -10,51 +10,51 @@ Chaque série commence à midi et suit le sens horaire. Les huit premiers modèl
 
 **Équilibre** · Apprenez à alterner attaque et défense.
 
-Lame de feu → Marteau du veilleur → Éclipse → Lame de bronze → Rempart → Onde de choc → Forteresse → Fontaine
+Frappe incendiaire → Coup puissant → Éclipse → Frappe précise → Rempart → Onde de choc → Forteresse → Fontaine
 
 **Assaut** · Huit attaques. Achevez la cible avant sa riposte.
 
-Aiguille → Lame de feu → Lame astrale → Crochet → Siphon → Marteau du veilleur → Onde de choc → Lame de bronze
+Aiguille → Frappe incendiaire → Percée astrale → Crochet → Siphon → Coup puissant → Onde de choc → Frappe précise
 
 **Bastion** · Bloquez le premier coup, puis frappez à couvert.
 
-Rempart → Lame de feu → Bélier → Salve → Forteresse → Marteau du veilleur → Lame de bronze → Armure épineuse
+Rempart → Frappe incendiaire → Bélier → Tir ciblé → Forteresse → Coup puissant → Frappe précise → Armure épineuse
 
 **Rouages** · Préparez vos positions avec les rotations de fin de tour.
 
-Crochet → Engrenage → Reflux → Marteau du veilleur → Cœur mécanique → Lame de bronze → Éternité → Onde de choc
+Crochet → Engrenage → Reflux → Coup puissant → Cœur mécanique → Frappe précise → Éternité → Onde de choc
 
 **Audace** · Des armes puissantes face à face. Surveillez votre vie.
 
-Lame de feu → Éclipse → Onde de choc → Aiguille → Siphon → Lame astrale → Forteresse → Salve
+Frappe incendiaire → Éclipse → Onde de choc → Aiguille → Siphon → Percée astrale → Forteresse → Tir ciblé
 
 **Communes** · Une roue entièrement commune, sans carte rare.
 
-Engrenage → Lame de bronze → Marteau du veilleur → Éclipse → Rempart → Salve → Lueur → Bélier
+Engrenage → Frappe précise → Coup puissant → Éclipse → Rempart → Tir ciblé → Lueur → Bélier
 
 **Embuscade** · Visez le plus solide pour éliminer son voisin par ricochet.
 
-Siphon → Lame de bronze → Ancrage → Permutation → Onde de choc → Ricochet → Source → Salve
+Siphon → Frappe précise → Ancrage → Permutation → Onde de choc → Ricochet → Source → Tir ciblé
 
 **Jouvence** · Alternez Siphon et soins pour reprendre l’avantage.
 
-Lame de feu → Lueur → Source → Lame de bronze → Aiguille → Siphon → Fontaine → Reflux
+Frappe incendiaire → Lueur → Source → Frappe précise → Aiguille → Siphon → Fontaine → Reflux
 
 **Artisans** · Une roue commune pour briser la garde et renvoyer les coups.
 
-Griffes → Banquise → Bélier → Rosée → Croc → Ressort → Étau → Lame de bronze
+Griffes → Banquise → Bélier → Rosée → Croc → Ressort → Étau → Frappe précise
 
 **Veillées** · Huit communes pour alterner soins, frappes et rotations.
 
-Bandage → Rempart → Silex → Onction → Élan → Fugue → Crosse → Salve
+Bandage → Rempart → Silex → Onction → Élan → Fugue → Revers → Tir ciblé
 
 **Essaim** · Frappez plusieurs ennemis, même à couvert.
 
-Basalte → Moisson → Brume → Épervier → Retour → Rempart → Frelon → Lame de feu
+Basalte → Moisson → Brume → Épervier → Retour → Rempart → Frelon → Frappe incendiaire
 
 **Fonderie** · Maîtrisez les rotations grâce à l’Enclume et au Déluge.
 
-Enclume → Déluge → Lame de bronze → Échine → Grêle → Corset → Trempe → Forteresse
+Enclume → Déluge → Frappe précise → Échine → Grêle → Corset → Trempe → Forteresse
 
 **Solstice** · Anticipez les grands écarts de l’Apogée et du Périgée.
 
@@ -70,10 +70,10 @@ Les références V3 indiquent la source des illustrations de MaDeC Games. Elles 
 
 | ID | Carte | Famille | Rareté | Effet | Illustration V3 |
 |---|---|---|---|---|---|
-| 0 | Lame de feu | Attaque | Rare | Inflige 11 dégâts. | 12 · Dague |
-| 1 | Marteau du veilleur | Attaque | Commune | Brise jusqu’à 4 de protection, puis inflige 7 dégâts. | 9 · Cautère |
+| 0 | Frappe incendiaire | Attaque | Rare | Inflige 11 dégâts. | 12 · Dague |
+| 1 | Coup puissant | Attaque | Commune | Brise jusqu’à 4 de protection, puis inflige 7 dégâts. | 9 · Cautère |
 | 2 | Éclipse | Repos | Commune | La figurine ne fait rien ce tour. | 52 · Éclipse |
-| 3 | Lame de bronze | Attaque | Commune | Inflige 8 dégâts. | 20 · Parade |
+| 3 | Frappe précise | Attaque | Commune | Inflige 8 dégâts. | 20 · Parade |
 | 4 | Rempart | Protection | Commune | Accorde 8 de protection. | 0 · Brèche |
 | 5 | Onde de choc | Attaque | Rare | Inflige 6 dégâts à la cible et 3 à chaque autre adversaire. | 53 · Étincelle |
 | 6 | Forteresse | Protection | Rare | Accorde 12 de protection. | 56 · Citadelle |
@@ -81,11 +81,11 @@ Les références V3 indiquent la source des illustrations de MaDeC Games. Elles 
 | 8 | Engrenage | Mécanisme | Commune | Fait tourner la roue de 1 cran ↻ en fin de tour. | 23 · Pignon |
 | 9 | Siphon | Attaque | Rare | Inflige 6 dégâts et vole jusqu’à 2 PV perdus par la cible. | 25 · Transfusion |
 | 10 | Lueur | Soin | Commune | Rend jusqu’à 3 PV et accorde 4 de protection. | 73 · Paume |
-| 11 | Salve | Attaque | Commune | Inflige 5 dégâts à chaque adversaire. | 109 · Salve |
+| 11 | Tir ciblé | Attaque | Commune | Inflige 5 dégâts à chaque adversaire. | 109 · Tir ciblé |
 | 12 | Aiguille | Attaque | Rare | Inflige 6 dégâts en ignorant la protection. | 5 · Aiguille |
 | 13 | Cœur mécanique | Mécanisme | Légendaire | Fait tourner la roue de 3 crans ↻ en fin de tour. | 39 · Cliquet |
 | 14 | Éternité | Protection | Légendaire | Accorde 5 de protection et reporte le prochain événement d’un tour. | 117 · Éternité |
-| 15 | Lame astrale | Attaque | Épique | Inflige 9 dégâts et fait tourner la roue de 2 crans ↻ en fin de tour. | 49 · Coup royal |
+| 15 | Percée astrale | Attaque | Épique | Inflige 9 dégâts et fait tourner la roue de 2 crans ↻ en fin de tour. | 49 · Coup royal |
 | 16 | Reflux | Protection | Épique | Accorde 6 de protection. En fin de tour, la roue avance de 2 crans ↺. | 4 · Reflux |
 | 17 | Crochet | Attaque | Épique | Inflige 6 dégâts. En fin de tour, la roue avance de 1 cran ↺. | 22 · Crochet |
 | 18 | Armure épineuse | Protection | Épique | Accorde 6 de garde. Au premier blocage, renvoie jusqu’à 3 dégâts absorbés. | 76 · Ronce |
@@ -102,7 +102,7 @@ Les références V3 indiquent la source des illustrations de MaDeC Games. Elles 
 | 29 | Banquise | Protection | Commune | Accorde 7 de garde. En fin de tour, la roue avance de 1 cran ↻. | 28 · Banquise |
 | 30 | Élan | Attaque | Commune | Inflige 7 dégâts. En fin de tour, la roue avance de 1 cran ↻. | 3 · Élan |
 | 31 | Silex | Attaque | Commune | Inflige 7 dégâts à la cible et 1 à chaque autre adversaire. | 71 · Silex |
-| 32 | Crosse | Attaque | Commune | Inflige 3 dégâts et donne 6 de garde à son utilisateur. | 93 · Crosse |
+| 32 | Revers | Attaque | Commune | Inflige 3 dégâts et donne 6 de garde à son utilisateur. | 93 · Revers |
 | 33 | Bandage | Soin | Commune | Rend jusqu’à 2 PV et accorde 6 de garde. | 74 · Bandage |
 | 34 | Fugue | Attaque | Commune | Inflige 5 dégâts. En fin de tour, la roue avance de 2 crans ↺. | 64 · Fugue |
 | 35 | Onction | Soin | Commune | Rend jusqu’à 7 PV. | 33 · Suture |

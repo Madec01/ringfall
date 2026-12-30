@@ -1,3 +1,4 @@
+import { mergeWheel } from './convergence.js'
 import {
   cards,
   wheels,
@@ -50,7 +51,8 @@ export function builder(
       .forEach((el) => fn(el, Number(el.getAttribute(attr))))
   let acquired = false
   const ids = () => sets[index].ids
-  const at = (i) => ids()[(i - rotation + 8) % 8]
+  let trial = null
+  const at = (i) => (trial?.wheel || ids())[(i - rotation + 8) % 8]
   const close = () => {
     $('.bShade')?.remove()
   }
@@ -182,6 +184,14 @@ export function builder(
     const current = ids()[selected],
       displayName = esc(sets[index].name)
     const enemies = encounters[fight].enemies
+    trial = preview
+      ? mergeWheel(
+          ids(),
+          enemies.map((e) => e[0]),
+          317,
+          0,
+        )
+      : null
     const actors = [4 + steps, ...enemies.map((e) => e[1])]
     const seats = ['Vous', ...enemies.map((e) => e[0])]
     const budget = 2 - Math.abs(rotation) - Math.abs(steps)
@@ -194,13 +204,13 @@ export function builder(
           .map((_, i) => {
             const a = (Math.PI * i) / 4,
               id = at(i),
-              owner = actors.indexOf(i)
-            return `<button class="bPiece ${owner === 0 ? 'yours' : owner > 0 ? 'theirs' : ''}" data-piece="${i}" style="left:${50 + 38 * Math.sin(a)}%;top:${50 - 38 * Math.cos(a)}%" aria-label="Secteur ${i + 1} · ${cards[id].name}" aria-pressed="${!preview && selected === i}">${art(id)}<span class="bBadge">${sign(id)}</span>${owner >= 0 ? `<small>${owner === 0 ? 'Vous' : fight === 3 ? seats[owner] : fight ? 'Ennemi ' + owner : 'Ennemi'}</small>` : ''}</button>`
+              owner = preview ? actors.indexOf(i) : -1
+            return `<button class="bPiece ${owner === 0 ? 'yours' : owner > 0 ? 'theirs' : ''}" data-piece="${i}" style="left:${50 + 38 * Math.sin(a)}%;top:${50 - 38 * Math.cos(a)}%" aria-label="Secteur ${i + 1} · ${cards[id].name}" aria-pressed="${!preview && selected === i}">${art(id)}${!preview && [3, 4].includes(i) ? '<small>★</small>' : ''}<span class="bBadge">${sign(id)}</span>${owner >= 0 ? `<small>${owner === 0 ? 'Vous' : fight === 3 ? seats[owner] : fight ? 'Ennemi ' + owner : 'Ennemi'}</small>` : ''}</button>`
           })
           .join('')}
         <button id="bTest"><span>${preview ? '◇' : '◈'}</span>${preview ? 'Modifier' : 'Essayer'}</button>
       </div>
-      <div class="bNotes" aria-live="polite">${preview ? budget + ' / 2 manœuvres disponibles · essai libre' : swap ? 'Touchez la carte avec laquelle échanger.' : ids().every((id) => owned.includes(id)) ? 'Roue disponible en expédition · glissez pour échanger' : 'Combat libre · il manque ' + ids().filter((id) => !owned.includes(id)).length + ' carte(s) pour le voyage'}</div>
+      <div class="bNotes" aria-live="polite">${preview ? budget + ' / 2 PM · fusion témoin · Cendres' : swap ? 'Touchez la carte avec laquelle échanger.' : ids().every((id) => owned.includes(id)) ? '★ Deux garanties · une troisième tirée au sort' : 'Combat libre · il manque ' + ids().filter((id) => !owned.includes(id)).length + ' carte(s) pour le voyage'}</div>
       ${
         preview
           ? `

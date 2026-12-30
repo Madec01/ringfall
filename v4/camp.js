@@ -118,6 +118,8 @@ export function camp(data, go, leave, save, sound) {
       deck: p.deck.slice(),
       runeLevels: p.runeLevels?.slice(),
       runeId: p.runeId,
+      secondRune: p.secondRune,
+      convergence: true,
       cardLevels: p.cardLevels?.slice(),
       holo: p.holo?.slice(),
     }
@@ -235,7 +237,7 @@ export function camp(data, go, leave, save, sound) {
    !n
      ? `<label class="travelSet">Roue de départ<select id="travelSet"></select></label>
  <div class="pack">${strip(t)}</div>
- <p>Rune · ${runes[p.runeId]?.name || 'Sans rune'}</p><button id="prepBook">${heroes[p.hero].name} · Grimoire ›</button>
+ <p>Runes · ${[runes[p.runeId]?.name, runes[p.secondRune]?.name].filter(Boolean).join(' + ') || 'Aucune'}</p><button id="prepBook">${heroes[p.hero].name} · Grimoire ›</button>
  <label class="oath"><input type="checkbox" id="oath" ${t.oath ? 'checked' : ''}><span>Serment des cendres<small>${p.hero === 1 ? 16 : 20} PV au départ · +20 ambre au boss final</small></span></label>
  <div class="travelGear">${t.gear.map((k) => '<div>' + jewel(k) + '</div>').join('')}</div>
  <p>Les cartes de votre collection sont disponibles en expédition. Touchez un lieu de la carte pour étudier le parcours.</p>`
