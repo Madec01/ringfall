@@ -25,7 +25,8 @@ try {
   const snap = async (n) => {
     if (
       process.env.SHOTS &&
-      (!process.env.SHORT || ['map', 'arena', 'return'].includes(n))
+      (!process.env.SHORT ||
+        ['map', 'prison', 'vault', 'arena', 'return', 'home'].includes(n))
     )
       await page.screenshot({
         path: process.env.SHOTS + '/' + n + width + '.png',
@@ -36,43 +37,81 @@ try {
   await page.goto(process.env.URL || 'http://localhost:3272/')
   page.setDefaultTimeout(35000)
   const pause = (ms) => page.waitForTimeout(ms)
-  await snap('menu')
-  await tap('#adventure')
-  await pause(1400)
-  await snap('map')
-  if (width === 393) {
-    await page.touchscreen.tap(285, 418)
-    assert.match(await page.innerText('#place72'), /MALLE|malle/i)
-  } else await tap('#track72')
-  await pause(700)
-  await snap('path')
-  await tap('#march')
-  await page.waitForSelector('[data-visit="open"]')
-  await snap('chest')
-  await tap('[data-visit="open"]')
-  await tap('#bag72')
-  await snap('bag')
-  await tap('[data-equip="0"]')
-  await tap('[data-equip="1"]')
-  await tap('#close')
-  const w = (await read()).ashes
-  assert.ok(w.equipped.weapon)
-  await page.reload()
-  await tap('#adventure')
-  assert.deepEqual((await read()).ashes, w)
-  for (let i = 0; i < 6; i++) {
-    await tap('#track72')
-    await tap('#march')
-    await page.waitForFunction(
-      () => !document.querySelector('#overland').matches('.marching,.into72'),
-    )
-    await pause(250)
-    if ((await read()).ashes.run) break
-    if (await page.isVisible('[data-visit="fight"]')) {
-      await tap('[data-visit="fight"]')
-      break
+  const prison = !!process.env.VAULT
+  if (prison) {
+    const visit = (id) => tap('[data-visit="' + id + '"]')
+    const go = async () => {
+      await tap('#track72')
+      await tap('#march')
     }
-    if (await page.isVisible('#close')) await tap('#close')
+    await tap('#adventure')
+    await tap('#march')
+    await visit('down')
+    await pause(950)
+    await snap('prison')
+    if (width === 320) {
+      await tap('#quests72')
+      await tap('[data-goal="2"]')
+      await tap('#march')
+      await visit('axe')
+      await tap('#bag72')
+      await snap('axe')
+      await tap('#close')
+      assert.equal((await read()).ashes.equipped.weapon, 20)
+    } else {
+      await go()
+      await snap('choice')
+      await visit('free')
+      assert.equal((await read()).ashes.nox, true)
+    }
+    await page.reload()
+    await tap('#adventure')
+    await go()
+    await snap('bell')
+    await visit('break')
+    await pause(600)
+    await snap('vault')
+    await go()
+    await visit('lord')
+  } else {
+    await snap('menu')
+    await tap('#adventure')
+    await pause(1400)
+    await snap('map')
+    if (width === 393) {
+      await page.touchscreen.tap(285, 418)
+      assert.match(await page.innerText('#place72'), /MALLE|malle/i)
+    } else await tap('#track72')
+    await pause(700)
+    await snap('path')
+    await tap('#march')
+    await page.waitForSelector('[data-visit="open"]')
+    await snap('chest')
+    await tap('[data-visit="open"]')
+    await tap('#bag72')
+    await snap('bag')
+    await tap('[data-equip="0"]')
+    await tap('[data-equip="1"]')
+    await tap('#close')
+    const w = (await read()).ashes
+    assert.ok(w.equipped.weapon)
+    await page.reload()
+    await tap('#adventure')
+    assert.deepEqual((await read()).ashes, w)
+    for (let i = 0; i < 6; i++) {
+      await tap('#track72')
+      await tap('#march')
+      await page.waitForFunction(
+        () => !document.querySelector('#overland').matches('.marching,.into72'),
+      )
+      await pause(250)
+      if ((await read()).ashes.run) break
+      if (await page.isVisible('[data-visit="fight"]')) {
+        await tap('[data-visit="fight"]')
+        break
+      }
+      if (await page.isVisible('#close')) await tap('#close')
+    }
   }
   await page.waitForSelector('#go')
   await pause(1300)
@@ -81,24 +120,37 @@ try {
     const s = (await read()).ashes.run.base
     if (s.result) break
     let best = -Infinity,
-      delta = 0
-    for (let i = -2; i <= 2; i++) {
-      let c = s
-      for (let j = 0; j < Math.abs(i) && c; j++)
-        c = maneuver(c, { type: 'turn', n: Math.sign(i) })
-      if (!c) continue
+      plan = []
+    function inspect(c, path) {
       const { next } = resolve(c)
       const score =
         next.units[0].hp -
         next.units[1].hp * 2 +
-        (next.result === 'Victoire' ? 100 : next.result ? -100 : 0)
+        (next.result === 'Victoire' ? 100 : next.result ? -100 : 0) -
+        path.length * 0.01
       if (score > best) {
         best = score
-        delta = i
+        plan = path
+      }
+      if (path.length === 2) return
+      for (const dir of [-1, 1]) {
+        for (const type of ['turn', 'move']) {
+          const n = type === 'move' ? (c.units[0].slot + dir + 8) % 8 : dir
+          const state = maneuver(c, { type, n })
+          if (state)
+            inspect(state, [
+              ...path,
+              type === 'move'
+                ? '[data-seat="' + n + '"]'
+                : dir < 0
+                  ? '#left'
+                  : '#right',
+            ])
+        }
       }
     }
-    for (let j = 0; j < Math.abs(delta); j++)
-      await tap(delta < 0 ? '#left' : '#right')
+    inspect(s, [])
+    for (const selector of plan) await tap(selector)
     await tap('#go')
     await page.waitForSelector('#fight:not(.busy)')
     const now = (await read()).ashes.run.base
@@ -125,6 +177,14 @@ try {
   await pause(850)
   await snap('return')
   assert.equal((await read()).ashes.run, null)
+  if (prison) {
+    await tap('#track72')
+    await tap('#march')
+    await tap('[data-visit="up"]')
+    assert.ok(!(await read()).ashes.surface)
+    await pause(500)
+    await snap('home')
+  }
   await tap('#quests72')
   await snap('journal')
   await tap('#close')
@@ -137,9 +197,9 @@ try {
     await tap('#adventure')
     await page.waitForSelector('#track72')
     assert.equal((await read()).ashes.victories, 1)
-    assert.ok(await page.evaluate(async () =>
-      (await fetch('assets/knight.glb')).ok
-    ))
+    assert.ok(
+      await page.evaluate(async () => (await fetch('assets/knight.glb')).ok),
+    )
     console.log('Reprise hors ligne vérifiée')
   }
   assert.deepEqual(errors, [])

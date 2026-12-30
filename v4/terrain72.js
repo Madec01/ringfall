@@ -98,6 +98,79 @@ export function terrain72(c, fog, cleared = false) {
       0.85,
     )
   }
+  if (c.terrain === 'cryptFloor') {
+    for (let i = -6; i <= 6; i++)
+      for (let j = -9; j <= 9; j++) {
+        const tone = pick([0x211c30, 0x272139, 0x221f34, 0x29233b])
+        box(
+          i + 0.5 * (j & 1),
+          -1.26,
+          j - 2,
+          0.997,
+          0.14,
+          0.993,
+          tone,
+          0.98,
+          0.98,
+        )
+      }
+    const z0 = -2.2
+    for (const rad of [3.36, 3.54, 4.14, 4.19, 5.3]) {
+      const ring = rim(cx, -1.11, z0, rad, 96),
+        inner = rim(cx, -1.11, z0, rad - 0.035, 96)
+      wall(ring, inner, 0x966142)
+    }
+    for (let i = 0; i < 72; i++) {
+      const a = (i * tau) / 72,
+        x = 3.82 * cos(a),
+        z = z0 + 3.82 * sin(a)
+      box(
+        x,
+        -1.108,
+        z,
+        i % 3 ? 0.14 : 0.43,
+        0.012,
+        0.048,
+        i % 3 ? 0x694234 : 0xe69651,
+        1,
+        1,
+        a,
+      )
+      if (i % 3 === 0)
+        box(x, -1.104, z, 0.17, 0.025, 0.17, 0xac783e, 1, 1, a + PI / 4)
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = (i * tau) / 18,
+        x = 5.1 * cos(a),
+        z = z0 + 5.1 * sin(a),
+        h = 0.9 + rand() * 1.08
+      for (let j = 0; j < 7; j++)
+        cyl(
+          x,
+          -1.13 + j * 0.14 * h,
+          z,
+          j === 0 || j === 6 ? 0.47 : 0.36,
+          0.135 * h,
+          j === 5 ? 0x775039 : 0x39314a,
+          8,
+        )
+      cyl(x, h - 1.14, z, 0.31, 0.16, 0x76432b, 10, 0.37)
+      anim = 4
+      for (let j = -1; j < 2; j++)
+        cyl(
+          x + 0.117 * j,
+          h - 0.98,
+          z,
+          0.14,
+          j ? 0.31 : 0.56,
+          j ? 0xff6515 : 0xffcf57,
+          6,
+          0,
+        )
+      anim = 0
+    }
+    return build()
+  }
   const river = ['water', 'bridge'].includes(c.terrain) && !fog
   const ground = river ? -0.18 : y
   const mount = c.terrain === 'mountain'
@@ -105,7 +178,16 @@ export function terrain72(c, fog, cleared = false) {
   const grass = forest
     ? pick([0x3e6548, 0x405e4b, 0x315c46])
     : pick([0x84934a, 0x849754, 0x7d9855, 0x92a45e])
-  const earth = fog ? 0x232138 : river ? 0x157887 : mount ? 0x65655a : grass
+  const earth =
+    c.terrain === 'vault'
+      ? 0x312542
+      : fog
+        ? 0x232138
+        : river
+          ? 0x157887
+          : mount
+            ? 0x65655a
+            : grass
   if (!river || fog) {
     wall(rim(0, -0.66, 0, 0.997), rim(0, ground - 0.08, 0, 0.997), 0x4c3a3b)
     wall(
@@ -142,6 +224,123 @@ export function terrain72(c, fog, cleared = false) {
     geo.setAttribute('motion', new T.Float32BufferAttribute(movement, 1))
     geo.translate(cx, 0, cz)
     return geo
+  }
+  if (c.terrain === 'vault') {
+    const k = c.site.kind,
+      base = 0x29233b,
+      stone = 0x726583,
+      brass = 0xb17b42,
+      light = cleared ? 0x655973 : 0x5efae0
+    function fire(x, z, h) {
+      cyl(x, y, z, 0.095, h, base, 6, 0.067)
+      cyl(x, y + h, z, 0.072, 0.088, brass, 8, 0.13)
+      anim = 4
+      cyl(x, y + h + 0.088, z, 0.09, 0.24, 0xff7a26, 6, 0)
+      cyl(x, y + h + 0.088, z, 0.095, 0.134, 0xffeb78, 5, 0)
+      anim = 0
+    }
+    cyl(0, y, 0, 0.931, 0.022, 0x966437, 6)
+    cyl(0, y + 0.022, 0, 0.896, 0.017, base, 6)
+    for (let i = 0; i < 6; i++) {
+      const a = (PI * i) / 3
+      for (let j = 0; j < 4; j++) {
+        const x = 0.66 * cos(a) - 0.17 * (j - 1.5) * sin(a),
+          z = 0.66 * sin(a) + 0.17 * (j - 1.5) * cos(a)
+        box(
+          x,
+          y + 0.04,
+          z,
+          0.246,
+          0.04,
+          0.162,
+          pick([0x433951, 0x534760, 0x685673]),
+          0.96,
+          0.97,
+          a,
+        )
+      }
+    }
+    cyl(0, y + 0.04, 0, 0.55, 0.014, brass, 24)
+    cyl(0, y + 0.054, 0, 0.52, 0.014, 0x413752, 24)
+    if (k === 'stairs') {
+      for (let i = 0; i < 5; i++)
+        box(0, y, -0.46 + i * 0.17, 0.77, 0.1 + (4 - i) * 0.084, 0.18, stone)
+      for (const s of [-1, 1]) box(s * 0.46, y, -0.48, 0.18, 1, 0.26, stone)
+      box(0, y + 0.92, -0.48, 1.18, 0.2, 0.3, brass)
+      box(0, y + 0.16, -0.5, 0.75, 0.76, 0.1, 0x140e20)
+      fire(-0.59, 0, 0.34)
+      fire(0.59, 0, 0.34)
+    } else if (k === 'cage') {
+      for (const h of [0.075, 0.92]) cyl(0, y + h, -0.15, 0.42, 0.09, brass, 10)
+      for (let i = 0; i < 10; i++) {
+        if (cleared && i < 3) continue
+        cyl(
+          0.37 * sin((i * tau) / 10),
+          y + 0.12,
+          -0.15 + 0.37 * cos((i * tau) / 10),
+          0.032,
+          0.81,
+          stone,
+          6,
+        )
+      }
+      if (!cleared) {
+        cyl(0, y + 0.16, -0.15, 0.24, 0.46, 0x38c69e, 6, 0.07)
+        cyl(0, y + 0.62, -0.15, 0.11, 0.21, light, 6, 0)
+      }
+      fire(-0.61, 0.14, 0.21)
+    } else if (k === 'forge') {
+      for (let i = 0; i < 4; i++)
+        box(0, y + i * 0.17, -0.28, 0.87 - i * 0.09, 0.18, 0.5, stone)
+      box(0, y + 0.15, 0, 0.5, 0.36, 0.15, cleared ? base : 0xff6a21)
+      box(0, y + 0.15, 0.32, 0.54, 0.15, 0.25, brass)
+      if (!cleared) {
+        fire(0.48, 0.04, 0.26)
+        fire(-0.48, 0.04, 0.26)
+      }
+    } else if (k === 'well') {
+      cyl(0, y, 0, 0.46, 0.38, stone, 12, 0.54)
+      cyl(0, y + 0.38, 0, 0.45, 0.04, light, 16)
+      if (!cleared) {
+        anim = 4
+        cyl(0, y + 0.5, 0, 0.008, 0.28, 0x508de5, 5, 0.18)
+        cyl(0, y + 0.78, 0, 0.18, 0.4, light, 5, 0)
+        anim = 0
+      }
+    } else if (k === 'bell') {
+      for (const s of [-1, 1]) box(s * 0.45, y, -0.15, 0.12, 1.03, 0.22, brass)
+      box(0, y + 0.95, -0.15, 1.2, 0.15, 0.22, brass)
+      cyl(0, y + 0.33, -0.15, 0.38, 0.14, gold, 16, 0.29)
+      cyl(0, y + 0.47, -0.15, 0.29, 0.45, cleared ? base : brass, 16, 0.14)
+      cyl(0, y + 0.21, -0.15, 0.085, 0.17, light)
+    } else {
+      for (let i = 0; i < 3; i++)
+        box(
+          0,
+          y + i * 0.13,
+          -0.25,
+          1.14 - i * 0.17,
+          0.14,
+          0.82 - i * 0.14,
+          stone,
+        )
+      box(0, y + 0.39, -0.44, 0.68, k === 'throne' ? 1.04 : 0.56, 0.21, base)
+      for (const s of [-1, 1]) {
+        box(
+          0.35 * s,
+          y + 0.39,
+          -0.46,
+          0.094,
+          k === 'throne' ? 1.19 : 0.64,
+          0.2,
+          brass,
+        )
+        fire(0.58 * s, 0.19, 0.56)
+      }
+      cyl(0, y + 0.4, -0.17, 0.23, 0.17, brass)
+      cyl(0, y + 0.57, -0.17, 0.146, 0.35, cleared ? base : 0xff494a, 6, 0)
+    }
+    return build()
   }
   if (fog) {
     anim = 3
@@ -447,7 +646,7 @@ export function paint72(time) {
    float t=clock;
    float ripple=sin(p.x*11.+p.z*6.+t*2.)*cos(p.z*17.+t*.73);
    pigment=color;
-   if(motion>2.5){
+   if(motion>3.5){p.y+=.038*sin(t*6.+p.x*24.);pigment*=1.24+.24*sin(t*7.+p.x*7.); }else if(motion>2.5){
     float cloud=sin(p.x*3.+t*.66)*cos(p.z*4.-t*.31);
     p.y+=cloud*.074;
     pigment+=vec3(.014,.013,.024)*cloud;

@@ -1,3 +1,4 @@
+import { ascend, descend, room, vaultAct, vaultQuests } from './vault73.js'
 // Les Marches de Cendre. Toute la simulation tient dans un objet JSON.
 // Les sites et leurs contrats sont stables, la marche des patrouilles,
 // les reliefs secondaires et les caches dépendent de la graine.
@@ -287,6 +288,8 @@ export const items = [
   ['Cotte d’épines', 'armor', 2, 1, 0, 3, 27],
   ['Rubis des exilés', 'charm', 0, 1, 1, 0, 42],
   ['Glaive des marées', 'weapon', 3, 2, 0, 5, 37],
+  ['Hache du guet', 'weapon', 5, 2, 1, 0, 45],
+  ['Cuirasse du Prévôt', 'armor', 5, 0, 2, 7, 48],
 ].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
   id,
   name,
@@ -538,6 +541,10 @@ function startFight(w, patrol = null) {
 }
 function clear(w, s) {
   s.done = true
+  if (s.key === 'throne')
+    return w.bell === 'break'
+      ? 'La cloche se tait. Les mineurs remontent enfin vers la lumière.'
+      : 'Le Prévôt tombe. Sous vos pieds, les mineurs continuent de compter les pièces.'
   if (s.key === 'king') {
     w.victory = true
     return 'Janus est tombé. Les Marches sont libres !'
@@ -551,6 +558,7 @@ export function resolveAshes(w, win, hp) {
   w.fight = null
   const cap = stats(w).max
   if (!win) {
+    if (w.surface) ascend(w)
     const fee = Math.min(5, w.gold)
     w.gold -= fee
     w.pos = keyCell(w, w.checkpoint).id
@@ -564,11 +572,13 @@ export function resolveAshes(w, win, hp) {
       ' or. Vos objets sont conservés.'
     )
   }
+  const before = Math.max(1, hp ?? w.hp)
   w.hp = Math.min(
     cap,
-    Math.max(1, hp ?? w.hp) + (w.equipped.charm === 14 ? 5 : 0),
+    before + (w.equipped.charm === 14 ? 5 : 0) + (w.nox ? 3 : 0),
   )
   w.victories++
+  if (w.surface) w.vaultWins = (w.vaultWins || 0) + 1
   if (battle.patrol != null)
     w.enemies = w.enemies.filter((e) => e.id !== battle.patrol)
   const message = battle.site ? clear(w, keyCell(w, battle.site).site) : ''
@@ -580,6 +590,12 @@ export function resolveAshes(w, win, hp) {
   w.gold += amount
   return line(
     message,
+    w.hp > before &&
+      (w.nox ? 'Nox' : '') +
+        (w.equipped.charm === 14 ? (w.nox ? ' et tresse' : 'Tresse') : '') +
+        ' · +' +
+        (w.hp - before) +
+        ' PV',
     '+' + amount + ' or',
     battle.loot != null && give(w, battle.loot),
     battle.site === 'healer' && 'Soins renforcés dans les sanctuaires',
@@ -591,6 +607,7 @@ export function step(w, id) {
   w.pos = id
   w.steps++
   w.day = 1 + Math.floor(w.steps / 12)
+  if (w.surface) return ''
   reveal(w)
   const old = enemy(w, id)
   for (const u of w.enemies) {
@@ -622,6 +639,7 @@ function options(w, s) {
   }
   const key = s.key
   if (s.kind === 'village') {
+    if (key === 'home') add('down', 'Descendre · La prison de verre')
     add('rest', 'Auberge · tous les PV', w.hp >= stats(w).max)
     for (const id of shop[key])
       if (!w.bag.includes(id)) {
@@ -696,6 +714,7 @@ export function describe(w, id = w.pos) {
       text: 'Approchez pour découvrir ces terres.',
       actions: [],
     }
+  if (w.surface) return room(w, id, stats(w).max)
   const u = enemy(w, id),
     s = c.site
   const lore = s && layout.find((row) => row[4] === s.key)?.[5]
@@ -715,6 +734,11 @@ export function describe(w, id = w.pos) {
             bridge: 'Les trois ponts permettent de traverser.',
           }[c.terrain] ||
           'Aucune menace en vue.'
+  if (s?.key === 'home' && w.depths?.cells[6].site.done)
+    text =
+      w.bell === 'break'
+        ? '« Les mineurs sont revenus avec le jour. Il en manquait un. Le Prévôt. » — Maëlle'
+        : '« Tu as de l’or dans ta bourse. Mais la mine résonne toujours. » — Maëlle'
   if (s?.key === 'cart')
     text = has(w, 'healer')
       ? 'La guérisseuse est rentrée auprès de son fils.'
@@ -730,6 +754,8 @@ export function describe(w, id = w.pos) {
 export function act(w, id) {
   if (!describe(w).actions.some((a) => a.id === id && !a.disabled)) return ''
   const s = w.cells[w.pos].site
+  if (id === 'down') return descend(w)
+  if (w.surface) return vaultAct(w, id, give, stats(w).max)
   if (id === 'fight') return startFight(w)
   if (id === 'rest') {
     w.hp = stats(w).max
@@ -783,6 +809,7 @@ export function act(w, id) {
 const chests = (w) =>
   w.cells.filter((c) => c.site?.kind === 'chest' && c.site.done).length
 export function quests(w) {
+  if (w.surface) return vaultQuests(w)
   const tasks = []
   const add = (title, text, goal, done = false) =>
     tasks.push({
@@ -795,7 +822,7 @@ export function quests(w) {
     'L’épée du guet',
     'Ouvrez la malle du guet.',
     'cache',
-    has(w, 'cache') || w.victories > 0,
+    has(w, 'cache') || w.victories > (w.vaultWins || 0),
   )
   add(
     'Le premier sceau',
@@ -859,6 +886,12 @@ export function quests(w) {
       '/3.',
     chests(w) >= 3 ? 'arches' : chest.site.key,
     has(w, 'arches'),
+  )
+  add(
+    'La prison de verre',
+    'Descendez sous Brumelande.',
+    'home',
+    !!w.depths?.cells[6].site.done,
   )
   return tasks
 }

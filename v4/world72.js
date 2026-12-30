@@ -161,7 +161,9 @@ export function world72(canvas, onHex, opts = {}) {
     root.name = type
     scene.add(root)
     mesh(pad, dark, root)
-    horizontal(mesh(jewel, id === 'hero' ? blue : red, root)).position.y = 0.046
+    horizontal(
+      mesh(jewel, id === 'hero' || id === 'nox' ? blue : red, root),
+    ).position.y = 0.046
 
     p = { root, id, type, actor: null, move: null, slot: null }
     units.set(id, p)
@@ -212,11 +214,24 @@ export function world72(canvas, onHex, opts = {}) {
       last = to
     }
   }
+  let cryptFloor
   function show(state, selected = null, path = []) {
     w = state
     byId = new Map(w.cells.map((c) => [c.id, c]))
     seen = new Set(w.seen)
     seen.add(w.pos)
+    for (const [id, t] of tiles)
+      if (!byId.has(id)) {
+        t.geometry.dispose()
+        scene.remove(t)
+        tiles.delete(id)
+      }
+    if (w.surface && !cryptFloor) {
+      const g = terrain72({ q: 0, r: 0, id: 81, terrain: 'cryptFloor' }, false)
+      geometries.push(g)
+      cryptFloor = mesh(g, material)
+    }
+    if (cryptFloor) cryptFloor.visible = !!w.surface
     for (const c of w.cells) tile(c)
     for (const m of markers) scene.remove(m)
     markers.length = 0
@@ -262,6 +277,13 @@ export function world72(canvas, onHex, opts = {}) {
     }
     player.actor?.userData.equip(w.look || {})
     const live = new Set(['hero'])
+    if (w.nox) {
+      const friend = piece('nox', 'nox')
+      friend.root.scale.setScalar(0.8)
+      friend.root.rotation.y = 0.36
+      friend.slot = w.pos
+      live.add('nox')
+    }
     for (const enemy of w.enemies) {
       if (!seen.has(enemy.pos) || enemy.pos === w.pos) continue
       const p = piece(enemy.id, enemy.type)
@@ -287,6 +309,7 @@ export function world72(canvas, onHex, opts = {}) {
     if (!initialized) {
       initialized = true
       center()
+      radius = goalRadius
       focus.copy(desired)
     }
     dirty = true
@@ -297,9 +320,10 @@ export function world72(canvas, onHex, opts = {}) {
     // Recentrer rétablit le nord, repère des indications du journal.
     if (arguments.length === 0) {
       heading = Math.round(azimuth / (2 * Math.PI)) * 2 * Math.PI
-      goalRadius = 7.6
+      goalRadius = w.surface ? 7.8 : 7.6
     }
     desired.copy(hex(byId.get(id), 0.11))
+    if (w.surface && goalRadius >= 7.5) desired.set(0.28, 0.11, -2.05)
     dirty = true
   }
   function zoom(dir) {
@@ -313,6 +337,7 @@ export function world72(canvas, onHex, opts = {}) {
   function action(name) {
     if (opts.reduced) return
     units.get('hero')?.actor?.userData.play(name)
+    units.get('nox')?.actor?.userData.play(name)
     dirty = true
   }
   function walk(ids) {
@@ -340,6 +365,7 @@ export function world72(canvas, onHex, opts = {}) {
     hero.root.position.y += Math.sin(Math.PI * (time - i)) * 0.091
     orient(hero, b.clone().sub(a))
     desired.copy(hero.root.position)
+    if (w.surface && goalRadius >= 7.5) desired.set(0.28, 0.11, -2.05)
     if (time === last) {
       hero.slot = p.ids.at(-1)
       heroRing.position.copy(hex(byId.get(hero.slot), 0.03))
@@ -413,6 +439,13 @@ export function world72(canvas, onHex, opts = {}) {
             units.get('hero').root.position.clone().sub(p.root.position),
           )
         }
+      }
+      if (p.id === 'nox') {
+        const h = units.get('hero').root
+        p.root.position.copy(h.position)
+        p.root.position.x -= 0.55
+        p.root.position.z -= 0.18
+        if (flying) p.root.rotation.y = h.rotation.y
       }
       p.actor?.userData.tick(opts.reduced ? 0 : dt)
     }

@@ -13,7 +13,7 @@ r.setSize(1080,575)
 document.body.appendChild(r.domElement)
 const scene=new T.Scene()
 scene.background=new T.Color('#262230')
-const camera=new T.OrthographicCamera(-1.57,1.57,.79,-.79,.02,60)
+const camera=new T.OrthographicCamera(-2.15,2.15,1,-1,.02,60)
 const target=new T.Vector3(0,.52,0)
 const d=new T.DirectionalLight('#fff2be',2.45)
 d.position.set(1,2,2)
@@ -21,8 +21,8 @@ const rim=new T.DirectionalLight('#83c9ff',2.1)
 rim.position.set(-1.3,1,-1.3)
 scene.add(new T.HemisphereLight('#fff4ff','#fe9f8d',1.72),d,rim)
 window.show=async function(mode,time,angle,equip){
-const models=await Promise.all(['knight','skeleton','goblin'].map(actor72))
-let i=-1
+const models=await Promise.all(['knight','nox','skeleton','goblin'].map(actor72))
+let i=-1.5
 for(const o of models){
 o.position.x=i++
 o.rotation.y=angle
@@ -70,6 +70,8 @@ try {
   for (const [mode, t, y, e] of [
     ['idle', 0, 0, 0],
     ['walk', 0.36, 0.98, 0],
+    ['idle', 0.16, 0.32, 5],
+    ['attack', 0.29, -0.15, 2],
     ['attack', 0.35, -0.3, 1],
     ['idle', 0.2, 3, 1],
     ['interact', 0.53, 0.08, 0],

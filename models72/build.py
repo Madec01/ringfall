@@ -1,4 +1,4 @@
-"""Ringfall. Build the three skinned adventure miniatures.
+"""Ringfall. Build the four skinned adventure miniatures.
 From the project directory: blender -b -t 4 -P models72/build.py
 """
 import bpy as b, os, sys
@@ -255,6 +255,12 @@ def arms():
         else:shield(wrist)
 def shield(p):
     x,y,z=p;y-=.128;z-=.056
+    if nox:
+        rod(p,(x,y,z),.03,gold)
+        profile(x,y,[(z-.19,.095,.095),(z-.11,.166,.166),(z+.02,.145,.145),(z+.077,.058,.058)],aqua)
+        rod((x,y,z+.055),(x,y,z+.144),.057,bronze)
+        for h in (-.127,.019):rod((x,y,z+h),(x,y,z+h+.023),.161,gold)
+        return
     if not sk:rod(p,(x,y-.025,z),.045,glove)
     if sk:
         rod((x-.095,y+.228,z-.219),(x+.218,y-.126,z+.521),.027,glove)
@@ -291,6 +297,28 @@ def weapon(p):
         return (x+w-.37*h,y-.47*h+dy,z+h+.37*w)
     rod(at(0,-.265),at(0,.177),.036,glove)
     ball(at(0,-.239),.066,.062,.062,gold)
+    if kn:
+        pivot('Mace','HandR',p)
+        rod(at(0,.15),at(0,.74),.052,iron)
+        for h in (.18,.55,.72):rod(at(0,h),at(0,h+.052),.077,gold)
+        for side in (-1,1):
+            plate([at(side*w,h) for w,h in [(0,.46),(.15,.55),(.19,.729),(0,.833)]],steel,.16)
+            rod(at(.144*side,.568,-.112),at(.172*side,.72,-.112),.031,gold)
+        jewel(*at(0,.65,-.13),.082,.139,aqua)
+        pivot('Axe','HandR',p)
+        rod(at(0,.15),at(0,.86),.045,tan)
+        for h in (.18,.47,.74):rod(at(0,h),at(0,h+.06),.068,gold)
+        for side in (-1,1):
+            plate([at(side*w,h) for w,h in [(0,.51),(.293,.318),(.232,.568),(.319,.898),(0,.77)]],iron,.092)
+            plate([at(side*w,h,-.058) for w,h in [(.15,.449),(.293,.318),(.232,.568),(.319,.898),(.175,.792),(.133,.58)]],gold)
+        jewel(*at(0,.62,-.09),.079,.145,aqua)
+        pivot('Sword','HandR',p)
+    if nox:
+        rod(at(0,-.72),at(0,.84),.048,tan)
+        for sign in (-1,1):
+            tube([at(0,.53),at(.162*sign,.74),at(.14*sign,.91),at(.044*sign,1.02)],[.035,.059,.036,.01],gold)
+        jewel(*at(0,.832,-.062),.117,.18,aqua)
+        return
     if gb:
         rod(at(0,-.26),at(0,.689),.04,tan)
         for side in (-1,1):
@@ -408,13 +436,16 @@ def animate(rig,name,end):
             else:pb.rotation_euler=(0,0,0)
     rig.animation_data.action=None
     for p in rig.pose.bones:p.matrix_basis.identity()
-for hero in ('knight','skeleton','goblin'):
+for hero in ('knight','skeleton','goblin','nox'):
+    if '--nox' in sys.argv and hero!='nox':continue
+    if '--knight' in sys.argv and hero!='knight':continue
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.render.fps=30
-    kn=hero=='knight';sk=hero=='skeleton';gb=hero=='goblin'
+    kn=hero=='knight';sk=hero=='skeleton';nox=hero=='nox';gb=hero=='goblin' or nox
     vertices=[];faces=[];slots=[];colors=[];bones={};skin={}
-    sea=aqua if kn else 'lff5b12'
+    sea=aqua if kn or nox else 'lff5b12'
     fabric,fold=(blue,'s255194') if kn else (red,scarlet) if sk else (hide,tan)
+    if nox:fabric,fold=('s008886','s42dddd')
     legs();body();helm();arms()
     rig=build()
     for name,length in [('walk',24),('attack',20),('hit',16),('interact',36),('idle',72)]:

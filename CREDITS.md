@@ -41,3 +41,7 @@ Nouvelle partition orchestrale originale, mécanisme de verrouillage, ouverture 
 ## Les Marches de Cendre · 7.2
 
 Créations originales pour MaDeC Games. Le chevalier, le squelette et le gobelin sont modélisés, armaturés et animés dans Blender avec le générateur [models72/build.py](models72/build.py). Les cinq clips de chaque figurine sont lus et interpolés dans Three.js. Le relief, les constructions, la végétation et les marqueurs sont générés par [terrain72.js](v4/terrain72.js) et [world72.js](v4/world72.js). Ce mode réutilise les pistes et effets de Ringfall.
+
+## La prison de verre · 7.3
+
+Nox, son bâton et sa fiole, la hache et la masse du chevalier ont été créés dans Blender avec [le générateur des figurines](models72/build.py). Les salles, braseros, dalles et gravures sont des géométries originales créées dans [terrain72.js](v4/terrain72.js).

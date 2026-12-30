@@ -34,7 +34,7 @@ const wait = (t) => new Promise((r) => setTimeout(r, t))
 export function openWorld(w, opts, save, sound, leave, battle, restart) {
   const root = $('#overland')
   root.innerHTML = `<canvas aria-label="Carte des Marches"></canvas>
- <div class="crest72"><button id="leave72" aria-label="Menu">‹</button><div>Les Marches de Cendre<small id="day72"></small></div><button id="guide72" aria-label="Guide">?</button></div>
+ <div class="crest72"><button id="leave72" aria-label="Menu">‹</button><div><span id="region73"></span><small id="day72"></small></div><button id="guide72" aria-label="Guide">?</button></div>
  <button id="track72"></button>
  <div class="lens72"><button aria-label="Zoom avant">+</button><button aria-label="Zoom arrière">−</button><button aria-label="Tourner">${icon('tour')}</button><button aria-label="Recentrer">${icon('centre')}</button></div>
  <div id="note72" role="status"></div>
@@ -65,6 +65,9 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       id = selected ?? w.pos,
       route = pathTo(w, id),
       d = describe(w, id)
+    $('#region73').textContent = w.surface
+      ? 'La prison de verre'
+      : 'Les Marches de Cendre'
     goal = q.goal
     map.show({ ...structuredClone(w), look: g, goal }, selected, route)
     $('#day72').innerHTML =
@@ -91,7 +94,11 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       '</b><small>' +
       (here
         ? d.actions.length
-          ? d.text
+          ? w.surface && w.pos === 0 && !w.keyUsed
+            ? 'Touchez la cage ou la forge pour comparer les deux choix.'
+            : w.cells[w.pos].site?.key === 'home'
+              ? 'Explorez le village ou descendez dans la prison de verre.'
+              : d.text
           : 'Touchez une case pour préparer le trajet.'
         : route.length
           ? (w.seen.includes(id) ? d.text : 'Frontière inconnue') +
@@ -234,6 +241,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
           save()
           box.close()
           render()
+          if (['up', 'down'].includes(b.dataset.visit)) map.center()
           if (w.fight) return encounter()
           map.action('interact')
           sound.play('tap')
@@ -244,23 +252,32 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   function journal() {
     const box = sheet(
       'Journal de route',
-      quests(w)
-        .map(
-          (q, i) =>
-            (i === 6 ? '<h3>Quêtes annexes</h3>' : '') +
-            (q.done
-              ? '<p>✓ ' + q.title + '</p>'
-              : '<button data-goal="' +
-                q.goal +
-                '">' +
-                q.title +
-                '<small>' +
-                q.text +
-                ' ' +
-                direction(w, q.goal) +
-                '</small></button>'),
-        )
-        .join(''),
+      (w.nox ? '<p>Nox · +3 PV après chaque victoire</p>' : '') +
+        (!w.surface && !w.depths?.cells[6].site.done
+          ? '<button data-goal="' +
+            w.cells.find((c) => c.site?.key === 'home').id +
+            '">La prison de verre<small>Donjon sous Brumelande · Voir le chemin</small></button>'
+          : '') +
+        quests(w)
+          .filter(
+            (q) => w.surface || q.done || q.title !== 'La prison de verre',
+          )
+          .map(
+            (q, i) =>
+              (i === 6 && !w.surface ? '<h3>Quêtes annexes</h3>' : '') +
+              (q.done
+                ? '<p>✓ ' + q.title + '</p>'
+                : '<button data-goal="' +
+                  q.goal +
+                  '">' +
+                  q.title +
+                  '<small>' +
+                  q.text +
+                  ' ' +
+                  direction(w, q.goal) +
+                  '</small></button>'),
+          )
+          .join(''),
     )
     box.querySelectorAll('[data-goal]').forEach(
       (b) =>
@@ -338,8 +355,11 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   $('#bag72').onclick = () => bag()
   $('#guide72').onclick = () => {
     sheet(
-      'Les Marches',
-      '<p>Touchez une case, puis confirmez le trajet. Touchez votre quête pour tracer la route. Les patrouilles se déplacent tous les deux pas et engagent le combat au contact.</p><p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
+      w.surface ? 'La prison de verre' : 'Les Marches',
+      (w.surface
+        ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. En cas de défaite, vos choix sont conservés.</p>'
+        : '<p>La prison de verre est accessible dans le village de Brumelande, depuis Explorer.</p>') +
+        '<p>Touchez une case, puis confirmez le trajet. Touchez votre quête pour tracer la route. Les patrouilles se déplacent tous les deux pas et engagent le combat au contact.</p><p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
     $('#again72').onclick = () => {
       sheet(

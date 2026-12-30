@@ -7,6 +7,7 @@ const files = {
   knight: 'assets/knight.glb',
   skeleton: 'assets/skeleton.glb',
   goblin: 'assets/goblin.glb',
+  nox: 'assets/nox.glb',
 }
 
 // One immutable source per character. Each miniature has its own pose and mixer.
@@ -55,11 +56,26 @@ export async function actor72(type = 'knight') {
   mixer.addEventListener('finished', ({ action }) => {
     if (action === current) play('idle')
   })
+  const sword = actor.getObjectByName('Sword'),
+    axe = actor.getObjectByName('Axe'),
+    mace = actor.getObjectByName('Mace')
+  const personal = []
+  if (type === 'knight')
+    actor.traverse((obj) => {
+      if (obj.isSkinnedMesh) {
+        obj.material = obj.material.clone()
+        personal.push(obj.material)
+      }
+    })
   const blade = actor.getObjectByName('Sigil')
   const crest = actor.getObjectByName('Crest')
   let equipment = { weapon: 0, armor: 0 }
   function dress() {
-    blade?.scale.setScalar(equipment.weapon > 0 ? 1 : 0.001)
+    const n = equipment.weapon
+    sword?.scale.setScalar(n === 2 || n === 5 ? 0.001 : 1)
+    axe?.scale.setScalar(n === 5 ? 1 : 0.001)
+    mace?.scale.setScalar(n === 2 ? 1 : 0.001)
+    blade?.scale.setScalar(n > 0 && n !== 2 && n !== 5 ? 1 : 0.001)
     crest?.scale.setScalar(equipment.armor > 0 ? 1 : 0.001)
   }
   root.userData = {
@@ -70,9 +86,24 @@ export async function actor72(type = 'knight') {
     },
     equip(items) {
       equipment = { ...equipment, ...items }
+      for (const m of personal) {
+        if (m.name.startsWith('Métal'))
+          m.color.setHex(
+            [0xffffff, 0xffd294, 0xb8dbff, 0xa9ffcd, 0x78edff, 0xff8862][
+              equipment.armor
+            ] ?? 0xffffff,
+          )
+        if (m.name.startsWith('Opale'))
+          m.emissive.setHex(
+            [0x0480b1, 0x2cabcc, 0xff7231, 0xf23419, 0xfdd252, 0xff470d][
+              equipment.weapon
+            ] ?? 0x0480b1,
+          )
+      }
       dress()
     },
     dispose() {
+      personal.forEach((m) => m.dispose())
       mixer.stopAllAction()
       mixer.uncacheRoot(actor)
       skeletons.forEach((s) => s.dispose())

@@ -157,7 +157,8 @@
 }
 #note72:not(:empty) {
   position: absolute;
-  bottom: 30%;
+  bottom: 24%;
+  pointer-events: none;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;

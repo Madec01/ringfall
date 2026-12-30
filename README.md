@@ -4,6 +4,14 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
+## Version 7.3.0 · La prison de verre
+
+Dans **Aventure → Brumelande → Explorer**, choisissez **Descendre**. Depuis une autre région des Marches, ouvrez le journal et touchez **La prison de verre** pour retrouver l’entrée. Aucune réinitialisation nécessaire.
+
+Sept salles à explorer. La clé de verre ouvre une seule serrure. Libérer Nox permet de récupérer jusqu’à 3 PV après chaque victoire dans cette aventure. Ouvrir la forge donne une hache qui renforce les attaques et les gardes une fois équipée. À la cloche, le sort des mineurs et la santé du Prévôt dépendent de votre décision. Une source et un geôlier facultatif permettent de préparer le combat.
+
+[Captures et figurines](screenshots/v73) · Pour tester le parcours du donjon, ajoutez `VAULT=1` à la commande tactile ci-dessous. Le test prend la hache en largeur 320 et libère Nox aux autres formats.
+
 ## Version 7.2.0 · Les Marches de Cendre
 
 Dans **Aventure**, touchez l’étoile près de Brumelande ou le nom de la quête, puis **Se déplacer**. Ouvrez la malle et dirigez-vous vers la Tour du Corbeau. Le journal permet de viser une quête secondaire à tout moment. Faites glisser la carte pour explorer, pincez pour zoomer et utilisez la cible pour retrouver le chevalier et le nord.
