@@ -358,5 +358,27 @@ export function audio(opt, prefix = '') {
     if (kind === 'align' || kind === 'resonate' || kind === 'invert')
       hit(offset, length, 0.34, rate * 1.35, 0.14)
   }
-  return { levels, play, realm, controls, score, accent, impact }
+  // The game print carries independent mono score and Foley channels.
+  function film(video) {
+    init()
+    const src = ctx.createMediaElementSource(video)
+    const split = ctx.createChannelSplitter(2)
+    src.connect(split)
+    split.connect(music, 0)
+    split.connect(fx, 1)
+    const muteBed = () => {
+      for (const bus of [menuMix, duelMix, phaseMix]) {
+        bus.gain.cancelScheduledValues(ctx.currentTime)
+        bus.gain.setTargetAtTime(0, ctx.currentTime, 0.06)
+      }
+    }
+    video.addEventListener('playing', muteBed)
+    return () => {
+      video.removeEventListener('playing', muteBed)
+      src.disconnect()
+      split.disconnect()
+      arrange()
+    }
+  }
+  return { film, levels, play, realm, controls, score, accent, impact }
 }

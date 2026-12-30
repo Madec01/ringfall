@@ -27,3 +27,9 @@ Illustration d’accueil, coffret, décors des royaumes et huit planches origina
 ## Édition 6.3
 
 **La scission**, 48 secondes, `assets/scission.mp3`. Composition et enregistrement instrumentaux originaux créés ensemble avec OpenAI Sound pour la seconde phase des combats. Cordes, cuivres et cloches. Ajustement de niveau et fondus sur les extrémités de la boucle. Les sons du mécanisme proviennent de la banque originale du jeu.
+
+## Édition 6.5.1 · Le Sceau
+
+Coffre, astrolabe, chapelle, dos de cartes et animation originale de Ringpack réalisés pour MaDeC Games dans Blender 4.3.2 avec Cycles. Débruitage Open Image Denoise, composition lumineuse et encodage FFmpeg. Les illustrations révélées sont celles de la collection Ringfall.
+
+**Le Sceau**, 7,5 secondes. Musique instrumentale originale de chambre aux timbres acoustiques et bruitages de coffre créés séparément avec OpenAI Sound. Les sons sont générés. Aucun enregistrement de musiciens en studio ni extrait de musique préexistante n’a été utilisé.

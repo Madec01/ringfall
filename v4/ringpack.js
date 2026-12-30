@@ -90,21 +90,3 @@ export function bonusView(p, card) {
  ${item ? '<div>' + item + '</div>' : ''}${g.holo != null ? '<div class="pFoilText">✦ Hologramme · ' + card(g.holo).name + '</div>' : ''}
  </div>`
 }
-export function vault(rank = 1, opening = false) {
-  const sparks = Array.from(
-    { length: 24 },
-    (_, i) =>
-      '<em style="--turn:' +
-      i * 15 +
-      'deg;--reach:' +
-      (45 + ((i * 13) % 65)) +
-      'px;--wait:' +
-      ((i * 3) % 11) * 0.018 +
-      '"></em>',
-  ).join('')
-  return `<div class="pVault rank${rank}${opening ? ' pRelease' : ''}" aria-hidden="true">
- <div class="pSky"></div><div class="pWatch"><i></i><i></i><i></i></div>
- <div class="pReliquary"><div class="pBowl"></div><div class="pDepth"></div><div class="pCrown"></div><div class="pLatch"></div><div class="pLight"></div></div>
- ${opening ? '<div class="pSparks">' + sparks + '</div>' : ''}
- </div>`
-}

@@ -1,10 +1,10 @@
+import { unseal } from './seal.js'
 import {
   initGifts,
   upgradeCost,
   upgrade,
   extras,
   bonusView,
-  vault,
   ornaments,
 } from './ringpack.js'
 import { runes } from './runes.js'
@@ -300,8 +300,7 @@ export function collection(data, save, sound, leave, category = 0) {
   let tab = p.packs && !category ? 'Coffres' : 'Cartes',
     filter = 'all',
     rarity = '',
-    reveal = false,
-    animate = false
+    reveal = false
   let skin = p.skins.includes(p.baseOutfit)
     ? p.baseOutfit
     : Math.max(
@@ -419,21 +418,11 @@ export function collection(data, save, sound, leave, category = 0) {
   }
   function chest() {
     const pity = 8 - p.pity
-    const peak = Math.max(
-      0,
-      ...p.last.map((d) => inventoryCard(d.id).rarity),
-      p.gifts?.unlocked ? runes[p.gifts.rune].rank : 0,
-    )
     return (
       (reveal
         ? '<h3>Ringpack nº ' +
           p.opened +
-          '</h3><div class="pDrop ' +
-          (animate ? 'pRolling' : '') +
-          '"><div class="pLoot ' +
-          (animate ? 'pReveal' : '') +
-          '">' +
-          (animate ? vault(peak, true) : '') +
+          '</h3><div class="pDrop"><div class="pLoot">' +
           p.last.map(mini).join('') +
           '</div>' +
           bonusView(p, inventoryCard) +
@@ -445,7 +434,7 @@ export function collection(data, save, sound, leave, category = 0) {
             .filter(Boolean)
             .join(' · ') +
           '</p><button id="pCollect">Fermer le coffre</button>'
-        : vault() +
+        : '<img class="sealPoster" src="assets/seal.webp" alt="Coffre à trois anneaux">' +
           '<h3>' +
           p.packs +
           ' Ringpack' +
@@ -609,7 +598,7 @@ export function collection(data, save, sound, leave, category = 0) {
       )
     bind('data-ptab', (k) => {
       tab = k
-      reveal = animate = false
+      reveal = false
       sound.play('tap')
       draw()
     })
@@ -699,40 +688,39 @@ export function collection(data, save, sound, leave, category = 0) {
       }
     }
     if (tab === 'Coffres') {
-      if (animate && !data.opts.reduced) {
-        const tick = data.opts.fast ? 0.37 : 1
-        const timers = [0.42, 0.84, 1.04, 1.23].map((at, i) =>
-          setTimeout(
-            () => {
-              if (!document.hidden) {
-                if (i === 0) sound.accent('align')
-                else if (i === 3) sound.accent('overload')
-                else sound.play('card')
-              }
-            },
-            1000 * at * tick,
-          ),
-        )
-        cleanup = () => timers.forEach(clearTimeout)
-      }
-      if ($('#pLast'))
-        $('#pLast').onclick = () => {
+      function openMovie() {
+        const faces = p.last
+          .map(({ id }) => {
+            const c = inventoryCard(id)
+            return (
+              '<div class="rank' +
+              c.rarity +
+              '">' +
+              (id < 60 ? art(id) : spellArt(id - 60)) +
+              '<b>' +
+              c.name +
+              '</b><small>' +
+              ranks[c.rarity] +
+              '</small></div>'
+            )
+          })
+          .join('')
+        unseal(data, sound, faces, (shown) => {
           reveal = true
-          animate = true
-          sound.play('assembly')
           draw()
-        }
+          if (!shown) $('.pLoot')?.classList.add('sealFaces')
+        })
+      }
+      if ($('#pLast')) $('#pLast').onclick = openMovie
       if ($('#pOpen'))
         $('#pOpen').onclick = () => {
           if (!openPack(p)) return
           save()
-          sound.play('assembly')
-          reveal = animate = true
-          draw()
+          openMovie()
         }
       if ($('#pCollect'))
         $('#pCollect').onclick = () => {
-          reveal = animate = false
+          reveal = false
           draw()
         }
     }

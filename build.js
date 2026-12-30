@@ -70,3 +70,7 @@ const worker = readFileSync('sw.js', 'utf8').replace(
 )
 const hash = createHash('sha256').update(worker).digest('hex').slice(0, 16)
 writeFileSync('dist/sw.js', worker.replace('VERSION', hash))
+// Keep download editions separate from the installed game's cache.
+mkdirSync('dist/cinema')
+for (const name of ['Le-Sceau.mp3', 'Le-Sceau.wav', 'Le-Sceau.blend', 'Ringpack.mp4'])
+  cpSync('cinema/' + name, 'dist/cinema/' + name)

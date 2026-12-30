@@ -6,6 +6,7 @@ function data(file) {
     png: 'image/png',
     woff2: 'font/woff2',
     mp3: 'audio/mpeg',
+    webm: 'video/webm',
   }[file.split('.').pop()]
   return (
     'data:' +
@@ -21,6 +22,8 @@ const js =
   ) +
   ';' +
   read('game.js')
+    .replaceAll('assets/seal.webm', () => data('assets/seal.webm'))
+    .replaceAll('assets/seal.webp', () => data('assets/seal.webp'))
     .replace(/assets\/(?:music|duel|vault|foley)\.mp3/g, (file) => data(file))
     .replaceAll('</script>', '<\\/script>')
 const css = read('style.css').replace(

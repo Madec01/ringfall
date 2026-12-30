@@ -160,289 +160,6 @@
 .pLoot {
   margin: 3dvh 0;
 }
-.pVault {
-  --rim: #f3c470;
-  width: min(93%, 36dvh, 350px);
-  position: relative;
-  aspect-ratio: 1;
-  margin: 0 auto;
-  pointer-events: none;
-  isolation: isolate;
-}
-.pVault.rank1 {
-  --rim: #80d9ff;
-}
-.pVault.rank2 {
-  --rim: #c599ff;
-}
-.pVault.rank3 {
-  --rim: #ffb031;
-}
-.pSky,
-.pWatch,
-.pWatch i,
-.pReliquary,
-.pSparks,
-.pBowl,
-.pCrown,
-.pDepth,
-.pLatch,
-.pLight {
-  position: absolute;
-  inset: 0;
-}
-.pSky {
-  background: radial-gradient(closest-side, var(--rim), transparent);
-  opacity: 0.32;
-}
-.pWatch i {
-  inset: 3%;
-  border-radius: 50%;
-  border: 1px solid #aa7348;
-  outline: 1px solid #493727;
-  outline-offset: 3px;
-  background: repeating-conic-gradient(
-    #eabd7a 0 1.5deg,
-    transparent 1.8deg 5deg
-  );
-  mask: radial-gradient(closest-side, transparent 91%, #000 92%);
-}
-.pWatch i + i {
-  inset: 8%;
-  border: 3px double var(--rim);
-  background: repeating-conic-gradient(
-    #a27741 0 7deg,
-    transparent 7.5deg 15deg
-  );
-}
-.pWatch i:last-child {
-  inset: 14%;
-  border: 1px solid #bd8f60;
-  background: repeating-conic-gradient(
-    var(--rim) 0 2deg,
-    transparent 3deg 30deg
-  );
-}
-.pMotion .pWatch i {
-  animation: pGear 36s linear infinite;
-}
-.pMotion .pWatch i + i {
-  animation: pGear 25s linear infinite reverse;
-}
-.pReliquary {
-  inset: 5% 8% -5%;
-  perspective: 520px;
-}
-.pCrown,
-.pBowl,
-.pLatch {
-  background: url(assets/chest.webp) center/100% 100% no-repeat;
-}
-.pCrown {
-  transform-origin: 50% 34%;
-  clip-path: polygon(
-    5% 34%,
-    5% 32%,
-    9% 29%,
-    11% 22%,
-    16% 19%,
-    27% 20%,
-    42% 17%,
-    47% 17%,
-    50% 13%,
-    53% 17%,
-    58% 17%,
-    73% 20%,
-    84% 19%,
-    89% 22%,
-    91% 29%,
-    95% 32%,
-    95% 34%
-  );
-}
-.pBowl {
-  clip-path: polygon(5% 33%, 95% 33%, 95% 62%, 97% 76%, 4% 76%, 5% 62%);
-  filter: drop-shadow(0 10px 12px #000);
-}
-.pDepth {
-  inset: 33.8% 6% 65%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--rim) 19%,
-    white 50%,
-    var(--rim) 81%,
-    transparent
-  );
-  box-shadow: 0 0 9px var(--rim);
-  border-radius: 50%;
-  opacity: 0.35;
-}
-.pLatch {
-  inset: 40% 40% 60% 40%;
-  aspect-ratio: 1;
-  bottom: auto;
-  background-size: 500% 500%;
-  border-radius: 50%;
-  box-shadow:
-    0 0 6px var(--rim),
-    0 0 0 1px #704229;
-}
-.pLight {
-  background: radial-gradient(
-    closest-side,
-    #fff,
-    var(--rim) 28%,
-    transparent 100%
-  );
-  mix-blend-mode: screen;
-  opacity: 0;
-  top: -24%;
-}
-.pSparks {
-  top: 43%;
-  left: 50%;
-}
-.pSparks em {
-  position: absolute;
-  width: 3px;
-  height: 7px;
-  box-shadow: 0 0 7px var(--rim);
-  background: #fff8dc;
-  border-radius: 50%;
-}
-.pRelease {
-  display: none;
-}
-.pMotion .pReveal {
-  position: relative;
-  perspective: 630px;
-}
-.pRolling {
-  --tempo: 1;
-}
-.pQuick .pRolling {
-  --tempo: 0.37;
-}
-.pMotion .pRelease {
-  display: block;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(84%, 29dvh);
-  z-index: 2;
-  animation: pDepart calc(1.48s * var(--tempo)) both;
-}
-.pMotion .pRelease .pWatch i {
-  animation: pGear calc(0.92s * var(--tempo)) cubic-bezier(0.3, 0.02, 0.1, 1.1)
-    both;
-}
-.pMotion .pRelease .pWatch i + i {
-  animation-direction: reverse;
-  animation-duration: calc(1.17s * var(--tempo));
-}
-.pMotion .pRelease .pLatch {
-  animation: pTurn calc(0.54s * var(--tempo)) both;
-}
-.pMotion .pRelease .pCrown {
-  animation: pLid calc(0.61s * var(--tempo)) calc(0.46s * var(--tempo)) both;
-}
-.pMotion .pRelease .pDepth {
-  animation: pBeam calc(0.6s * var(--tempo)) calc(0.4s * var(--tempo)) both;
-}
-.pMotion .pRelease .pLight {
-  animation: pLight calc(0.79s * var(--tempo)) calc(0.45s * var(--tempo)) both;
-}
-.pMotion .pRelease .pSparks em {
-  animation: pSpark calc(0.58s * var(--tempo))
-    calc((0.58 + var(--wait)) * 1s * var(--tempo)) both;
-}
-.pMotion .pReveal .pMini {
-  animation: pFan calc(0.72s * var(--tempo))
-    calc((0.83 + var(--i) * 0.17) * 1s * var(--tempo)) both;
-}
-.pMotion .pRolling .pGifts {
-  animation: pGift calc(0.56s * var(--tempo)) calc(1.54s * var(--tempo)) both;
-}
-@keyframes pGear {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes pTurn {
-  0% {
-    transform: rotate(0);
-  }
-  40% {
-    transform: rotate(-25deg);
-  }
-  85% {
-    transform: rotate(194deg);
-  }
-  100% {
-    transform: rotate(180deg);
-    box-shadow: 0 0 20px var(--rim);
-  }
-}
-@keyframes pLid {
-  0% {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-16%) rotateX(68deg);
-    filter: brightness(0.7);
-  }
-}
-@keyframes pBeam {
-  to {
-    transform: translateY(-500%) scaleY(13);
-    opacity: 1;
-  }
-}
-@keyframes pLight {
-  0% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  45% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.8);
-  }
-}
-@keyframes pSpark {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--turn)) translateY(0);
-  }
-  28% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: rotate(var(--turn)) translateY(var(--reach)) scale(0.4);
-  }
-}
-@keyframes pDepart {
-  0%,
-  32% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  47% {
-    transform: translate(-50%, -53%) scale(1.06);
-  }
-  61% {
-    opacity: 1;
-  }
-  85%,
-  100% {
-    transform: translate(-50%, -38%) scale(0.86);
-    opacity: 0;
-    visibility: hidden;
-  }
-}
 @keyframes pFan {
   0% {
     transform: translateX(calc((1 - var(--i)) * 104%)) translateY(4%)
@@ -639,4 +356,210 @@
 #overlay #pCraft {
   position: sticky;
   bottom: 0;
+}
+dialog.sealFilm {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 68dvh);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  background: #08050d;
+  color: #ffe1a4;
+  overflow: hidden;
+}
+.sealFilm::backdrop {
+  background: #08050df5;
+}
+.sealFilm[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.sealFilm .sealStage {
+  position: relative;
+  width: min(100%, 54dvh);
+  aspect-ratio: 4/5;
+  container-type: inline-size;
+}
+.sealFilm video {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 10%, black 89%, transparent);
+}
+.sealFilm header {
+  font:
+    600 clamp(24px, 4dvh, 38px) cin,
+    serif;
+  letter-spacing: 0.12em;
+  text-align: center;
+  padding: 1rem 0;
+}
+.sealFilm header small {
+  display: block;
+  font:
+    normal 16px ale,
+    sans-serif;
+  letter-spacing: 0.18em;
+}
+dialog.sealFilm button:not(#close) {
+  width: auto;
+  min-height: 46px;
+  padding: 8px 26px;
+  border: 1px solid #93734d;
+  border-radius: 22px;
+  color: #edce9c;
+  font:
+    18px ale,
+    sans-serif;
+  margin: 12px auto max(18px, env(safe-area-inset-bottom));
+}
+#collection.pMotion .sealFaces .pMini {
+  animation: pFan 0.52s ease-out calc(var(--i) * 0.095s) both;
+}
+.sealPoster {
+  width: min(94%, 38dvh, 350px);
+  height: min(34dvh, 325px);
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse, #000 53%, transparent 73%);
+}
+.sealDraw {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 2%;
+  justify-content: center;
+  perspective: 700px;
+  pointer-events: none;
+}
+.sealDraw > div {
+  --pause: 0;
+  width: 30%;
+  height: 44%;
+  border-radius: 1.55cqw;
+  border: 0.43cqw solid var(--rim, #d5aa64);
+  color: #fff3dd;
+  background: linear-gradient(150deg, #473645, #130d16 65%);
+  box-shadow:
+    inset 0 0 0 0.45cqw #160f18,
+    0 0 5cqw #0009,
+    0 0 2cqw var(--rim, #af824b);
+  overflow: hidden;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1cqw 1cqw 2cqw;
+  text-align: center;
+}
+.sealDraw > div:nth-child(2) {
+  --pause: 0.14;
+  z-index: 1;
+}
+.sealDraw > div:nth-child(3) {
+  --pause: 0.28;
+}
+.sealDraw b {
+  font: bold 3.8cqw/1 ale;
+}
+.sealDraw small {
+  font: 600 3.35cqw/1 ale;
+  color: var(--rim, #edc890);
+}
+.sealDraw .art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 1cqw;
+}
+.sealLight .sealDraw > div {
+  animation: sealFlip calc(0.62 * var(--speed))
+    calc(var(--pause) * var(--speed)) both;
+}
+.sealLight video {
+  animation: sealVeil calc(0.54 * var(--speed)) both;
+}
+@keyframes sealFlip {
+  from {
+    opacity: 0;
+    transform: translateY(-28%) rotateY(98deg) scale(1.09);
+    filter: brightness(2);
+  }
+  35% {
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(0) rotateY(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes sealVeil {
+  0% {
+    filter: none;
+  }
+  24% {
+    filter: brightness(1.44) blur(2px);
+  }
+  100% {
+    filter: brightness(0.34) blur(5px);
+  }
+}
+.pMotion .sealFaces + .pGifts {
+  animation: pGift 0.47s 0.32s both;
+}
+.sealDraw > div::before {
+  content: '';
+  position: absolute;
+  inset: 0.77cqw;
+  border: 1px solid var(--rim, #c79654);
+  border-radius: 1cqw;
+  opacity: 0.48;
+  pointer-events: none;
+}
+.sealDraw > div {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 30%, #7d5842, transparent 58%),
+    linear-gradient(125deg, #2c1f24, #15101d 81%);
+}
+.sealDraw .art {
+  position: relative;
+  border-bottom: 1px solid var(--rim, #c6985f);
+}
+.sealDraw .art::after {
+  content: '';
+  position: absolute;
+  bottom: -1.52cqw;
+  left: calc(50% - 1.4cqw);
+  width: 2.8cqw;
+  height: 2.8cqw;
+  transform: rotate(45deg);
+  background: linear-gradient(
+    115deg,
+    #fff3da,
+    var(--rim, #ffbd67) 38%,
+    #40232c
+  );
+  border: 1px solid #f9d692;
+  box-shadow: 0 0 2cqw #161018;
+}
+.sealDraw b {
+  padding: 1.55cqw 0.6cqw 0;
+  text-wrap: balance;
+}
+.sealDraw small {
+  letter-spacing: 0.035em;
 }
