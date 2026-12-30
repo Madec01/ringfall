@@ -113,8 +113,10 @@ try {
     await tap('#continue87')
     await tap('#bag72')
     await snap('bag')
-    await tap('[data-equip="0"]')
-    await tap('[data-equip="1"]')
+    await tap('[data-item="0"]')
+    await tap('#wear89')
+    await tap('[data-item="1"]')
+    await tap('#wear89')
     await tap('#close')
     const w = (await read()).ashes
     assert.ok(w.equipped.weapon)
@@ -213,6 +215,10 @@ try {
     assert.deepEqual(q.forged, [24])
     assert.equal(q.tale.end, 'woods')
     await tap('#bag72')
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#overlay strong')?.textContent === 'Chevalier',
+    )
     await snap('equip')
     await tap('#close')
     console.log('Forge OK')

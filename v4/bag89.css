@@ -1,0 +1,183 @@
+.art89 {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  background-image: url(assets/arms89.png);
+  background-size: 500% 600%;
+  border-radius: 8px;
+}
+.item87 .art89 {
+  width: clamp(94px, 17dvh, 159px);
+  margin: 14px auto;
+  border: 1px solid currentColor;
+  box-shadow: 0 0 25px #d695482e;
+}
+[data-grade='Légendaire'] {
+  color: #ffcb5c;
+}
+[data-grade='Rare'] {
+  color: #8ce4fc;
+}
+[data-grade='Épique'] {
+  color: #e9a1fc;
+}
+#overlay.bag89 {
+  padding: 10px 12px;
+  width: min(97vw, 440px);
+  max-height: 97dvh;
+  background: linear-gradient(164deg, #302333, #100e18 63%);
+  scroll-padding-bottom: 50px;
+}
+#overlay.bag89 h2 {
+  margin: 4px 0 11px;
+}
+#overlay.bag89 button:not(#close) {
+  margin: 0;
+  padding: 4px;
+  font: 17px ale;
+  line-height: 1.04;
+}
+#overlay.bag89 #effigy81 {
+  height: clamp(145px, calc(92dvh - 398px), 343px) !important;
+}
+#overlay.bag89 .tools89 {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: grid;
+  gap: 4px;
+}
+#overlay.bag89 .tools89 button {
+  font: 15px ale;
+  background: #17101bcc;
+  width: 58px;
+}
+#overlay.bag89 #zoom83 {
+  font: 24px ale;
+}
+.numbers89,
+.tabs89,
+.controls89 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.numbers89 {
+  justify-content: space-evenly;
+  padding: 9px 0;
+  flex-wrap: wrap;
+  font: clamp(15px, 4.2vw, 18px) ale;
+}
+#overlay.bag89 button[aria-pressed='true']:not([data-item]) {
+  color: #ffe49e;
+  background: #523929;
+  border-color: #ffc471;
+}
+.tabs89 button:disabled {
+  opacity: 0.5;
+}
+.strip89 {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  position: relative;
+  padding: 10px 3px;
+  scrollbar-width: thin;
+}
+#overlay.bag89 .strip89 button {
+  position: relative;
+  flex: 0 0 clamp(53px, 15vw, 70px);
+  border: 1px solid currentColor;
+  padding: 2px;
+  border-radius: 10px;
+}
+#overlay.bag89 .strip89 [aria-pressed='true'] {
+  outline: 2px solid #fff5c8;
+  outline-offset: 1px;
+}
+.strip89 em {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  background: #1a3e34;
+  color: #98ffde;
+  border: 1px solid #92dec8;
+  font: 700 15px ale;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+}
+.info89 {
+  font: 17px/1.12 ale;
+  text-wrap: pretty;
+  padding: 2px 0 5px;
+}
+.info89 small,
+.wallet89 {
+  font: 15px ale;
+}
+.info89 h3 {
+  margin: 3px 0;
+  font: 19px cin;
+}
+.info89 strong {
+  display: block;
+  color: #ffdd9c;
+  margin-top: 3px;
+}
+.bonus89 {
+  color: #9ce3d6;
+  margin-top: 5px;
+}
+.wallet89 {
+  display: block;
+  color: #d9b894;
+  padding: 3px 0;
+}
+.controls89 {
+  position: sticky;
+  bottom: -10px;
+  background: #110d18;
+  padding: 4px 0;
+}
+.controls89:empty {
+  display: none;
+}
+#overlay.bag89 .controls89 .primary {
+  font-weight: bold;
+  font-size: 18px;
+}
+@keyframes rise89 {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-8deg);
+  }
+  65% {
+    transform: scale(1.05);
+    filter: brightness(1.6) drop-shadow(0 0 14px #f7a832);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prize87:not(.still) .art89,
+  .shine89 {
+    animation: rise89 0.74s ease-out;
+  }
+  .prize87:not(.still) [data-grade='Légendaire'] .art89 {
+    animation-duration: 1.25s;
+    box-shadow: 0 0 28px #ffa72b70;
+  }
+}
+@media (max-height: 650px) {
+  #overlay.bag89 {
+    padding: 7px 9px;
+  }
+  .info89 {
+    font-size: 16px;
+  }
+  .numbers89 {
+    padding: 5px 0;
+  }
+  #overlay.bag89 .controls89 button {
+    font-size: 15px;
+  }
+}

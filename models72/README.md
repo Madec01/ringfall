@@ -1,4 +1,4 @@
-# Les effigies · fabrication 8.6
+# Les effigies · fabrication 8.9
 
 Les cinq fichiers Blender contiennent les modèles de galerie et leur armature. Les douze actions sont accessibles depuis l’éditeur d’actions. Les retouches reproductibles se font dans `build.py`. Relancer avec `--blend` remplace les projets générés, donc conserver à part toute sculpture modifiée à la main.
 
@@ -14,7 +14,7 @@ Ajouter `--knight` pour fabriquer le chevalier seul. Chaque export GLB utilise d
 
 | Triangles | Marches | Combat | Galerie |
 |---|---:|---:|---:|
-| Chevalier | 9 172 | 20 308 | 92 334 |
+| Chevalier | 9 580 | 20 924 | 94 302 |
 | Gardien | 6 192 | 12 888 | 71 070 |
 | Squelette | 5 814 | 10 088 | 28 038 |
 | Gobelin | 6 072 | 10 890 | 29 930 |

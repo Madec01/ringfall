@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 8.8.0.
+Jeu original pour MaDeC Games, version 8.9.0.
+
+## Arsenal d’Orme
+
+Illustrations originales des équipements créées pour Ringfall avec OpenAI Image Generation et regroupées dans `assets/arms89.png`. Marteau solaire modélisé dans Blender par le script `models72/build.py` et intégré aux trois variantes du chevalier.
 
 ## Habitants des Marches
 

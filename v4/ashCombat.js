@@ -29,6 +29,7 @@ export function ashRun(data) {
     attack: gear.attack + (f.effect?.attack || 0),
     guard: gear.guard + (f.effect?.guard || 0),
     armor: gear.armor,
+    armorId: w.equipped.armor,
     weapon: gear.weapon,
     ornaments: { ...w.ornaments },
     boots: w.equipped.charm === 22,
@@ -75,6 +76,8 @@ export function settleAsh(data, next) {
   if (!w.fight || !next.result) return
   const boss = w.fight.type === 'boss'
   const win = next.result === 'Victoire'
+  const loot = w.fight.loot
+  if (win && loot != null && !w.bag.includes(loot)) w.run.loot89 = loot
   const result = resolveAshes(w, win, next.units[0].hp)
   let extra = ''
   if (win) {

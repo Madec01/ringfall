@@ -164,15 +164,26 @@ export async function actor72(type = 'knight', tier = 'battle') {
       for (const m of personal) {
         if (m.name.startsWith('Métal'))
           m.color.setHex(
-            [0xffffff, 0xffd294, 0xb8dbff, 0xa9ffcd, 0x78edff, 0xff8862][
-              equipment.armor
-            ] ?? 0xffffff,
+            { 17: 0xe49982, 21: 0xcc99ff }[equipment.armorId] ??
+              [0xffffff, 0xffd294, 0xb8dbff, 0xa9ffcd, 0x78edff, 0xff8862][
+                equipment.armor
+              ] ??
+              0xffffff,
           )
         if (m.name.startsWith('Opale'))
           m.emissive.setHex(
-            [0x0480b1, 0x2cabcc, 0xff7231, 0xf23419, 0xfdd252, 0xff470d][
-              equipment.weapon
-            ] ?? 0x0480b1,
+            {
+              16: 0xffe6ad,
+              19: 0x11e9eb,
+              24: 0x39c664,
+              25: 0xe43512,
+              26: 0xb981ff,
+              27: 0xffb60a,
+            }[equipment.itemId] ??
+              [0x0480b1, 0x2cabcc, 0xff7231, 0xf23419, 0xfdd252, 0xff470d][
+                equipment.weapon
+              ] ??
+              0x0480b1,
           )
       }
       gear?.apply(equipment)

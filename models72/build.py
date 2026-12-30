@@ -431,6 +431,22 @@ def weapon(p):
     rod(at(0,-.265),at(0,.177),.036,glove)
     ball(at(0,-.239),.066,.062,.062,gold)
     if kn:
+        if not guard:
+            pivot('Hammer','HandR',p)
+            rod(at(0,.15),at(0,.936),.047,iron)
+            for h in (.18,.29,.4,.51,.86):rod(at(0,h),at(0,h+.047),.063,gold)
+            def slab(w,h,b,y,d,c):
+                plate([at(i,.716+j,y) for i,j in [(-w+b,h),(w-b,h),(w,h-b),(w,-h+b),(w-b,-h),(-w+b,-h),(-w,-h+b),(-w,h-b)]],c,d)
+            slab(.308,.152,.04,-.119,.238,bronze)
+            slab(.275,.119,.03,-.13,.26,iron)
+            for i in (-1,1):
+                for x1 in (.21,.29):
+                    rod(at(i*x1,.583),at(i*x1,.851),.047,gold)
+                for j in (-1,1):
+                    rod(at(0,.716,j*.14),at(i*.209,.81,j*.14),.013,rim)
+                    rod(at(0,.716,j*.14),at(i*.209,.62,j*.14),.013,rim)
+            ball(at(0,.716),.128,.168,.126,gold)
+            jewel(*at(0,.716,-.18),.085,.106,aqua)
         pivot('Mace','HandR',p)
         rod(at(0,.15),at(0,.74),.052,iron)
         for h in (.18,.55,.72):rod(at(0,h),at(0,h+.052),.077,gold)

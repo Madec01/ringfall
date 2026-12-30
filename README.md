@@ -4,6 +4,24 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 8.9.0 · L’arsenal d’Orme
+
+Dans **Aventure → Sac**, touchez un objet pour l’essayer, faites pivoter le chevalier et comparez attaque, garde et PV maximum. Seul **Équiper** valide le changement. **Tenue** permet d’essayer plusieurs pièces à la fois. Baisser les PV maximum peut faire perdre des PV actuels. Retirer puis remettre une pièce ne soigne pas.
+
+Après **Le dernier sonneur**, retournez à Brumelande. **Forge et recyclage** ouvre le plan du Marteau solaire. Une pièce commune, rare ou épique rapporte respectivement 1, 2 ou 3 unités de métal. Le recyclage détruit aussi son amélioration. Les objets portés, les pièces de départ et les légendaires sont protégés. Orme demande 6 unités pour le marteau et 2 pour améliorer une arme ou une armure portée. Le paiement en or reste possible, avec une seule amélioration par pièce tous modes de paiement confondus.
+
+| Ensemble | Pièces | Bonus |
+| --- | --- | --- |
+| Veille du guet | Épée du guet et Brigandine | +4 PV max. |
+| Lisière | Arc de la lisière et Bottes du rôdeur | +1 garde |
+| Ronces | Dagues de suie et Cotte d’épines | +1 attaque |
+| Marée haute | Glaive des marées et Dent de requin | +1 garde |
+| Prévôt | Hache du guet et Cuirasse du Prévôt | +4 PV max. |
+| Solstice | Marteau solaire et Cerf d’argent | +1 attaque |
+| Givre | Bâton du veilleur et Cuirasse de givre | +1 garde |
+
+Le test tactile `OFFLINE=1 WIDTH=320 node v4/bag89.mjs` utilise Chromium et une sauvegarde de démonstration isolée. Il attend le jeu à `http://localhost:3575/` ou à l’adresse fournie par `URL`.
+
 ## Version 8.8.0 · Le dernier sonneur
 
 Dans **Aventure**, ouvrez **Explorer** à Brumelande et choisissez **Chercher Orme**. Vous pouvez commencer même si la malle est ouverte ou si la Sentinelle a été vaincue. Le journal permet de viser une autre destination. Le trajet proposé reste à valider.

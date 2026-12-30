@@ -1,3 +1,5 @@
+import { badge as lootBadge } from './loot89.js'
+import { items as travelItems } from './ashes.js'
 import { decorate } from './emblems86.js'
 import { converge } from './convergence.js'
 import { classWeapon, tagName } from './techniques.js'
@@ -1860,7 +1862,14 @@ function result() {
   if (roaming) {
     const d = modal(
       s.result,
-      '<p>' +
+      (currentRun().loot89 != null
+        ? '<section class="prize87 ' +
+          (opts.reduced ? 'still' : '') +
+          '">' +
+          lootBadge(travelItems[currentRun().loot89], data.ashes) +
+          '</section>'
+        : '') +
+        '<p>' +
         s.ash.name +
         ' · ' +
         s.turn +

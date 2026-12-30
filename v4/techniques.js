@@ -35,6 +35,12 @@ export const styles = {
   ],
   25: ['Dagues de suie', '+1 dégât contre une cible sans garde', 'Dagues'],
   26: ['Bâton du veilleur', 'Attaques élémentaires +1', 'Sort', 'Arc'],
+  27: [
+    'Marteau solaire',
+    'Brise 2 protections et donne 1 de garde par attaque',
+    'Soleil',
+    'Marteau',
+  ],
   30: ['Arc', 'Les techniques de tir gagnent 2 dégâts', 'Arc', 'Arc'],
   31: ['Dagues', '+1 dégât contre une cible sans garde', 'Dagues'],
   32: ['Bâton', 'Attaques élémentaires +1', 'Sort'],
@@ -75,6 +81,10 @@ export function technique(s, actor, target, c, family, parts) {
       break
     case 'Pas':
       if (s.origin != null && s.origin !== s.units[actor].slot) x.value += 2
+      break
+    case 'Soleil':
+      x.shatter = (x.shatter || 0) + 2
+      x.selfGuard = (x.selfGuard || 0) + 1
       break
     case 'Choc':
     case 'Marteau':

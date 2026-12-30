@@ -23,6 +23,7 @@ export const weaponShape = (id) =>
     24: 'Bow',
     25: 'Knife',
     26: 'Staff',
+    27: 'Hammer',
     30: 'Bow',
     31: 'Knife',
     32: 'Staff',
@@ -56,6 +57,7 @@ export function fittings(actor) {
   const names = [
     'Sword',
     'Mace',
+    'Hammer',
     'Axe',
     'Bow',
     'Staff',
@@ -92,7 +94,7 @@ export function fittings(actor) {
       shape = weaponShape(g.itemId ?? { 2: 2, 5: 20 }[g.weapon])
       const two = ['Knife', 'Staff', 'Bow'].includes(shape),
         o = g.ornaments || {}
-      for (const k of ['Sword', 'Mace', 'Axe', 'Bow', 'Staff'])
+      for (const k of ['Sword', 'Mace', 'Axe', 'Bow', 'Staff', 'Hammer'])
         show(k, k === shape)
       show('Handle', !two)
       show('Hilt', !two)

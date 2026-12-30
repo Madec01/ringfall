@@ -33,7 +33,7 @@ export function studioButton(box, items, back) {
 }
 export function openStudio(items, back, fit = null) {
   const d = modal(
-    fit ? 'Essayage' : 'Les effigies',
+    fit?.bag ? 'Équipement' : fit ? 'Essayage' : 'Les effigies',
     `
     <div style="position:relative;background:radial-gradient(ellipse at 50% 40%,#483d49,#1c1624 57%,#0b0910);border-radius:1em;overflow:hidden">
     <button id="zoom83" style="position:absolute;top:3px;right:9px;width:45px;z-index:1" aria-label="Gros plan" aria-pressed="false">＋</button><canvas aria-label="Tourner la miniature" id="effigy81" style="position:static;transform:none;width:100%;height:clamp(170px,calc(90dvh - 322px),min(46dvh,405px));touch-action:none;display:block"></canvas>
@@ -127,7 +127,7 @@ export function openStudio(items, back, fit = null) {
       model = next
       if (type === 'knight') model.userData.equip(items)
       stage.add(model)
-      stage.rotation.y = 0.37
+      stage.rotation.y = fit?.bag ? -0.36 : 0.37
       label.textContent = cast[type]
       play()
     } catch {
@@ -232,6 +232,7 @@ export function openStudio(items, back, fit = null) {
       },
     )
   }
+  if (fit?.bag && reduced) d.classList.add('still89')
   load(0)
   resize()
   frame = requestAnimationFrame(draw)

@@ -1,8 +1,9 @@
 import { sky } from './sky88.js'
 import { speaker, roadside, roadBlocked } from './stories87.js'
 import { panel, standing, badge } from './encounters87.js'
-import { appearance, fitting } from './fitting85.js'
-import { studioButton, openStudio } from './studio81.js'
+import { appearance } from './fitting85.js'
+import { bag89 } from './bag89.js'
+import { forgeOpen } from './loot89.js'
 import {
   migrate,
   remaining,
@@ -29,10 +30,8 @@ import {
   stats,
   items,
   equip,
-  sell,
   quests,
   objective,
-  rewardPrice,
 } from './ashes.js'
 
 const icons = {
@@ -480,6 +479,12 @@ export function openWorld(
           )
           .join(''),
     )
+    if (forgeOpen(w)) {
+      const smith = document.createElement('button')
+      smith.textContent = 'Forge et recyclage · ' + (w.metal || 0) + ' métal'
+      smith.onclick = () => bag(true)
+      box.querySelector('[data-visit]').before(smith)
+    }
     const stock = box.querySelectorAll('[data-visit^="buy"]')
     if (stock.length) {
       const shop = document.createElement('details')
@@ -623,85 +628,8 @@ export function openWorld(
       ? '<small class="diff87">' + changes.join(' · ') + '</small>'
       : ''
   }
-  function bag(msg = '') {
-    const g = stats(w),
-      village = w.cells[w.pos].site?.kind === 'village'
-    const box = sheet(
-      'Sac du chevalier',
-      '<p>Attaque +' +
-        g.attack +
-        ' · Garde +' +
-        g.guard +
-        ' · ' +
-        g.max +
-        ' PV max. · ' +
-        w.gold +
-        ' or</p><p>' +
-        (msg ||
-          'Les bonus s’appliquent à vos cartes de roue. Vente au village.') +
-        '</p>' +
-        w.bag
-          .map((id) => {
-            const m = items[id],
-              old = items[w.equipped[m.slot]],
-              on = old === m
-            return (
-              '<section>' +
-              badge(m, w) +
-              '<b>' +
-              m.name +
-              '</b> · ' +
-              { weapon: 'Arme', armor: 'Armure', charm: 'Talisman' }[m.slot] +
-              '<small>' +
-              m.desc +
-              '</small>' +
-              (on ? '' : compare(w, id)) +
-              (on
-                ? '◆ Équipé'
-                : '<button data-equip="' +
-                  id +
-                  '">Équiper' +
-                  (old ? ' à la place de ' + old.name : '') +
-                  '</button>' +
-                  (village && rewardPrice(id)
-                    ? '<button data-sell="' +
-                      id +
-                      '">Vendre · ' +
-                      rewardPrice(id) +
-                      ' or</button>'
-                    : '')) +
-              '</section>'
-            )
-          })
-          .join(''),
-    )
-    studioButton(box, appearance(w, profile), () => bag(msg))
-    const fit = document.createElement('button')
-    fit.id = 'fit85'
-    fit.textContent = 'Essayer ma tenue en 3D'
-    box.querySelector('h2').after(fit)
-    fit.onclick = () =>
-      openStudio(
-        appearance(w, profile),
-        () => bag(),
-        fitting(w, profile, () => {
-          save()
-          render()
-          sound.play('move')
-        }),
-      )
-    box.querySelectorAll('[data-equip],[data-sell]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          const result = b.dataset.sell
-            ? sell(w, +b.dataset.sell)
-            : equip(w, +b.dataset.equip)
-          save()
-          render()
-          sound.play('move')
-          bag(result)
-        }),
-    )
+  function bag(forge = false) {
+    bag89(w, profile, save, sound, render, forge)
   }
   $('#leave72').onclick = () => exit(leave)
   $('#track72').onclick = () => track(goal)

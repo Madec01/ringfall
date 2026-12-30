@@ -1,3 +1,4 @@
+import { activeSuit, forgeOpen, yieldMetal } from './loot89.js'
 import { scenes, chooseStory, thread } from './stories87.js'
 import { styles } from './techniques.js'
 import {
@@ -312,6 +313,7 @@ export const items = [
   ['Arc de la lisière', 'weapon', 6, 1, 0, 0, 8],
   ['Dagues de suie', 'weapon', 7, 1, 0, 0, 12],
   ['Bâton du veilleur', 'weapon', 8, 1, 0, 2, 18],
+  ['Marteau solaire', 'weapon', 9, 2, 0, 0, 72],
 ].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
   id,
   name,
@@ -335,14 +337,15 @@ export const items = [
 for (const item of items)
   if (item.slot === 'weapon') item.desc += ' · ' + styles[item.id][1]
 export function stats(w) {
+  const set = activeSuit(w.equipped)
   const list = Object.values(w.equipped)
     .filter((id) => id != null)
     .map((id) => items[id])
-  const sum = (k) => list.reduce((v, m) => v + m[k], 0)
+  const sum = (k) => list.reduce((v, m) => v + m[k], set?.[k] || 0)
   return {
     weapon: items[w.equipped.weapon].tier,
     armor: items[w.equipped.armor].tier,
-    max: 32 + sum('hp'),
+    max: 32 + sum('hp') + (set?.max || 0),
     hp: w.hp,
     attack: sum('attack') + Number(!!w.forged?.includes(w.equipped.weapon)),
     guard: sum('guard') + Number(!!w.forged?.includes(w.equipped.armor)),
@@ -667,12 +670,46 @@ export function equip(w, id) {
   reveal(w)
   return item.name + ' équipé'
 }
+export function recycle(w, id) {
+  if (
+    !forgeOpen(w) ||
+    !w.bag.includes(id) ||
+    Object.values(w.equipped).includes(id) ||
+    !yieldMetal(items[id])
+  )
+    return ''
+  w.bag.splice(w.bag.indexOf(id), 1)
+  if (w.forged) w.forged = w.forged.filter((i) => i !== id)
+  const n = yieldMetal(items[id])
+  w.metal = (w.metal || 0) + n
+  return items[id].name + ' recyclé · +' + n + ' métal'
+}
+export function craft(w, id) {
+  if (!forgeOpen(w) || !(w.metal >= 2)) return ''
+  if (id === 27 && !w.bag.includes(id)) {
+    if (w.metal < 6) return ''
+    w.metal -= 6
+    w.bag.push(27)
+    return 'Marteau solaire créé · dans le sac'
+  }
+  if (
+    !Object.values(w.equipped).includes(id) ||
+    !w.bag.includes(id) ||
+    items[id].slot === 'charm' ||
+    w.forged?.includes(id)
+  )
+    return ''
+  w.metal -= 2
+  ;(w.forged ??= []).push(id)
+  return items[id].name + ' · Forgé +1'
+}
 export function sell(w, id) {
   if (
     w.fight ||
     w.cells[w.pos].site?.kind !== 'village' ||
     !w.bag.includes(id) ||
     Object.values(w.equipped).includes(id) ||
+    [4, 27].includes(id) ||
     !rewardPrice(id)
   )
     return 'Vente impossible'

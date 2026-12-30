@@ -89,16 +89,22 @@ test('Les trois modèles masquent les pièces incompatibles et la poignée de bo
     )
     const gear = fittings(scene)
     const visible = (key) => scene.getObjectByName(key).scale.x > 0.5
-    for (const itemId of [0, 1, 2, 3, 4, 16, 19, 20, 24, 25, 26]) {
+    for (const itemId of [0, 1, 2, 3, 4, 16, 19, 20, 24, 25, 26, 27]) {
       gear.apply({ itemId, ornaments: { round: true, wings: true } })
-      const armed = ['Mace', 'Axe', 'Bow', 'Staff', 'Sword', 'KnifeR'].filter(
-        visible,
-      )
+      const armed = [
+        'Hammer',
+        'Mace',
+        'Axe',
+        'Bow',
+        'Staff',
+        'Sword',
+        'KnifeR',
+      ].filter(visible)
       assert.deepEqual(armed, [
         weaponShape(itemId) === 'Knife' ? 'KnifeR' : weaponShape(itemId),
       ])
-      assert.equal(visible('Round'), itemId < 24)
-      assert.equal(visible('Handle'), itemId < 24)
+      assert.equal(visible('Round'), itemId < 24 || itemId === 27)
+      assert.equal(visible('Handle'), itemId < 24 || itemId === 27)
       assert.equal(visible('Kite'), false)
       assert.ok(visible('WingL'))
     }

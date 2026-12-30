@@ -6,6 +6,7 @@ export function appearance(w, profile) {
   return {
     ...stats(w),
     itemId: w.equipped.weapon,
+    armorId: w.equipped.armor,
     boots: w.equipped.charm === 22,
     ornaments: { ...w.ornaments },
     stones: [profile?.runeId, profile?.secondRune],
