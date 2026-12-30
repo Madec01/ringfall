@@ -1139,7 +1139,7 @@ function paint(delta = 0) {
           'Évitez les sièges marqués',
         ][s.lesson - 4]
     : s.ash
-      ? s.ash.name + ' · Attaque +' + s.ash.attack + ' · Garde +' + s.ash.guard
+      ? s.ash.name + (s.ash.terrain?' · '+s.ash.terrain:'') + ' · Attaque +' + s.ash.attack + ' · Garde +' + s.ash.guard
       : travelling
         ? data.trip.trail.length +
           1 +

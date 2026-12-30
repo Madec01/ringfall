@@ -174,11 +174,18 @@ export function terrain72(c, fog, cleared = false) {
   }
   const river = ['water', 'bridge'].includes(c.terrain) && !fog
   const ground = river ? -0.18 : y
-  const mount = c.terrain === 'mountain'
+  const mount = c.terrain === 'mountain' && !c.land
   const forest = c.terrain === 'forest'
-  const grass = forest
-    ? pick([0x426746, 0x426243, 0x34593b])
-    : pick([0x829c56, 0x78914a, 0x789c56, 0x8caa60])
+  const grass =
+    c.land === 'pass'
+      ? 0x9d9483
+      : c.land === 'marsh'
+        ? 0x3c7770
+        : c.land === 'road'
+          ? 0xb49261
+          : forest
+            ? pick([0x426746, 0x426243, 0x34593b])
+            : pick([0x829c56, 0x78914a, 0x789c56, 0x8caa60])
   const earth =
     c.terrain === 'vault'
       ? 0x312542

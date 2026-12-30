@@ -1,3 +1,4 @@
+import { sleep, remaining as left } from './travel76.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -38,7 +39,7 @@ test('Marches · la région est reproductible et les trente lieux sont accessibl
     assert.ok(w.cells.every((c, id) => c.id === id))
     assert.equal(
       new Set(w.enemies.flatMap((e) => e.route)).size,
-      w.enemies.length * 2,
+      w.enemies.reduce((n, u) => n + u.route.length, 0),
     )
     for (const u of w.enemies)
       for (const n of u.route) assert.ok(passable(w, n) && !w.cells[n].site)
@@ -155,6 +156,7 @@ test('Marches · exploration réelle de frontière en frontière jusqu’au boss
       const scout = { ...w, enemies: [], seen: w.cells.map((c) => c.id) }
       const next = pathTo(scout, goal)[0]
       assert.deepEqual(pathTo(w, next), [next])
+      if (left(w) < 3) sleep(w, stats(w).max)
       step(w, next)
       if (w.fight) victory(w)
       w = resume(w)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newWorld, act, resolveAshes, equip } from './ashes.js'
+import { newWorld, step, act, resolveAshes, equip } from './ashes.js'
 import { ashRun } from './ashCombat.js'
 import { starter } from './hand.js'
 import { wheels, maneuver, resolve } from './engine.js'
@@ -96,4 +96,33 @@ test('Marches · récompense unique après reprise, aucune modification du comba
   assert.equal(resume.profile.xp, 8)
   assert.equal(resume.ashes.hp, 17)
   assert.deepEqual(resume.run, data.run)
+})
+test('Le terrain annoncé se retrouve dans la rencontre et les bonus ne se cumulent pas', () => {
+  for (const terrain of ['forest', 'bridge', 'marsh', 'night']) {
+    const w = newWorld(317)
+    const u = w.enemies[0]
+    const n = u.pos
+    w.pos = w.cells[n].near[0]
+    w.cells[n].land = terrain === 'night' ? 'forest' : terrain
+    if (terrain === 'night') {
+      w.spent = 12
+      w.overtime = true
+    }
+    step(w, n)
+    const data = {
+      profile: { hero: 0, deck: starter() },
+      gear: ['swap', 'jump'],
+      index: 0,
+      sets: [{ ids: wheels[0] }],
+      ashes: w,
+    }
+    const s = ashRun(data).base
+    assert.equal(s.ash.terrain, w.fight.effect.text)
+    assert.equal(s.ash.attack, Number(terrain === 'forest'))
+    assert.equal(s.ash.guard, terrain === 'marsh' ? 2 : 0)
+    assert.equal(
+      s.units[1].shield,
+      terrain === 'night' ? 3 : terrain === 'bridge' ? 4 : 0,
+    )
+  }
 })

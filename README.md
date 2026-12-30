@@ -4,18 +4,19 @@
 
 Un jeu tactique en français de MaDeC Games. Construisez votre anneau de huit cartes puis utilisez deux points de manœuvre pour tourner la roue ou déplacer votre chevalier. Les adversaires jouent les mêmes cartes.
 
-## Version 7.4.1 · Les chemins des Marches
+## Version 7.5.0 · Les bivouacs des Marches
 
-Le paysage reprend les générateurs de végétation et d’architecture de Cent Saisons 2. La carte et les sauvegardes de Ringfall conservent leurs hexagones. [Vue élargie avec la brume levée pour le test](screenshots/v74/region393.png) · [Trajet sur petit écran](screenshots/v74/path320.png)
+Dans **Aventure → Journal → La traversée**, comparez les routes vers Rochebrune. Chaque bouton indique les heures de marche jusqu’à destination. Le tracé et l’heure annoncée concernent la première halte. Les combats coûtent une heure supplémentaire. Touchez **+ Étape**, puis une case pour imposer un passage. Confirmez le trajet en une fois. Le temps reste suspendu pendant vos réflexions.
 
-Dans **Aventure → Journal → La traversée → Voyager**, le groupe rejoint Rochebrune en une seule confirmation si la route est libre. Vous pouvez aussi toucher directement un hexagone, même dans la brume. La ligne **Règles** sous le trajet rappelle le coût et ouvre le guide de déplacement.
+- **Rapide** minimise les heures. **Prudent** contourne les circuits des patrouilles. **Exploration** privilégie la brume et peut proposer une visite dans un lieu connu avec un détour de trois heures au maximum. Les options identiques sont regroupées. Le jeu signale les interceptions sans nommer les patrouilles cachées.
+- **Horaires**. Départ à 6 h pour 12 h. Une case ou une salle coûte 1 h, une forêt 2 h, un marais ou un col 3 h. Le col révèle cinq cases et la prairie dégagée trois. Fouiller ou attendre coûte 1 h. Les fouilles de ruines et de marais rapportent une provision si le sac le permet.
+- **Camp**. Trois provisions au départ, cinq au maximum. Un bivouac en utilise une et rend 25 % des PV maximum, 37,5 % en forêt. Sans provisions, le groupe récupère 10 % et repart pour 8 h. L’auberge facture 4 or pour une récupération complète. La caravane alterne entre Rochebrune les jours impairs et Brumelande les jours pairs. Elle réduit le prix des provisions de 2 à 1 or.
+- **Nuit**. Lorsqu’il reste au plus deux heures, une prolongation facultative de quatre heures devient disponible. Chaque heure au-delà du budget quotidien coûte un PV, avec un minimum de 1 PV. Un combat engagé peut toujours se terminer. Aucune échéance globale.
+- **Patrouilles**. Les circuits de deux ou trois cases sont disjoints. Les points orange annoncent le mouvement de la prochaine heure. Les pisteurs anticipent une position sur leur circuit en terrain découvert. La garde nocturne se déplace pendant la prolongation. Les patrouilles restent immobiles pendant le repos et les visites souterraines.
+- **Combat**. Un seul effet de rencontre. La nuit donne 3 de protection initiale à l’ennemi. De jour, la forêt ajoute 1 aux attaques du héros, les ponts ou sentinelles donnent 4 de protection à l’ennemi, les roseaux ajoutent 2 aux gardes du héros. Les bottes du rôdeur et le sac d’explorateur occupent chacun l’emplacement de talisman.
+- Les sauvegardes des Marches conservent leur journée, leur progression et leur équipement. Les anciens combats déjà commencés gardent leur configuration.
 
-- La carte montre le chemin le plus rapide, le nombre de cases et la durée jusqu’au premier combat ou à destination. Confirmez avec le bouton du bas ou touchez à nouveau la même case.
-- Comptez 1 h par case ou salle et 2 h pour entrer dans une forêt. Les montagnes sont infranchissables. La rivière se traverse sur les ponts. Les 12 h de marche par journée se renouvellent sans pénalité. Aucun PM de combat n’est consommé.
-- Les patrouilles avancent toutes les 2 h en surface et restent immobiles pendant les excursions souterraines. Les points orange indiquent leur prochaine case lorsqu’elles bougeront dans l’heure. Une rencontre sur la case d’arrivée interrompt le trajet, même si la patrouille s’apprêtait à quitter les lieux. Le bouton **Affronter** annonce ce contact.
-- Si une patrouille coupe la route, **Éviter le combat** propose un détour lorsqu’un chemin contourne toutes les patrouilles. Après une victoire en chemin, le reste du trajet est proposé à nouveau. Pour interagir avec un coffre ou un lieu facultatif, choisissez-le comme destination.
-
-[Trajet de huit cases](screenshots/v741/plan320.png) · [Détour proposé](screenshots/v741/contact320.png) · [Règles](screenshots/v741/rules412.png)
+[Visite proposée](screenshots/v750/visit320.png) · [Trajet prudent](screenshots/v750/plan320.png) · [Camp](screenshots/v750/camp320.png)
 
 Pour reproduire le test tactile après compilation, lancez un serveur local sur le dossier dist, puis exécutez `URL=http://localhost:3575/ WIDTH=412 node v4/routes75.mjs` en adaptant le port.
 

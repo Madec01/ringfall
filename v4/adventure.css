@@ -244,24 +244,6 @@
     animation: none;
   }
 }
-#overland #rules75,
-#overland #detour75 {
-  pointer-events: auto;
-  font: 500 16px ale;
-  min-height: 40px;
-  padding: 0 12px;
-  color: #f4e7d5;
-}
-#overland #rules75 b {
-  color: #ffd58b;
-}
-#overland #detour75 {
-  background: #132529f2;
-  border: 1px solid #6ecabc;
-  color: #a0f7df;
-  border-radius: 24px;
-  margin-bottom: 6px;
-}
 #overland #place72 {
   margin-bottom: 0;
 }
@@ -282,4 +264,77 @@
 }
 #overland:is(.marching, .into72) .dock72 {
   visibility: hidden;
+}
+#overland .time76,
+#paths76 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+#overland #camp76,
+#overland #rules75,
+#overland #paths76 button {
+  padding: 0 7px;
+  font: 500 16px ale;
+  color: #ffe0a6;
+  min-height: 40px;
+}
+#paths76 {
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+#overland #paths76 button {
+  background: #16121eed;
+  border: 1px solid #947046;
+  border-radius: 12px;
+  font-size: 15px;
+  min-height: 38px;
+  line-height: 1.04;
+}
+#overland #paths76 button[aria-pressed='true'] {
+  background: #153633;
+  color: #adf6e5;
+  border-color: #78dccc;
+}
+#overland #day72 {
+  font-size: clamp(14px, 4vw, 17px);
+}
+#overland.night76 canvas {
+  filter: brightness(0.77) hue-rotate(15deg);
+}
+#overland #camp76 {
+  color: #a7ead6;
+}
+@media (max-width: 380px) {
+  #overland #paths76 button {
+    font-size: 14px;
+    padding: 0 4px;
+    max-width: 23vw;
+  }
+}
+#paths76:has(button:nth-child(4)) {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr 0.8fr;
+  max-width: 412px;
+  margin-inline: auto;
+}
+#overland #paths76:has(button:nth-child(4)) button {
+  max-width: none;
+  padding: 0 2px;
+  white-space: normal;
+}
+#overland #paths76 button,
+#overland #paths76:has(button:nth-child(4)) button {
+  white-space: pre-line;
+  min-height: 42px;
+}
+#overland .time76 {
+  gap: 16px;
+}
+#overland .time76 button {
+  width: max-content;
+  white-space: nowrap;
+  flex: none;
 }

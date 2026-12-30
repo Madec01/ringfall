@@ -1,3 +1,18 @@
+import {
+  migrate,
+  cost76,
+  remaining,
+  tick,
+  land,
+  supplies,
+  capacity,
+  sleep,
+  price,
+  engagement,
+  terrainNames,
+  used,
+  limit,
+} from './travel76.js'
 import { ascend, descend, room, vaultAct, vaultQuests } from './vault73.js'
 // Les Marches de Cendre. Toute la simulation tient dans un objet JSON.
 // Les sites et leurs contrats sont stables, la marche des patrouilles,
@@ -290,6 +305,8 @@ export const items = [
   ['Glaive des marées', 'weapon', 3, 2, 0, 5, 37],
   ['Hache du guet', 'weapon', 5, 2, 1, 0, 45],
   ['Cuirasse du Prévôt', 'armor', 5, 0, 2, 7, 48],
+  ['Bottes du rôdeur', 'charm', 0, 0, 0, 0, 10, 'Forêt en 1 h'],
+  ['Sac d’explorateur', 'charm', 0, 0, 0, 0, 8, 'Jusqu’à 7 provisions'],
 ].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
   id,
   name,
@@ -330,12 +347,19 @@ const at = (w, q, r) => w.cells.find((c) => c.q === q && c.r === r)?.id
 const has = (w, key) => keyCell(w, key).site.done
 const enemy = (w, id) => w.enemies.find((u) => u.pos === id)
 export const passable = (w, id) =>
-  !!w.cells[id] && !['water', 'mountain'].includes(w.cells[id].terrain)
+  !!w.cells[id] && !['water', 'mountain'].includes(land(w.cells[id]))
 function reveal(w, range = 2) {
   for (const c of w.cells)
     if (
       !w.seen.includes(c.id) &&
-      distance(w.cells[w.pos], c) <= range + (w.equipped.charm === 12 ? 1 : 0)
+      distance(w.cells[w.pos], c) <=
+        range +
+          (w.equipped.charm === 12 ? 1 : 0) +
+          (land(w.cells[w.pos]) === 'pass'
+            ? 3
+            : land(w.cells[w.pos]) === 'plain' && !w.cells[w.pos].site
+              ? 1
+              : 0)
     )
       w.seen.push(c.id)
 }
@@ -346,10 +370,14 @@ function reachable(w, filter) {
       if (!via.has(n) && passable(w, n) && filter(id, n)) via.set(n, id)
   return via
 }
-export const travelCost = (w, id) => (w.cells[id].terrain === 'forest' ? 2 : 1)
+export const travelCost = cost76
 export const elapsed = (w) => w.hours ?? w.steps
 // Bucketed shortest paths. A discovered route may end at the edge of the fog.
-export function pathTo(w, id, { explore = false, avoid = false } = {}) {
+export function pathTo(
+  w,
+  id,
+  { explore = false, avoid = false, discover = false } = {},
+) {
   if (w.fight || !passable(w, id) || id === w.pos) return []
   const blocked = avoid ? new Set(w.enemies.flatMap((u) => u.route)) : null
   const known = new Set(w.seen),
@@ -372,7 +400,14 @@ export function pathTo(w, id, { explore = false, avoid = false } = {}) {
           (!explore && !known.has(n) && n !== id)
         )
           continue
-        const t = cost + travelCost(w, n)
+        const bonus = discover
+          ? known.has(n)
+            ? w.cells[n].site && !w.cells[n].site.done
+              ? 1
+              : 5
+            : 2
+          : 1
+        const t = cost + travelCost(w, n) * bonus
         if (t >= (best.get(n) ?? Infinity)) continue
         best.set(n, t)
         via.set(n, cur)
@@ -389,6 +424,7 @@ export function journey74(w, route) {
   const messages = []
   for (const id of route) {
     if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id)) break
+    if (travelCost(w, id) > remaining(w)) break
     const message = step(w, id)
     taken.push(id)
     if (w.fight) break
@@ -400,21 +436,99 @@ export function journey74(w, route) {
     hours: elapsed(w) - start,
     day: w.day,
     contact: w.fight?.name || null,
+    effect: w.fight?.effect?.text || '',
+    halt: !w.fight && taken.length < route.length,
+
     stop: w.pos,
   }
 }
 // Plot a whole journey without exposing or mutating unrevealed sites.
-export function routes75(w, id) {
-  const direct = pathTo(w, id, { explore: true })
-  if (!direct.length) return []
-  const simulate = (route) => journey74(structuredClone(w), route)
-  const first = simulate(direct)
-  if (!first.contact || first.stop === id) return [first]
-  const bypass = pathTo(w, id, { explore: true, avoid: true })
-  if (!bypass.length) return [first]
-  const safe = simulate(bypass)
-  const total = direct.reduce((sum, n) => sum + travelCost(w, n), 0)
-  return safe.hours === total ? [safe] : [first, safe]
+export function routes75(w, id, via = null) {
+  const result = []
+  for (const [name, flags] of [
+    ['Rapide', {}],
+    ['Prudent', { avoid: true }],
+    ['Exploration', { discover: true }],
+  ]) {
+    const options = { explore: true, ...flags }
+    const first = via == null ? [] : pathTo(w, via, options)
+    if (via != null && !first.length) continue
+    const last = pathTo(via == null ? w : { ...w, pos: via }, id, options)
+    if (!last.length) continue
+    let path = first.concat(last)
+    let stopover = null
+    if (flags.discover && via == null && !w.surface && result[0]?.total >= 3) {
+      // Only offer known optional stops within a small time budget.
+      let best = result[0].total + 4
+      for (const n of w.seen) {
+        const site = w.cells[n].site
+        if (
+          n === id ||
+          n === w.pos ||
+          !site ||
+          site.done ||
+          !['shrine', 'ruin', 'chest'].includes(site.kind)
+        )
+          continue
+        if (
+          distance(w.cells[w.pos], w.cells[n]) +
+            distance(w.cells[n], w.cells[id]) >=
+          best
+        )
+          continue
+        const to = pathTo(w, n, { explore: true })
+        const rest = pathTo({ ...w, pos: n }, id, { explore: true })
+        const detour = to.concat(rest)
+        const duration = detour.reduce((sum, k) => sum + travelCost(w, k), 0)
+        if (
+          !to.length ||
+          !rest.length ||
+          duration >= best ||
+          to.includes(id) ||
+          rest.includes(w.pos)
+        )
+          continue
+        best = duration
+        stopover = n
+        path = detour
+      }
+    }
+    if (stopover == null && result.some((r) => r.path.join() === path.join()))
+      continue
+    const copy = structuredClone(w)
+    const leg = journey74(
+      copy,
+      stopover == null ? path : path.slice(0, path.indexOf(stopover) + 1),
+    )
+    result.push({
+      ...leg,
+      stopover,
+      name,
+      path,
+      total: path.reduce((s, n) => s + travelCost(w, n), 0),
+      loss: w.hp - copy.hp,
+      unknown: leg.taken.some((n) => !w.seen.includes(n)),
+    })
+  }
+  return result
+}
+export function activity(w, search = false) {
+  if (w.fight || !remaining(w)) return ''
+  const c = w.cells[w.pos]
+  if (search && (w.surface || c.searched)) return ''
+  const hit = tick(w, 1)
+  if (hit) return startFight(w, hit)
+  if (!search) return 'Une heure passe.'
+  c.searched = true
+  reveal(w, 3)
+  if (
+    (land(c) === 'marsh' || c.site?.kind === 'ruin') &&
+    supplies(w) < capacity(w)
+  ) {
+    w.food = supplies(w) + 1
+    return '+1 provision · environs révélés'
+  }
+  return 'Environs révélés · 3 cases'
 }
 export function direction(w, id) {
   const a = w.cells[w.pos],
@@ -517,6 +631,7 @@ export function newWorld(seed = 1) {
     if (w.cells.some((v) => passable(w, v.id) && !all.has(v.id)))
       c.terrain = 'plain'
   }
+  migrate(w)
   reveal(w)
   return w
 }
@@ -538,6 +653,8 @@ function give(w, id) {
 export function equip(w, id) {
   if (w.fight || !w.bag.includes(id)) return ''
   const item = items[id]
+  if (item.slot === 'charm' && id !== 23 && supplies(w) > 5)
+    return 'Utilisez les provisions en surplus avant de retirer le sac.'
   w.equipped[item.slot] = id
   w.hp = Math.min(w.hp, stats(w).max)
   reveal(w)
@@ -594,7 +711,8 @@ function startFight(w, patrol = null) {
     ally: ally || null,
     loot: loot ?? null,
     patrol: patrol?.id ?? null,
-    site: site?.key || null,
+    site: patrol ? null : site?.key || null,
+    effect: engagement(w, patrol),
   }
   return name + ' vous défie'
 }
@@ -615,9 +733,11 @@ export function resolveAshes(w, win, hp) {
   const battle = w.fight
   if (!battle) return ''
   w.fight = null
+  tick(w, 1, false)
   const cap = stats(w).max
   if (!win) {
     delete w.continueTo
+    delete w.trip76
     if (w.surface) ascend(w)
     const fee = Math.min(5, w.gold)
     w.gold -= fee
@@ -632,7 +752,10 @@ export function resolveAshes(w, win, hp) {
       ' or. Vos objets sont conservés.'
     )
   }
-  const before = Math.max(1, hp ?? w.hp)
+  const before = Math.max(
+    1,
+    hp == null ? w.hp : hp - (w.overtime && used(w) > limit(w) ? 1 : 0),
+  )
   w.hp = Math.min(
     cap,
     before + (w.equipped.charm === 14 ? 5 : 0) + (w.nox ? 3 : 0),
@@ -665,22 +788,12 @@ export function step(w, id) {
   if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id))
     return ''
   const cost = travelCost(w, id)
-  w.hours = elapsed(w) + cost
+  if (cost > remaining(w)) return ''
   w.pos = id
+  const arrival = tick(w, cost)
   w.steps++
-  w.day = 1 + Math.floor(w.hours / 12)
   if (w.surface) return ''
   reveal(w)
-  // Contact on entry wins over departure. Patrols pause underground.
-  let arrival = enemy(w, id)
-  for (let hour = 0; hour < cost; hour++) {
-    for (const u of w.enemies) {
-      const moves = u.next !== u.pos
-      if (u !== arrival) u.pos = u.next
-      if (u.pos === id) arrival = u
-      u.next = moves ? u.pos : u.route.find((k) => k !== u.pos)
-    }
-  }
   if (arrival) return startFight(w, arrival)
   const site = w.cells[id].site
   if (site?.kind === 'village') {
@@ -697,7 +810,10 @@ export function step(w, id) {
   }
   return ''
 }
-const shop = { home: [6, 2, 12, 15], east: [7, 3, 17, 16, 13, 11] }
+const shop = {
+  home: [22, 23, 6, 2, 12, 15],
+  east: [22, 23, 7, 3, 17, 16, 13, 11],
+}
 function options(w, s) {
   let actions = []
   function add(id, label, disabled = false) {
@@ -706,7 +822,12 @@ function options(w, s) {
   const key = s.key
   if (s.kind === 'village') {
     if (key === 'home') add('down', 'Descendre · La prison de verre')
-    add('rest', 'Auberge · tous les PV', w.hp >= stats(w).max)
+    add('rest', 'Auberge · tous les PV et 12 h · 4 or', w.gold < 4)
+    add(
+      'food',
+      'Provision · ' + price(w) + ' or · ' + supplies(w) + '/' + capacity(w),
+      w.gold < price(w) || supplies(w) >= capacity(w),
+    )
     for (const id of shop[key])
       if (!w.bag.includes(id)) {
         const t = items[id]
@@ -735,7 +856,8 @@ function options(w, s) {
             name +
             ' · ' +
             hp +
-            ' PV' +
+            ' PV · 1 h' +
+            (engagement(w) ? ' · ' + engagement(w).text : '') +
             (ally ? ' et son allié' : ''),
       locked,
     )
@@ -784,13 +906,17 @@ export function describe(w, id = w.pos) {
   const u = enemy(w, id),
     s = c.site
   const lore = s && layout.find((row) => row[4] === s.key)?.[5]
-  const title = u?.name || s?.name || ground[c.terrain]
+  const title = u?.name || s?.name || terrainNames[land(c)] || ground[c.terrain]
   let text = u
-    ? 'Patrouille · ' +
+    ? (u.role || 'Patrouille') +
+      ' · ' +
       (11 + u.level * 5) +
       ' PV. Le combat commence au contact.'
     : s?.kind === 'village'
-      ? lore + ' · Repos gratuit'
+      ? lore +
+        (price(w) === 1
+          ? ' · Caravane de passage, provisions à moitié prix'
+          : ' · Auberge et ravitaillement')
       : s?.done
         ? 'Lieu exploré.'
         : lore ||
@@ -820,12 +946,18 @@ export function describe(w, id = w.pos) {
 export function act(w, id) {
   if (!describe(w).actions.some((a) => a.id === id && !a.disabled)) return ''
   const s = w.cells[w.pos].site
-  if (id === 'down') return descend(w)
+  if (id === 'down') {
+    delete w.continueTo
+    delete w.trip76
+    return descend(w)
+  }
   if (w.surface) return vaultAct(w, id, give, stats(w).max)
   if (id === 'fight') return startFight(w)
-  if (id === 'rest') {
-    w.hp = stats(w).max
-    return 'Repos complet'
+  if (id === 'rest') return sleep(w, stats(w).max, true)
+  if (id === 'food') {
+    w.gold -= price(w)
+    w.food = supplies(w) + 1
+    return '+1 provision · ' + w.food + '/' + capacity(w)
   }
   if (id.startsWith('buy')) {
     const n = Number(id.slice(3))
@@ -838,7 +970,9 @@ export function act(w, id) {
       const item = layout.find((a) => a[4] === s.key)[6]
       const bonus = 3 + (((w.seed + w.pos) >>> 0) % 5)
       w.gold += bonus
-      return line(give(w, item), '+' + bonus + ' or')
+      const food = supplies(w) < capacity(w)
+      if (food) w.food = supplies(w) + 1
+      return line(give(w, item), '+' + bonus + ' or', food && '+1 provision')
     }
     case 'heal': {
       const before = w.hp

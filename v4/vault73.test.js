@@ -1,3 +1,4 @@
+import { sleep, remaining as left } from './travel76.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -14,7 +15,10 @@ import {
 import { terrain72 } from './terrain72.js'
 const resume = (w) => JSON.parse(JSON.stringify(w))
 function walk(w, to) {
-  for (const id of pathTo(w, to)) step(w, id)
+  for (const id of pathTo(w, to)) {
+    if (!left(w)) sleep(w, stats(w).max)
+    step(w, id)
+  }
   assert.equal(w.pos, to)
 }
 test('Prison · les deux voies sont exclusives, même après abandon et reprise', () => {
@@ -62,7 +66,7 @@ test('Prison · les deux voies sont exclusives, même après abandon et reprise'
     walk(w, 0)
     act(w, 'up')
     assert.ok(quests(w).at(-1).done)
-    assert.equal(w.cells[objective(w).goal].site.key, "cache")
+    assert.equal(w.cells[objective(w).goal].site.key, 'cache')
   }
 })
 test('Prison · le pacte, le soin et le geôlier ne peuvent être exploités deux fois', () => {

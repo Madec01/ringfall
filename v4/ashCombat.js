@@ -24,8 +24,9 @@ export function ashRun(data) {
   )
   base.ash = {
     name: f.name,
-    attack: gear.attack,
-    guard: gear.guard,
+    terrain: f.effect?.text,
+    attack: gear.attack + (f.effect?.attack || 0),
+    guard: gear.guard + (f.effect?.guard || 0),
     armor: gear.armor,
     weapon: gear.weapon,
   }
@@ -43,6 +44,7 @@ export function ashRun(data) {
     u.hp = u.max = i === 2 && !boss ? Math.ceil(f.enemyHp * 0.65) : f.enemyHp
   }
   awaken(base)
+  if (f.effect?.shield) base.units[1].shield = f.effect.shield
   enchant(base, { profile: { ...data.profile, hero: 0 } })
   equipment(base, data.profile)
   if (boss) base.boss = true

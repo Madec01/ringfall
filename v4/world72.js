@@ -145,7 +145,11 @@ export function world72(canvas, onHex, opts = {}) {
   function tile(c) {
     const visible = seen.has(c.id)
     const sig = visible
-      ? c.terrain + '|' + (c.site?.kind || '') + '|' + (c.site?.done || false)
+      ? (c.land || c.terrain) +
+        '|' +
+        (c.site?.kind || '') +
+        '|' +
+        (c.site?.done || false)
       : '?'
     const existing = tiles.get(c.id)
     if (existing?.userData.sig === sig) return

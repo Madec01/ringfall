@@ -1,10 +1,24 @@
+import {
+  migrate,
+  remaining,
+  limit,
+  used,
+  clock,
+  capacity,
+  supplies,
+  caravan,
+  recover,
+  sleep,
+  extend,
+  land,
+} from './travel76.js'
 import { world72 } from './world72.js'
 import { modal } from './cards.js'
 import {
+  activity,
   routes75,
   direction,
   journey74,
-  elapsed,
   describe,
   act,
   stats,
@@ -32,17 +46,21 @@ const icon = (k) =>
 const $ = (s) => document.querySelector(s)
 const wait = (t) => new Promise((r) => setTimeout(r, t))
 export function openWorld(w, opts, save, sound, leave, battle, restart) {
+  migrate(w)
   const root = $('#overland')
   root.innerHTML = `<canvas aria-label="Carte des Marches"></canvas>
  <div class="crest72"><button id="leave72" aria-label="Menu">‹</button><div><span id="region73"></span><small id="day72"></small></div><button id="guide72" aria-label="Guide">?</button></div>
  <button id="track72"></button>
  <div class="lens72"><button aria-label="Zoom avant">+</button><button aria-label="Zoom arrière">−</button><button aria-label="Tourner">${icon('tour')}</button><button aria-label="Recentrer">${icon('centre')}</button></div>
  <div id="note72" role="status"></div>
- <div class="dock72"><button id="detour75" hidden></button><div id="place72" aria-live="polite"></div>
- <button id="rules75"></button>
+ <div class="dock72"><div id="paths76"></div><div id="place72" aria-live="polite"></div>
+ <div class="time76"><button id="camp76"></button><button id="rules75">Règles ›</button></div>
  <div class="bar72"><button id="quests72">${icon('livre')}Journal</button><button class="primary" id="march"></button><button id="bag72">${icon('sac')}Sac</button></div></div>`
   let selected = w.continueTo ?? null,
-    alternate = false,
+    mode = w.trip76?.mode || 'Rapide',
+    via = w.trip76?.via ?? null,
+    picking = false,
+    stopover = null,
     planned = [],
     busy = false,
     timer,
@@ -66,20 +84,50 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       q = objective(w),
       here = selected == null || selected === w.pos,
       id = selected ?? w.pos,
-      options = here ? [] : routes75(w, id),
-      preview = options[alternate ? 1 : 0] || options[0],
+      options = here ? [] : routes75(w, id, via),
+      preview = options.find((o) => o.name === mode) || options[0],
       route = preview?.taken || [],
       d = describe(w, id)
     planned = route
-    const detour = $('#detour75')
-    detour.hidden = options.length < 2
-    if (!detour.hidden)
-      detour.textContent = alternate
-        ? 'Voir le trajet avec combat'
-        : 'Éviter le combat · ' + options[1].hours + ' h'
-    $('#rules75').innerHTML = w.surface
-      ? '1 h par salle · <b>Règles ›</b>'
-      : '1 h par case · Forêt 2 h · <b>Règles ›</b>'
+    stopover = preview?.stopover ?? null
+    const paths = $('#paths76')
+    paths.replaceChildren()
+    const chip = (text, action, active = false) => {
+      const b = document.createElement('button')
+      b.textContent = text
+      b.onclick = action
+      b.setAttribute('aria-pressed', active)
+      paths.append(b)
+    }
+    const redraw = () => {
+      render()
+      map.framePath(planned)
+    }
+    if (!here && !w.surface) {
+      for (const o of options)
+        chip(
+          o.name + '\n' + o.total + ' h',
+          () => {
+            mode = o.name
+            picking = false
+            redraw()
+          },
+          o === preview,
+        )
+      if (options.length || via != null)
+        chip(
+          via != null ? '− Étape' : picking ? 'Annuler' : '+ Étape',
+          () => {
+            if (via != null) via = null
+            else picking = !picking
+            redraw()
+          },
+          picking || via != null,
+        )
+    }
+    $('#camp76').textContent =
+      'Camp · ' + supplies(w) + '/' + capacity(w) + ' provisions'
+    root.classList.toggle('night76', used(w) >= limit(w) && !!w.overtime)
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
       : 'Les Marches de Cendre'
@@ -93,13 +141,15 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       'Jour ' +
       w.day +
       ' · ' +
-      (elapsed(w) % 12) +
-      '/12 h' +
-      '　<b>' +
+      clock(w) +
+      ' · ' +
+      remaining(w) +
+      ' h libres' +
+      ' · <b>' +
       w.hp +
-      ' / ' +
+      '/' +
       g.max +
-      ' PV</b>　' +
+      ' PV</b> ' +
       icon('or') +
       ' ' +
       w.gold
@@ -126,20 +176,51 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
             ? 'Rivière · passez par un pont.'
             : 'Montagne · choisissez une autre destination.'
       else {
-        const count = route.length
-        const cost =
-          count +
+        const enemy = w.enemies.find((u) => u.name === preview.contact)
+        const danger = preview.contact
+          ? enemy && w.seen.includes(enemy.pos)
+            ? enemy.role + ' · ' + preview.contact
+            : 'Patrouille dans la brume'
+          : null
+        const end =
+          danger ||
+          (preview.halt
+            ? 'Halte · repos ou nuit'
+            : preview.unknown
+              ? 'Arrivée · brume'
+              : 'Arrivée')
+        hint =
+          end +
+          ' à ' +
+          (6 + used(w) + preview.hours) +
+          ' h · ' +
+          route.length +
           ' case' +
-          (count > 1 ? 's' : '') +
-          ' · ' +
-          preview.hours +
-          ' h' +
-          (preview.day > w.day ? ' · Jour ' + preview.day : '')
-        hint = preview.contact
-          ? 'Combat contre ' + preview.contact + ' après ' + cost
-          : cost + ' · ' + (alternate ? 'Détour sûr' : 'Sans combat en chemin')
+          (route.length === 1 ? '' : 's')
+        if (!danger && !preview.halt && stopover != null)
+          hint =
+            'Visite · ' +
+            describe(w, stopover).title +
+            ' à ' +
+            (6 + used(w) + preview.hours) +
+            ' h'
+        if (danger)
+          hint +=
+            ' · combat +1 h' +
+            (preview.effect ? ' · ' + preview.effect : '') +
+            (w.overtime && used(w) + preview.hours >= limit(w)
+              ? ' · −1 PV après combat'
+              : '')
+        if (preview.loss) hint += ' · −' + preview.loss + ' PV'
+        if (w.surface) hint += ' · ' + preview.hours + ' h'
+        if (via != null) hint += ' · via ' + describe(w, via).title
       }
     }
+
+    if (picking) hint = 'Touchez une case de passage sur la carte.'
+    if (here && !remaining(w)) hint = 'Journée terminée · ouvrez le camp.'
+    if (here && !w.surface && remaining(w) && !d.actions.length)
+      hint = '1 h par case · Forêt 2 h · Marais et col 3 h'
     $('#place72').innerHTML = '<b>' + title + '</b><small>' + hint + '</small>'
     $('#march').textContent = here
       ? d.actions.length
@@ -150,8 +231,14 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       : route.length
         ? preview.contact
           ? 'Affronter'
-          : 'Voyager'
-        : 'Retour'
+          : preview.halt
+            ? 'Vers la halte'
+            : stopover != null
+              ? 'Vers la visite'
+              : 'Voyager'
+        : preview?.halt
+          ? 'Halte'
+          : 'Retour'
     $('#march').onclick = here
       ? d.actions.length
         ? visit
@@ -160,15 +247,27 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
           : () => track(goal)
       : route.length
         ? () => walk(route)
-        : reset
+        : preview?.halt
+          ? camp
+          : reset
+    if (picking) {
+      $('#march').textContent = 'Annuler l’étape'
+      $('#march').onclick = () => {
+        picking = false
+        render()
+      }
+    }
     return preview?.stop
   }
   function reset() {
     if (w.continueTo != null) {
       delete w.continueTo
+      delete w.trip76
       save()
     }
-    alternate = false
+    mode = 'Rapide'
+    via = null
+    picking = false
     selected = null
     render()
     map.center()
@@ -176,6 +275,15 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   function select(id) {
     if (busy || !w.cells[id]) return
     sound.play('tap')
+    if (picking) {
+      if (id === selected || id === w.pos || !routes75(w, selected, id).length)
+        return note('Choisissez une autre case accessible.')
+      via = id
+      picking = false
+      render()
+      map.framePath(planned)
+      return
+    }
     if (id === w.pos) {
       reset()
       if (describe(w).actions.length) visit()
@@ -185,9 +293,12 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       walk(planned)
       return
     }
-    alternate = false
+    mode = 'Rapide'
+    via = null
+    picking = false
     if (w.continueTo != null) {
       delete w.continueTo
+      delete w.trip76
       save()
     }
     selected = id
@@ -197,9 +308,12 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   function track(id) {
     if (id == null) return journal()
     if (id === w.pos) return visit()
-    alternate = false
+    mode = 'Rapide'
+    via = null
+    picking = false
     if (w.continueTo != null) {
       delete w.continueTo
+      delete w.trip76
       save()
     }
     selected = id
@@ -220,8 +334,17 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     busy = true
     root.classList.add('marching')
     const { taken, msg } = journey74(w, route)
-    if (w.fight && w.pos !== selected) w.continueTo = selected
-    else delete w.continueTo
+    const visitStop = w.pos === stopover
+    if (w.pos !== selected) {
+      w.continueTo = selected
+      w.trip76 = {
+        mode: visitStop ? 'Rapide' : mode,
+        via: taken.includes(via) ? null : via,
+      }
+    } else {
+      delete w.continueTo
+      delete w.trip76
+    }
     save()
     sound.play('move')
     try {
@@ -229,11 +352,18 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     } finally {
       busy = false
       root.classList.remove('marching')
-      selected = null
-      alternate = false
+      selected = w.continueTo ?? null
+      mode = w.trip76?.mode || 'Rapide'
+      via = w.trip76?.via ?? null
+      picking = false
       render()
     }
     if (w.fight) return encounter()
+    if (w.continueTo != null) {
+      map.framePath(planned)
+      if (visitStop) return visit()
+      return camp()
+    }
     if (msg) note(msg)
     if (describe(w).actions.length) visit()
   }
@@ -269,6 +399,10 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
       (b) =>
         (b.onclick = () => {
           const msg = act(w, b.dataset.visit)
+          if (['up', 'down'].includes(b.dataset.visit)) {
+            reset()
+            delete w.trip76
+          }
           save()
           box.close()
           render()
@@ -384,14 +518,98 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
   $('#track72').onclick = () => track(goal)
   $('#quests72').onclick = journal
   $('#bag72').onclick = () => bag()
-  const rules =
-    '<p><b>Une destination, un seul départ</b><br>Touchez une case, le bandeau de quête ou une destination du journal. Vérifiez le tracé et confirmez. La brume se lève en chemin.</p><p><b>1 h par case · 2 h en forêt</b><br>La route la plus rapide suit les six directions. Il faut contourner les montagnes et franchir les rivières par les ponts. Après 12 h, le voyage continue le lendemain sans pénalité. Aucun PM de combat dépensé.</p><p><b>Seul un combat interrompt la marche</b><br>Les patrouilles avancent toutes les 2 h en surface. Les points orange annoncent leur prochain pas. Un tracé rouge indique le premier contact. Si un détour sûr est disponible, comparez sa durée. Après la victoire, confirmez la suite du trajet.</p><p>Pour visiter un lieu ou ouvrir un coffre, choisissez-le comme destination. Les salles du donjon coûtent 1 h chacune. Les patrouilles de surface restent alors immobiles.</p>'
-  $('#rules75').onclick = () => sheet('Déplacements', rules)
-  $('#detour75').onclick = () => {
-    alternate = !alternate
-    render()
-    map.framePath(planned)
+  function camp() {
+    const max = stats(w).max
+    const { gain, hours } = recover(w, max)
+    const c = w.cells[w.pos]
+    const button = (key, title, desc) =>
+      '<button data-camp="' +
+      key +
+      '">' +
+      title +
+      '<small>' +
+      desc +
+      '</small></button>'
+    const next = structuredClone(w)
+    if (remaining(w)) activity(next)
+    const box = sheet(
+      'Halte · ' + clock(w),
+      '<p>' +
+        remaining(w) +
+        ' h disponibles · ' +
+        supplies(w) +
+        '/' +
+        capacity(w) +
+        ' provisions<br>Caravane à ' +
+        (caravan(w) === 'east' ? 'Rochebrune' : 'Brumelande') +
+        ' · 1 or la provision</p>' +
+        button(
+          'sleep',
+          supplies(w) ? 'Bivouac · −1 provision' : 'Dormir sans provisions',
+          'Demain à 6 h · ' + hours + ' h de marche · +' + gain + ' PV',
+        ) +
+        (c.site?.kind === 'village'
+          ? button(
+              'visit',
+              'Entrer au village',
+              'Ravitaillement et auberge · ' + w.gold + ' or en poche',
+            )
+          : '') +
+        (!w.overtime && remaining(w) <= 2
+          ? button(
+              'night',
+              'Prolonger de 4 h',
+              '−1 PV par heure supplémentaire · ennemis fortifiés',
+            )
+          : '') +
+        (remaining(w)
+          ? button(
+              'wait',
+              'Attendre · 1 h',
+              next.fight
+                ? 'Combat contre ' + next.fight.name + ' · +1 h'
+                : 'Laisser passer une patrouille',
+            ) +
+            (!w.surface && !c.searched
+              ? button(
+                  'search',
+                  'Fouiller · 1 h',
+                  next.fight
+                    ? 'Interception · combat +1 h'
+                    : 'Vue sur 3 cases' +
+                        (land(c) === 'marsh' || c.site?.kind === 'ruin'
+                          ? ' · provision si place'
+                          : ' '),
+                )
+              : '')
+          : ''),
+    )
+    box.querySelectorAll('[data-camp]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          box.close()
+          const key = b.dataset.camp
+          if (key === 'visit') return visit()
+          const msg =
+            key === 'sleep'
+              ? sleep(w, max)
+              : key === 'night'
+                ? extend(w)
+                  ? 'Marche nocturne autorisée'
+                  : ''
+                : activity(w, key === 'search')
+          save()
+          render()
+          map.framePath(planned)
+          if (w.fight) return encounter()
+          note(msg)
+        }),
+    )
   }
+  $('#camp76').onclick = camp
+  const rules =
+    '<p><b>6 h au départ · 12 h par jour</b><br>1 h par case · 2 h en forêt · 3 h au col ou dans les marais. Attendre, fouiller et combattre prennent chacun 1 h. Les combats engagés se terminent même après le crépuscule.</p><p><b>Un trajet, une confirmation</b><br>Touchez une destination ou choisissez une quête. Rapide minimise les heures, Prudent contourne les circuits ennemis, Exploration privilégie la brume et les lieux découverts encore intacts. Une visite prévue en Exploration permet de fouiller le lieu, puis de reprendre le voyage. Avec + Étape, touchez un point de passage. La durée totale exclut les pauses et combats. Le tracé s’arrête au premier combat ou avant de manquer de temps.</p><p><b>Camp et provisions</b><br>Un bivouac coûte une provision et rend 25 % des PV, 37,5 % en forêt. Sans provisions, 10 % et 8 h de marche. Auberge pour 4 or, soins complets. La caravane alterne chaque matin entre les villages. Fouillez ruines et marais pour vous ravitailler.</p><p><b>À la nuit tombée</b><br>Prolongez de 4 h depuis le camp. Chaque heure au-delà du budget coûte 1 PV, sans perdre le dernier. Les ennemis débutent avec 3 de protection. De jour, les sentinelles et les combats de pont donnent 4 de protection à l’adversaire. La forêt donne +1 à vos attaques, les marais +2 à vos gardes.</p><p>Les points orange annoncent le prochain mouvement dans l’heure. Les patrouilles bougent toutes les 2 h, sauf la garde nocturne qui attend la nuit. Le col révèle 5 cases, la prairie 3. Traversez les rivières par les ponts.</p>'
+  $('#rules75').onclick = () => sheet('Déplacements', rules)
   $('#guide72').onclick = () => {
     sheet(
       w.surface ? 'La prison de verre' : 'Les Marches',

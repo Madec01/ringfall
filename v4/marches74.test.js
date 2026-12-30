@@ -1,3 +1,17 @@
+import { extend, sleep, remaining, migrate, capacity } from './travel76.js'
+import { activity, resolveAshes } from './ashes.js'
+function checkLeg(w, leg) {
+  const { path, name, total, loss, unknown, stopover, ...expected } = leg
+  const before = w.hp
+  assert.deepEqual(
+    journey74(
+      w,
+      stopover == null ? path : path.slice(0, path.indexOf(stopover) + 1),
+    ),
+    expected,
+  )
+  assert.equal(before - w.hp, loss)
+}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -33,16 +47,22 @@ test('Le trajet le plus rapide peut être plus long en cases', () => {
 test('Une forêt avance la patrouille de deux heures, sans double déplacement et sans réinitialiser une ancienne journée', () => {
   const w = newWorld(317)
   w.steps = 11
+  w.spent = 11
   const dest = w.cells[w.pos].near[0]
   w.cells[dest].terrain = 'forest'
   const start = w.enemies.map((e) => e.pos)
   assert.equal(travelCost(w, dest), 2)
   step(w, dest)
+  assert.equal(elapsed(w), 11)
+  assert.ok(extend(w))
+  step(w, dest)
   assert.equal(elapsed(w), 13)
-  assert.equal(w.day, 2)
+  assert.equal(w.day, 1)
+  assert.equal(w.hp, 31)
   assert.equal(w.steps, 12)
   w.enemies.forEach((e, i) => {
     assert.notEqual(e.pos, start[i])
+    if (e.role === 'Nocturne') return
     assert.equal(e.next, e.pos)
   })
 })
@@ -97,13 +117,13 @@ test('Un seul départ à travers la brume sans fouiller les coffres ni déclench
   const w = newWorld(317)
   const goal = quests(w)[3].goal
   const old = structuredClone(w)
-  const [trip] = routes75(w, goal)
+  const [, trip] = routes75(w, goal)
   assert.deepEqual(w, old)
   assert.equal(trip.taken.length, 8)
-  assert.equal(trip.hours, 9)
+  assert.equal(trip.hours, 10)
   assert.ok(!w.seen.includes(goal))
   assert.equal(trip.stop, goal)
-  assert.deepEqual(journey74(w, trip.taken), trip)
+  checkLeg(w, trip)
   assert.equal(w.pos, goal)
   assert.deepEqual(w.bag, old.bag)
   assert.equal(w.checkpoint, 'east')
@@ -116,7 +136,7 @@ test('Le détour présenté évite les patrouilles sans modifier les heures avan
   assert.ok(!safe.contact)
   assert.equal(safe.stop, goal)
   assert.equal(elapsed(w), 0)
-  assert.deepEqual(journey74(w, safe.taken), safe)
+  checkLeg(w, safe)
 })
 test('Toutes les quêtes lointaines donnent une route ou une interception explicite', () => {
   for (let seed = 0; seed < 30; seed++) {
@@ -125,9 +145,101 @@ test('Toutes les quêtes lointaines donnent une route ou une interception explic
       if (q.goal === w.pos || q.done) continue
       const [route] = routes75(w, q.goal)
       assert.ok(route.taken.length)
-      assert.ok(route.stop === q.goal || route.contact)
+      assert.ok(route.stop === q.goal || route.contact || route.halt)
       const clone = JSON.parse(JSON.stringify(w))
-      assert.deepEqual(journey74(clone, route.taken), route)
+      checkLeg(clone, route)
     }
   }
+})
+test('La marche s’arrête avant un terrain trop coûteux, même après rechargement', () => {
+  const w = newWorld(317)
+  w.spent = 11
+  const dest = w.cells[w.pos].near[0]
+  w.cells[dest].land = 'marsh'
+  const [leg] = routes75(w, dest)
+  assert.ok(leg.halt)
+  assert.deepEqual(leg.taken, [])
+  checkLeg(w, leg)
+  assert.equal(remaining(w), 1)
+  w.hp = 2
+  assert.ok(extend(w))
+  assert.ok(!extend(w))
+  const next = JSON.parse(JSON.stringify(w))
+  checkLeg(next, routes75(w, dest)[0])
+  assert.equal(next.hp, 1)
+  assert.equal(next.pos, dest)
+  assert.equal(next.day, 1)
+  assert.equal(remaining(next), 2)
+})
+test('Bivouac, disette, caravane et auberge payante sans dette ni impasse', () => {
+  const w = newWorld(4)
+  w.hp = 4
+  sleep(w, 32)
+  assert.deepEqual([w.hp, w.food, remaining(w), w.day], [12, 2, 12, 2])
+  act(w, 'food')
+  assert.equal(w.gold, 7)
+  assert.equal(w.food, 3)
+  w.gold = 0
+  w.food = 0
+  assert.equal(act(w, 'rest'), '')
+  sleep(w, 32)
+  assert.deepEqual([w.hp, w.food, remaining(w)], [16, 0, 8])
+  w.gold = 4
+  act(w, 'rest')
+  assert.deepEqual([w.gold, w.hp, w.food, remaining(w)], [0, 32, 0, 12])
+})
+test('Sac, fouille unique et forêt', () => {
+  const w = newWorld(317)
+  act(w, 'buy23')
+  assert.equal(capacity(w), 7)
+  w.pos = w.cells.find(
+    (c) => c.land === 'marsh' && !w.enemies.some((u) => u.route.includes(c.id)),
+  ).id
+  activity(w, true)
+  activity(w, true)
+  assert.equal(w.food, 4)
+  assert.equal(remaining(w), 11)
+  w.cells[w.pos].land = 'forest'
+  w.hp = 1
+  sleep(w, 32)
+  assert.equal(w.hp, 13)
+  w.equipped.charm = 22
+  assert.equal(travelCost(w, w.pos), 1)
+})
+test('Migration 7.4 en pleine journée, y compris sous terre', () => {
+  const w = newWorld(21)
+  act(w, 'down')
+  for (const u of w.surface.enemies) u.route = u.route.slice(0, 2)
+  delete w.travel76
+  delete w.food
+  delete w.spent
+  w.hours = 29
+  w.day = 3
+  migrate(w)
+  const saved = structuredClone(w)
+  migrate(w)
+  assert.deepEqual(w, saved)
+  assert.equal(remaining(w), 7)
+  assert.equal(w.food, 3)
+  act(w, 'up')
+  assert.ok(w.enemies.some((u) => u.route.length === 3))
+})
+test('Une visite, une étape imposée et une heure par combat, sans double facturation', () => {
+  const w = newWorld(317)
+  const goal = quests(w)[3].goal
+  const options = routes75(w, goal)
+  assert.deepEqual(
+    options.map((x) => x.name),
+    ['Rapide', 'Prudent', 'Exploration'],
+  )
+  assert.ok(options[2].stopover != null)
+  checkLeg(structuredClone(w), options[2])
+  const n = options[1].path[2]
+  assert.ok(routes75(w, goal, n).every((r) => r.path.includes(n)))
+  checkLeg(w, options[0])
+  assert.ok(w.fight)
+  const h = elapsed(w)
+  resolveAshes(w, true, 18)
+  resolveAshes(w, true, 18)
+  assert.equal(elapsed(w), h + 1)
 })
