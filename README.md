@@ -4,6 +4,18 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 8.8.0 · Le dernier sonneur
+
+Dans **Aventure**, ouvrez **Explorer** à Brumelande et choisissez **Chercher Orme**. Vous pouvez commencer même si la malle est ouverte ou si la Sentinelle a été vaincue. Le journal permet de viser une autre destination. Le trajet proposé reste à valider.
+
+- **Les Marches 8.7**. Les réponses aux habitants et les rencontres en fin de trajet donnent de la réputation au Guet et aux Rôdeurs. Une rencontre de route peut être résolue par jour et une seule fois par lieu. Les marchands suivent la caravane. La piste d’Ysée révèle une cache et une galerie sous la rivière. Une sortie occupée empêche la traversée.
+- **Exploration 8.8**. Les heures de jeu modulent la lumière. La graine, le terrain, la journée et l’heure déterminent les conditions météo. Le camp affiche la prévision locale du lendemain. Les effets atmosphériques ne changent aucun coût. Le mode mouvements réduits coupe les précipitations animées.
+- **Première étape de la forge**. Après le retour d’Orme, deux points de réputation ouvrent un cadeau par faction. Les doublons sont convertis en or au tarif de revente. Pour 8 or, Orme améliore une fois chaque arme ou armure portée. Le bonus suit la pièce jusqu’à la vente. Les raretés du sac sont indicatives et distinctes de celles des cartes.
+
+[Rencontre](screenshots/v880/maelle320.png) · [Le choix d’Orme](screenshots/v880/orme412.png) · [Équipement](screenshots/v880/equip412.png)
+
+Pour tester après compilation, servir dist sur le port 3575 puis lancer `node v4/stories87.mjs`. Pour le parcours complet, exécuter `ORME=1 OFFLINE=1 WIDTH=412 URL=http://localhost:3575/ node v4/adventure.mjs`. Ce test utilise la graine 1. Le script `node v4/sky88.mjs` charge des états de démonstration éclairés à différentes heures, avec toutes les cases visibles.
+
 ## Version 8.6.0 · À la croisée des chemins
 
 **Aventure** ouvre la carte des Marches ou reprend la sauvegarde. **Combat** donne accès aux rencontres libres, aux quinze leçons de la campagne et aux expéditions. Pour apprendre à tourner la roue, choisir **Premiers pas · Duel guidé** sur un profil neuf.

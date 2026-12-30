@@ -765,7 +765,11 @@ export function terrain72(c, fog, cleared = false) {
 
 export function paint72(time) {
   return new T.ShaderMaterial({
-    uniforms: { clock: time },
+    uniforms: {
+      clock: time,
+      sun: { value: new T.Vector3(1, 1, 1) },
+      mist: { value: 0 },
+    },
     side: T.DoubleSide,
     vertexColors: true,
     vertexShader: `
@@ -796,6 +800,7 @@ export function paint72(time) {
   }`,
     fragmentShader: `
   uniform float clock;
+  uniform vec3 sun; uniform float mist;
   float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
   float noise74(vec2 p){
    vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -817,6 +822,10 @@ export function paint72(time) {
      float ripple=noise74(uv*vec2(3.,21.)+clock*.58);
      col*=.68+ripple*.68;
      col+=vec3(.39,.66,.68)*smoothstep(.72,.99,ripple);
+   }
+   if(land.z<2.5||land.z>3.5){
+     col*=sun;
+     if(mist>0.)col=mix(col,vec3(.62,.67,.76),mist*noise74(uv*.72+vec2(clock*.14,clock*.04)));
    }
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>

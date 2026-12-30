@@ -1,3 +1,4 @@
+import { scenes, chooseStory, thread } from './stories87.js'
 import { styles } from './techniques.js'
 import {
   migrate,
@@ -343,8 +344,8 @@ export function stats(w) {
     armor: items[w.equipped.armor].tier,
     max: 32 + sum('hp'),
     hp: w.hp,
-    attack: sum('attack'),
-    guard: sum('guard'),
+    attack: sum('attack') + Number(!!w.forged?.includes(w.equipped.weapon)),
+    guard: sum('guard') + Number(!!w.forged?.includes(w.equipped.armor)),
   }
 }
 export const rewardPrice = (id) => Math.floor(items[id].price / 2)
@@ -675,6 +676,7 @@ export function sell(w, id) {
     !rewardPrice(id)
   )
     return 'Vente impossible'
+  if (w.forged) w.forged = w.forged.filter((i) => i !== id)
   w.bag.splice(w.bag.indexOf(id), 1)
   w.gold += rewardPrice(id)
   return itemSale(id)
@@ -821,7 +823,7 @@ const shop = {
   east: [24, 25, 26, 22, 23, 7, 3, 17, 16, 13, 11],
 }
 function options(w, s) {
-  let actions = []
+  const actions = scenes(w, s.key)
   function add(id, label, disabled = false) {
     actions.push({ id, label, disabled })
   }
@@ -845,7 +847,7 @@ function options(w, s) {
       }
     return actions
   }
-  if (s.done) return []
+  if (s.done) return actions
   if (s.kind === 'chest') add('open', 'Ouvrir le coffre')
   if (key === 'mill') {
     add('pay', 'Payer le grain · 9 or', w.gold < 9)
@@ -950,6 +952,8 @@ export function describe(w, id = w.pos) {
   }
 }
 export function act(w, id) {
+  if (typeof id === 'string' && id.startsWith('story-'))
+    return chooseStory(w, id, give, reveal)
   if (!describe(w).actions.some((a) => a.id === id && !a.disabled)) return ''
   const s = w.cells[w.pos].site
   if (id === 'down') {
@@ -1099,10 +1103,18 @@ export function quests(w) {
     'home',
     !!w.depths?.cells[6].site.done,
   )
+  const next = thread(w)
+  if (next) add('Le dernier sonneur', next[1], next[0])
+  else if (w.tale?.end) add('Le dernier sonneur', '', 'home', true)
+  if (w.secret)
+    add('La fausse quille', 'Fouillez la barque du passeur.', 'boat', !!w.hoard)
   return tasks
 }
 export function objective(w) {
-  const q = quests(w).find((q) => !q.done)
+  const list = quests(w)
+  const q =
+    list.find((q) => q.title === 'Le dernier sonneur' && !q.done) ||
+    list.find((q) => !q.done)
   return q
     ? { ...q, text: line(q.text.replace(/\.$/, ''), direction(w, q.goal)) }
     : {

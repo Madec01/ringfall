@@ -1,3 +1,4 @@
+import { newWorld } from './ashes.js'
 import { resolve, maneuver } from './engine.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -38,7 +39,28 @@ try {
   page.setDefaultTimeout(35000)
   const pause = (ms) => page.waitForTimeout(ms)
   const prison = !!process.env.VAULT
-  if (prison) {
+  if (process.env.ORME) {
+    page.setDefaultTimeout(90000)
+    await tap('#adventure')
+    await page.waitForSelector('#march')
+    await page.evaluate((w) => {
+      const key = 'ringfall4.spatial.1'
+      localStorage[key] = JSON.stringify({
+        ...JSON.parse(localStorage[key]),
+        ashes: w,
+      })
+    }, newWorld(1))
+    await page.reload()
+    await tap('#adventure')
+    await tap('#march')
+    await tap('[data-visit="story-start"]')
+    await tap('#march')
+    await tap('[data-visit="open"]')
+    await tap('#continue87')
+    await tap('[data-visit="story-scout"]')
+    await tap('#march')
+    await tap('[data-visit="fight"]')
+  } else if (prison) {
     const visit = (id) => tap('[data-visit="' + id + '"]')
     const go = async () => {
       await tap('#track72')
@@ -88,6 +110,7 @@ try {
     await page.waitForSelector('[data-visit="open"]')
     await snap('chest')
     await tap('[data-visit="open"]')
+    await tap('#continue87')
     await tap('#bag72')
     await snap('bag')
     await tap('[data-equip="0"]')
@@ -176,6 +199,24 @@ try {
   await page.waitForSelector('#track72')
   await pause(850)
   await snap('return')
+  if (process.env.ORME) {
+    await tap('#march')
+    await snap('orme')
+    await tap('[data-visit="story-shelter"]')
+    await tap('#march')
+    await snap('forge')
+    await tap('[data-visit="story-woods"]')
+    await tap('#put87')
+    await tap('#march')
+    await tap('[data-visit="story-weapon"]')
+    const q = (await read()).ashes
+    assert.deepEqual(q.forged, [24])
+    assert.equal(q.tale.end, 'woods')
+    await tap('#bag72')
+    await snap('equip')
+    await tap('#close')
+    console.log('Forge OK')
+  }
   assert.equal((await read()).ashes.run, null)
   if (prison) {
     await tap('#track72')

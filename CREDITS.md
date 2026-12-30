@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 8.6.0.
+Jeu original pour MaDeC Games, version 8.8.0.
+
+## Habitants des Marches
+
+Portraits originaux de Maëlle, Orme, Ysée et Silas créés pour Ringfall avec OpenAI Image Generation. La planche assets/visages.png est affichée par cadrage CSS. Les réactions vocales sont issues des sons originaux de la version 8.6.
 
 ## Son
 

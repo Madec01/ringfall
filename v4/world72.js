@@ -1,3 +1,5 @@
+import { beacons } from './beacons88.js'
+import { atmosphere } from './sky88.js'
 import { scenery74 } from './scenery74.js'
 import * as T from 'three'
 import { terrain72, height72, xy72, paint72 } from './terrain72.js'
@@ -75,6 +77,8 @@ export function world72(canvas, onHex, opts = {}) {
   const rim = new T.DirectionalLight(0xbde9ff, 1.33)
   rim.position.set(1, 4, -4)
   scene.add(key, rim)
+  const sky = atmosphere(scene, clock, opts, material, key, rim)
+  const lamps = beacons(scene, clock)
   const scenery = scenery74(scene, clock, opts.low)
   const tiles = new Map(),
     units = new Map(),
@@ -250,6 +254,8 @@ export function world72(canvas, onHex, opts = {}) {
   let cryptFloor
   function show(state, selected = null, path = []) {
     w = state
+    sky.change(w)
+    lamps.show(w)
     byId = new Map(w.cells.map((c) => [c.id, c]))
     seen = new Set(w.seen)
     seen.add(w.pos)
@@ -631,6 +637,8 @@ export function world72(canvas, onHex, opts = {}) {
     for (const item of tiles.values()) item.geometry.dispose()
     for (const resource of [...materials, ...geometries, token, star])
       resource.dispose()
+    sky.dispose()
+    lamps.dispose()
     scenery.dispose()
     renderer.dispose()
     renderer.forceContextLoss()

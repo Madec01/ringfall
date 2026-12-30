@@ -33,6 +33,7 @@ try {
   await p.goto(process.env.URL || 'http://localhost:3575/')
   await tap('#adventure')
   await tap('#march')
+  await tap('.shop87 summary')
   await tap('[data-visit="buy24"]')
   console.log('achat', (await read()).equipped)
   if (await p.isVisible('#close')) await tap('#close')

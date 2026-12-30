@@ -1,3 +1,6 @@
+import { sky } from './sky88.js'
+import { speaker, roadside, roadBlocked } from './stories87.js'
+import { panel, standing, badge } from './encounters87.js'
 import { appearance, fitting } from './fitting85.js'
 import { studioButton, openStudio } from './studio81.js'
 import {
@@ -142,7 +145,7 @@ export function openWorld(
     sound.place(w.surface ? 'depths' : 'overland')
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
-      : 'Les Marches de Cendre'
+      : 'Marches · ' + sky(w).weather
     goal = q.goal
     map.show(
       {
@@ -184,6 +187,8 @@ export function openWorld(
     let hint = w.surface
       ? 'Touchez une salle, même éloignée.'
       : 'Touchez une destination, même dans la brume.'
+    if (here && !w.surface && w.cells[w.pos].site?.key === 'home' && !w.tale)
+      hint = 'Explorez le village pour rencontrer Maëlle.'
     if (here && w.surface && w.pos === 0 && !w.keyUsed)
       hint = 'Touchez la cage ou la forge pour comparer.'
     if (!here) {
@@ -383,23 +388,55 @@ export function openWorld(
     }
     if (msg) note(msg)
     if (describe(w).actions.length) visit()
+    else if (roadside(w)) stopOnRoad()
+  }
+  function stopOnRoad() {
+    const [title, line, a, b] = roadside(w)
+    const disabled = roadBlocked(w)
+    const box = sheet(
+      title,
+      '<p>' +
+        line +
+        '</p><button id="take87" ' +
+        (disabled ? 'disabled' : '') +
+        '>' +
+        a +
+        '</button><button id="pass87">' +
+        b +
+        '</button>',
+    )
+    for (const [sel, id] of [
+      ['#take87', 'story-a'],
+      ['#pass87', 'story-b'],
+    ])
+      box.querySelector(sel).onclick = () => {
+        const result = act(w, id)
+        save()
+        box.close()
+        render()
+        note(result)
+      }
   }
   function visit() {
     const site = w.cells[w.pos].site
-    if (site?.key === 'home') sound.cue('maelle')
+    const person = speaker(w, site?.key)
+    if (person)
+      sound.cue(['maelle', 'merchant', 'maelle', 'traveller'][person[0]])
     else if (site?.kind === 'mill') sound.cue('merchant')
     else if (site?.key === 'cart' || site?.kind === 'camp')
       sound.cue('traveller')
     const d = describe(w)
     const quote = d.text.match(/^« (.+?) » — ([^·]+)(.*)$/)
-    const intro = quote
-      ? '<blockquote class="speech86"><strong>' +
-        quote[2].trim() +
-        '</strong>' +
-        quote[1] +
-        '</blockquote>' +
-        (quote[3] ? '<p>' + quote[3].replace(/^· /, '') + '</p>' : '')
-      : '<p>' + d.text + '</p>'
+    const intro = person
+      ? panel(w, person, quote?.[3]?.replace(/^· /, '') || '', opts.reduced)
+      : quote
+        ? '<blockquote class="speech86"><strong>' +
+          quote[2].trim() +
+          '</strong>' +
+          quote[1] +
+          '</blockquote>' +
+          (quote[3] ? '<p>' + quote[3].replace(/^· /, '') + '</p>' : '')
+        : '<p>' + d.text + '</p>'
     const box = sheet(
       d.title,
       intro +
@@ -411,6 +448,17 @@ export function openWorld(
         w.gold +
         ' or</p>' +
         d.actions
+          .map((a) =>
+            ['story-armor', 'story-weapon'].includes(a.id)
+              ? {
+                  ...a,
+                  label: a.label.replace(
+                    'sur la pièce portée',
+                    '· ' + items[w.equipped[a.id.slice(6)]].name,
+                  ),
+                }
+              : a,
+          )
           .map(
             (a, i) =>
               '<button data-visit="' +
@@ -420,34 +468,113 @@ export function openWorld(
               ' class="' +
               (i ? '' : 'primary') +
               '">' +
-              a.label +
+              (a.id.startsWith('story-')
+                ? a.label
+                    .split(' · ')
+                    .map((part, i) =>
+                      i === 0 ? part : (i === 1 ? '<small>' : ' · ') + part,
+                    )
+                    .join('') + (a.label.includes(' · ') ? '</small>' : '')
+                : a.label) +
               '</button>',
           )
           .join(''),
     )
+    const stock = box.querySelectorAll('[data-visit^="buy"]')
+    if (stock.length) {
+      const shop = document.createElement('details')
+      shop.className = 'shop87'
+      shop.innerHTML =
+        '<summary>Échoppe · ' + stock.length + ' articles</summary>'
+      stock[0].before(shop)
+      shop.append(...stock)
+    }
     box.querySelectorAll('[data-visit]').forEach(
       (b) =>
         (b.onclick = () => {
+          const before = w.bag.slice()
           const msg = act(w, b.dataset.visit)
-          if (['up', 'down'].includes(b.dataset.visit)) {
+          if (['up', 'down', 'story-tunnel'].includes(b.dataset.visit)) {
             reset()
             delete w.trip76
           }
           save()
           box.close()
           render()
-          if (['up', 'down'].includes(b.dataset.visit)) map.center()
+          if (['up', 'down', 'story-tunnel'].includes(b.dataset.visit))
+            map.center()
           if (w.fight) return encounter()
           map.action('interact')
           sound.play('tap')
+          const item = w.bag.find((id) => !before.includes(id))
+          if (
+            item != null &&
+            (b.dataset.visit === 'open' || b.dataset.visit.startsWith('story-'))
+          ) {
+            const m = items[item],
+              on = w.equipped[m.slot] === item
+            const reward = sheet(
+              'Butin',
+              '<section class="prize87 ' +
+                (opts.reduced ? 'still' : '') +
+                '">' +
+                badge(m, w) +
+                '<h3>' +
+                m.name +
+                '</h3><p>' +
+                msg +
+                '</p>' +
+                (on ? '' : compare(w, item)) +
+                '</section>' +
+                (!on
+                  ? '<button id="put87">Équiper à la place de ' +
+                    items[w.equipped[m.slot]].name +
+                    '</button>'
+                  : '') +
+                '<button class="primary" id="continue87">' +
+                (speaker(w, site.key) && describe(w).actions.length
+                  ? 'Poursuivre la rencontre'
+                  : 'Continuer') +
+                '</button>',
+            )
+            if (!on)
+              reward.querySelector('#put87').onclick = () => {
+                const result = equip(w, item)
+                save()
+                render()
+                reward.close()
+                note(result)
+              }
+            reward.querySelector('#continue87').onclick = () => {
+              reward.close()
+              if (speaker(w, site.key) && describe(w).actions.length) visit()
+            }
+            sound.play('card')
+            return
+          }
           note(msg)
+          if (b.dataset.visit === 'story-start') track(objective(w).goal)
+          if (
+            [
+              'story-arms',
+              'story-scout',
+              'story-guard',
+              'story-shelter',
+              'story-alone',
+            ].includes(b.dataset.visit)
+          )
+            track(objective(w).goal)
         }),
     )
   }
   function journal() {
     const box = sheet(
       'Journal de route',
-      (w.nox ? '<p>Nox · +3 PV après chaque victoire</p>' : '') +
+      standing(w) +
+        (w.hoard
+          ? '<p>Galerie du passeur · Barque ↔ Frêne creux · 2 h</p>'
+          : '') +
+        (w.nox ? '<p>Nox · +3 PV après chaque victoire</p>' : '') +
         (!w.surface && !w.depths?.cells[6].site.done
           ? '<button data-goal="' +
             w.cells.find((c) => c.site?.key === 'home').id +
@@ -482,6 +609,20 @@ export function openWorld(
         }),
     )
   }
+  function compare(w, id) {
+    const current = stats(w),
+      out = stats({ ...w, equipped: { ...w.equipped, [items[id].slot]: id } })
+    const changes = [
+      ['attack', 'Attaque'],
+      ['guard', 'Garde'],
+      ['max', 'PV max.'],
+    ]
+      .filter(([key]) => current[key] !== out[key])
+      .map(([key, title]) => title + ' ' + current[key] + ' → ' + out[key])
+    return changes.length
+      ? '<small class="diff87">' + changes.join(' · ') + '</small>'
+      : ''
+  }
   function bag(msg = '') {
     const g = stats(w),
       village = w.cells[w.pos].site?.kind === 'village'
@@ -505,13 +646,16 @@ export function openWorld(
               old = items[w.equipped[m.slot]],
               on = old === m
             return (
-              '<section><b>' +
+              '<section>' +
+              badge(m, w) +
+              '<b>' +
               m.name +
               '</b> · ' +
               { weapon: 'Arme', armor: 'Armure', charm: 'Talisman' }[m.slot] +
               '<small>' +
               m.desc +
               '</small>' +
+              (on ? '' : compare(w, id)) +
               (on
                 ? '◆ Équipé'
                 : '<button data-equip="' +
@@ -579,7 +723,14 @@ export function openWorld(
     if (remaining(w)) activity(next)
     const box = sheet(
       'Halte · ' + clock(w),
-      '<p>' +
+      '<small>' +
+        sky(w).weather +
+        (w.surface
+          ? ''
+          : ' · Demain à l’aube · ' +
+            sky({ ...w, day: w.day + 1, spent: 0, overtime: false }).weather) +
+        '</small>' +
+        '<p>' +
         remaining(w) +
         ' h disponibles · ' +
         supplies(w) +
@@ -646,6 +797,7 @@ export function openWorld(
           save()
           render()
           map.framePath(planned)
+          if (!w.fight) map.action(key === 'sleep' ? 'guard' : 'interact')
           if (w.fight) return encounter()
           note(msg)
         }),
@@ -660,7 +812,7 @@ export function openWorld(
       w.surface ? 'La prison de verre' : 'Les Marches',
       (w.surface
         ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. En cas de défaite, vos choix sont conservés.</p>'
-        : '<p>La prison de verre est accessible dans le village de Brumelande, depuis Explorer.</p>') +
+        : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route se déclenchent au terme d’un trajet, au plus une fois par jour. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez l’arme ou l’armure portée pour 8 or. La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
         rules +
         '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
