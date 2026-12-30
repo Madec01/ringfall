@@ -71,3 +71,49 @@ test('La résonance suit le journal du moteur et le balayage ajoute un dégât d
   assert.equal(resonate(s, 0, c, 'Feu', parts).selfGuard, 2)
   assert.equal(resonance({ actor: 0, label: parts.join(' · ') }), true)
 })
+
+for (const model of ['guardian', 'knight', 'nox', 'skeleton', 'goblin']) {
+  test('Trois niveaux et cape pondérée · ' + model, async () => {
+    let previous = 0
+    for (const tier of ['-map', '', '-studio']) {
+      const b = readFileSync('assets/' + model + tier + '.glb')
+      const { scene, animations } = await new GLTFLoader().parseAsync(
+        b.buffer.slice(b.byteOffset, b.byteOffset + b.length),
+        '',
+      )
+      let triangles = 0,
+        weighted = false
+      for (const joint of ['Cape', 'Mantle', 'Hem'])
+        assert.ok(scene.getObjectByName(joint)?.isBone)
+      scene.traverse((m) => {
+        if (!m.isSkinnedMesh) return
+        const g = m.geometry
+        triangles += g.index.count / 3
+        for (const a of ['normal', 'position', 'uv', 'color', 'skinWeight'])
+          assert.ok(g.attributes[a].array.every(Number.isFinite))
+        const weights = g.attributes.skinWeight
+        for (let j = 0; j < weights.count; j++) {
+          if (weights.getY(j) > 0.03) weighted = true
+          assert.ok(
+            Math.abs(
+              weights.getX(j) +
+                weights.getY(j) +
+                weights.getZ(j) +
+                weights.getW(j) -
+                1,
+            ) < 0.01,
+          )
+        }
+      })
+      assert.ok(weighted)
+      assert.ok(triangles > previous)
+      previous = triangles
+      assert.equal(animations.length, 12)
+      for (const clip of animations)
+        assert.ok(
+          clip.tracks.some((t) => t.name === 'Hem.quaternion') &&
+            clip.validate(),
+        )
+    }
+  })
+}

@@ -1,3 +1,4 @@
+import { lightbox, dial } from './finish83.js'
 import * as T from 'three'
 import { actor72 } from './actors72.js'
 import { modal } from './cards.js'
@@ -34,8 +35,8 @@ function open(items, back) {
   const d = modal(
     'Les effigies',
     `
-    <div style="background:radial-gradient(ellipse at 50% 40%,#483d49,#1c1624 57%,#0b0910);border-radius:1em;overflow:hidden">
-    <canvas aria-label="Tourner la miniature" id="effigy81" style="position:static;transform:none;width:100%;height:clamp(170px,calc(90dvh - 322px),min(46dvh,405px));touch-action:none;display:block"></canvas>
+    <div style="position:relative;background:radial-gradient(ellipse at 50% 40%,#483d49,#1c1624 57%,#0b0910);border-radius:1em;overflow:hidden">
+    <button id="zoom83" style="position:absolute;top:3px;right:9px;width:45px;z-index:1" aria-label="Gros plan" aria-pressed="false">＋</button><canvas aria-label="Tourner la miniature" id="effigy81" style="position:static;transform:none;width:100%;height:clamp(170px,calc(90dvh - 322px),min(46dvh,405px));touch-action:none;display:block"></canvas>
     <div style="display:flex;align-items:center;justify-content:space-around"><button style="width:48px" aria-label="Précédente">‹</button><strong></strong><button style="width:48px" aria-label="Suivante">›</button></div>
     </div><p style="font-size:15px;margin:6px">Glissez pour tourner la figurine.</p>
     <select aria-label="Animation" style="font:inherit;color:ivory;background:#251c27;padding:.6em;border:1px solid #937454">${Object.entries(
@@ -60,6 +61,7 @@ function open(items, back) {
   key.position.set(-2, 3, 2)
   rim.position.set(1, 1, -1.7)
   scene.add(key, rim, new T.HemisphereLight(0xeedefe, 0xc69080, 0.84))
+  const clearLight = lightbox(scene, renderer, key)
   const stage = new T.Group()
   scene.add(stage)
   for (const [y, r, h, color] of [
@@ -73,7 +75,12 @@ function open(items, back) {
       new T.CylinderGeometry(r, r + 0.006, h, 64),
       new T.MeshStandardMaterial({ color, metalness: 0.47, roughness: 0.36 }),
     )
+    if (y > 0) {
+      base.material.map = dial()
+      base.material.color.setHex(0xffffff)
+    }
     base.position.y = y
+    base.receiveShadow = true
     stage.add(base)
   }
   let model,
@@ -108,7 +115,7 @@ function open(items, back) {
     const type = keys[index]
     label.textContent = 'Chargement…'
     try {
-      const next = await actor72(type)
+      const next = await actor72(type, 'studio')
       if (stopped || stamp !== id) {
         next.userData.dispose()
         return
@@ -127,7 +134,7 @@ function open(items, back) {
       if (stamp === id) label.textContent = 'Figurine indisponible'
     }
   }
-  const [prev, next] = d.querySelectorAll('div button')
+  const [prev, next] = d.querySelectorAll('div > div > button')
   prev.onclick = () => load(-1)
   next.onclick = () => load(1)
   menu.onchange = play
@@ -144,9 +151,19 @@ function open(items, back) {
     }
   }
   canvas.onlostpointercapture = () => (drag = null)
+  const zoom = d.querySelector('#zoom83')
+  let portrait = false
+  zoom.onclick = () => {
+    portrait = !portrait
+    zoom.textContent = portrait ? '−' : '＋'
+    zoom.setAttribute('aria-pressed', String(portrait))
+    camera.position.set(0, 0.925, portrait ? 1.62 : 2.88)
+    camera.lookAt(0, portrait ? 0.816 : 0.565, 0)
+    dirty = true
+  }
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    renderer.setPixelRatio(Math.min(2.5, Math.max(2, devicePixelRatio)))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.zoom = Math.min(1, camera.aspect * 1.28)
@@ -166,8 +183,10 @@ function open(items, back) {
     if (model) stage.remove(model)
     stage.children.forEach((o) => {
       o.geometry.dispose()
+      o.material.map?.dispose()
       o.material.dispose()
     })
+    clearLight()
     renderer.dispose()
     renderer.forceContextLoss()
   }

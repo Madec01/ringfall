@@ -4,6 +4,16 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 8.3.0 · Acier et étoffes
+
+Ouvrez **Figurines en 3D** depuis le sac du chevalier ou le cristal de combat. Touchez **＋** pour examiner le casque et le plastron, glissez pour faire tourner la pièce et choisissez une animation. Déplacez le curseur de vitesse vers zéro pour figer la pose.
+
+- **8.2** Les cinq figurines Blender disposent chacune de trois niveaux de détail. Les reliefs de l’acier, la rugosité des tissus, les ombres dans les creux et le nouvel éclairage de la galerie rendent les volumes plus visibles. Le chevalier porte une cotte de mailles et un plumet articulé.
+- **8.3** Le mouvement se propage des épaules jusqu’au bas de la cape. Les poignets et les appuis accompagnent le contact et la reprise de garde. Dans les Marches, les déplacements de plusieurs cases déclenchent la course.
+- Les modèles 3D représentent environ 28 Mio dans le cache hors connexion. Les autres personnages et les variantes personnalisées de la version précédente restent disponibles. Les règles et le format des sauvegardes sont inchangés.
+
+[Avant](screenshots/v810/chevalier393.png) · [Après](screenshots/v830/Chevalier393.png) · [Gros plan](screenshots/v830/portrait393.png) · [Galerie](screenshots/v830) · [Fabrication et mesures](models72/README.md)
+
 ## Version 8.1.0 · Les effigies
 
 Touchez le cristal pendant la préparation ou ouvrez le sac dans les Marches, puis choisissez **Figurines en 3D**. Faites tourner la miniature, choisissez un geste et utilisez le curseur pour ralentir ou suspendre le mouvement. Retour vous ramène à la fiche précédente sans consommer de tour.

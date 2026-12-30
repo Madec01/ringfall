@@ -1,29 +1,50 @@
+import { paint } from './finish83.js'
 import { AnimationMixer, LoopOnce, Group } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 
 const sources = new Map()
 const files = {
-  guardian: 'assets/guardian.glb',
-  knight: 'assets/knight.glb',
-  skeleton: 'assets/skeleton.glb',
-  goblin: 'assets/goblin.glb',
-  nox: 'assets/nox.glb',
+  knight: {
+    battle: 'assets/knight.glb',
+    studio: 'assets/knight-studio.glb',
+    map: 'assets/knight-map.glb',
+  },
+  guardian: {
+    battle: 'assets/guardian.glb',
+    studio: 'assets/guardian-studio.glb',
+    map: 'assets/guardian-map.glb',
+  },
+  goblin: {
+    battle: 'assets/goblin.glb',
+    studio: 'assets/goblin-studio.glb',
+    map: 'assets/goblin-map.glb',
+  },
+  skeleton: {
+    battle: 'assets/skeleton.glb',
+    studio: 'assets/skeleton-studio.glb',
+    map: 'assets/skeleton-map.glb',
+  },
+  nox: {
+    battle: 'assets/nox.glb',
+    studio: 'assets/nox-studio.glb',
+    map: 'assets/nox-map.glb',
+  },
 }
-
 // One immutable source per character. Each miniature has its own pose and mixer.
-export async function actor72(type = 'knight') {
+export async function actor72(type = 'knight', tier = 'battle') {
   if (!Object.hasOwn(files, type)) throw new Error('Figurine inconnue')
-  if (!sources.has(type)) {
+  const path = files[type][tier]
+  if (!sources.has(path)) {
     sources.set(
-      type,
-      new GLTFLoader().loadAsync(files[type]).catch((e) => {
-        sources.delete(type)
+      path,
+      new GLTFLoader().loadAsync(path).catch((e) => {
+        sources.delete(path)
         throw e
       }),
     )
   }
-  const { scene, animations } = await sources.get(type)
+  const { scene, animations } = await sources.get(path)
   const root = new Group()
   const actor = clone(scene)
   root.add(actor)
@@ -37,6 +58,8 @@ export async function actor72(type = 'knight') {
     if (obj.isSkinnedMesh) {
       obj.frustumCulled = false
       obj.castShadow = true
+      obj.receiveShadow = tier === 'studio'
+      paint(obj.material, tier)
       skeletons.add(obj.skeleton)
     }
   })
@@ -80,6 +103,14 @@ export async function actor72(type = 'knight') {
     blade?.scale.setScalar(n > 0 && n !== 2 && n !== 5 ? 1 : 0.001)
     crest?.scale.setScalar(equipment.armor > 0 ? 1 : 0.001)
   }
+  // The lower folds lag behind the animated shoulders. Restore the authored
+  // quaternion before every mixer sample so offsets cannot accumulate on pause.
+  const cloth = ['Mantle', 'Hem']
+    .map((name) => actor.getObjectByName(name))
+    .filter(Boolean)
+    .map((b) => ({ b, q: b.quaternion.clone(), angle: 0, v: 0 }))
+  const chest = actor.getObjectByName('Torso')
+  let previousLean = 0
   root.userData = {
     grip: actor.getObjectByName('HandR'),
     play,
@@ -95,7 +126,24 @@ export async function actor72(type = 'knight') {
         Math.max(0, Math.min(1, phase)) * current.getClip().duration
     },
     tick(dt) {
+      for (const f of cloth) f.b.quaternion.copy(f.q)
       mixer.update(dt)
+      const lean = chest.rotation.x + chest.rotation.z * 0.4
+      let drive = Math.max(-0.34, Math.min(0.34, lean - previousLean))
+      previousLean = lean
+      for (const f of cloth) {
+        f.q.copy(f.b.quaternion)
+        if (dt > 0) {
+          f.v += drive * 6
+          for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
+            const h = Math.min(left, 1 / 120)
+            f.v -= (105 * f.angle + 10 * f.v) * h
+            f.angle = Math.max(-0.19, Math.min(0.28, f.angle + f.v * h))
+          }
+        }
+        f.b.rotateX(f.angle)
+        drive = f.v * Math.min(0.06, dt)
+      }
       dress()
     },
     equip(items) {

@@ -186,7 +186,7 @@ export function world72(canvas, onHex, opts = {}) {
 
     p = { root, id, type, actor: null, move: null, slot: null }
     units.set(id, p)
-    actor72(type)
+    actor72(type, 'map')
       .then((model) => {
         if (disposed || units.get(id) !== p) {
           model.userData.dispose()
@@ -399,7 +399,7 @@ export function world72(canvas, onHex, opts = {}) {
     const duration = opts.reduced
       ? 0
       : Math.min(opts.fast ? 0.15 : 0.39, (opts.fast ? 1.4 : 3.6) / ids.length)
-    action('walk')
+    action(ids.length > 1 ? 'sprint' : 'walk')
     heroRing.visible = false
     return new Promise((resolve) => {
       flying = {

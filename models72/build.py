@@ -28,6 +28,7 @@ def loft(rings,c,cap=True):
     if cap:f.extend([list(range(n-1,-1,-1)),list(range(n*(len(rings)-1),n*len(rings)))])
     add([p for ring in rings for p in ring],f,c)
 def loop(x,y,z,rx,ry,n=12,rot=0):
+    n=max(6,n//2) if lod=="map" else n*2 if lod=="studio" and n>=10 else n
     return [(x+rx*sin(a),y-ry*cos(a),z) for a in (2*pi*i/n+rot for i in range(n))]
 def profile(x,y,rows,c,n=12):
     loft([loop(x,y,z,w,d,n) for z,w,d in rows],c)
@@ -65,21 +66,23 @@ red='s96152d';scarlet='sdf3541';blue='s133885';aqua='l55f6ff'
 bone='se5c790';boneHi='sfff0c1';green='s679943';skinHi='s96bd54'
 def cape():
     pivot('Cape','Torso',(0,.17,1.55))
-    rows=[]
-    for z,w,y in [(.29,.50,.53),(.38,.49,.5),(.93,.424,.31),(1.44,.35,.226),(1.55,.29,.145)]:
-        row=[]
-        for i in range(17):
-            t=i/8-1
-            row.append((w*t,y+.036*cos(i*pi*.5)-.082*t*t,z+.092*t*t+(.054*(i%2) if z<.31 and sk else 0)))
-        rows.append(row)
-    for i in range(16):
-        for j in range(4):
-            color=gold if (j==0 or i in (0,15)) and kn else (fabric if i%4!=2 else fold)
-            add([rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1]],[[0,1,2,3]],color)
+    pivot('Mantle','Cape',(0,.263,1.16))
+    pivot('Hem','Mantle',(0,.365,.72))
+    use('Cape')
+    cols,steps={'map':(16,6),'battle':(24,10),'studio':(48,21)}[lod]
+    def point(i,j):
+        f=j/steps;t=2*i/cols-1
+        z=.29+1.26*f+.083*t*t+(.089*(i%2) if sk and j==0 else .024*cos(t*11)*(1-f))
+        w=.51-.21*f**1.5
+        y=.151+.39*(1-f)**1.39+(.052-.024*f)*cos(t*pi*4+.55*f)-.109*t*t
+        return (w*t,y,z)
+    for j in range(steps):
+        for i in range(cols):
+            c=gold if kn and (i in (0,cols-1) or j==0) else fabric
+            add([point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j)],[[0,1,2,3]],c)
     if kn:
-        pts=[(0,.281,1.464),(-.191,.316,1.142),(0,.43,.704),(.191,.316,1.142),(0,.281,1.464)]
-        tube(pts[:3],[.018]*3,gold);tube(pts[2:],[.018]*3,gold)
-        rod((0,.318,1.328),(0,.41,.867),.025,rim)
+        for i in (-1,1):
+            tube([(0,.383,1.294),(i*.146,.36,1.031),(0,.47,.691)],[.012,.016,.009],gold)
 def legs():
     pivot('Pelvis',None,(0,0,.952))
     if not sk:
@@ -253,8 +256,17 @@ def helm():
             rod(pos(.163,1.844,.104),pos(.233,2.017,-.097),.043,gold,.004)
         tube([(0,-.291,1.803),(0,-.214,1.946),(0,-.055,2.034),(0,.118,1.941)],[.013,.028,.03,.025],gold)
         jewel(0,-.289,1.857,.033,.052,aqua)
-        tube([(0,0,2.01),(0,.013,2.168),(0,.248,2.239),(0,.475,2.109),(0,.523,1.871),(0,.67,1.661)],[.042,.078,.099,.085,.054,.003],red)
-        tube([(0,-.05,2.149),(0,.05,2.266),(0,.26,2.305),(0,.471,2.174)],[.012,.05,.044,.008],scarlet)
+        # Horsehair crest, anchored by a chased brass socket.
+        profile(0,.01,[(1.989,.059,.069),(2.07,.034,.046),(2.108,.063,.078)],bronze)
+        profile(0,.01,[(2.067,.053,.065),(2.081,.061,.071)],gold)
+        pivot('Plume','Head',(0,.01,2.079))
+        for j in range(-4,5):
+            path=[];width=[]
+            for l in range(14):
+                t=l/13
+                path.append((j*(.009+.013*sin(pi*t))+.025*t*t,.01+.64*t*t-.041*sin(2*pi*t)+.014*sin(j*3)*t,2.077+1.01*t-1.42*t*t+.052*cos(j*2.7)*t+.055*sin(pi*t)))
+                width.append(.001 if l==13 else (.019+.033*sin(t*pi))*(1-.09*abs(j)))
+            tube(path,width,['s7f0a21','sc1132a','se9343a'][j%3],6)
     elif sk:
         ball((0,-.066,1.854),.174,.159,.178,bone)
         profile(0,-.148,[(1.688,.101,.072),(1.806,.136,.083)],boneHi)
@@ -415,6 +427,97 @@ def weapon(p):
     rod(at(0,.21,-.087),at(0,.811,-.084),.024,aqua,.002)
     jewel(*at(0,.17,-.105),.047,.071,aqua)
 
+def atelier():
+    # The travelling pieces keep their silhouette; finer filigree only appears up close.
+    if not kn or lod=='map':return
+    use('Torso')
+    for j in range(3):
+        z=1.106+j*.092
+        arc=[((.221+j*.019)*sin(t),-(.167+j*.019)*cos(t),z+.035*abs(sin(t))) for t in [i*.115 for i in range(-10,11)]]
+        tube(arc,[.009]*len(arc),bronze,6)
+    for i in (-1,1):
+        suf='L' if i>0 else 'R'
+        use('Shin'+suf)
+        x=.215*i
+        for sign in (-1,1):
+            tube([(x,-.096,.175),(x+.057*sign,-.093,.335),(x+.079*sign,-.097,.41)],[.005,.011,.003],gold)
+        use('Foot'+suf)
+        for j in range(3):
+            y=-.245+.048*j
+            tube([(.115*sin(a)+x,y,.04+(.088+.014*j)*cos(a)) for a in [-1.34,-.86,-.38,0,.38,.86,1.34]],[.012]*7,steel if j!=2 else bronze)
+        use('Arm'+suf)
+        for j in range(4):
+            a=.21+j*.34
+            tube([(.39*i+.055*i*sin(a),-.072*cos(a),1.632),(.397*i+.138*i*sin(a),-.168*cos(a),1.564),(.426*i+.152*i*sin(a),-.174*cos(a),1.51)],[.004,.012,.003],gold)
+    if not guard:
+        use('HandL')
+        for i in (-1,1):
+            for j in range(7):
+                t=j/7
+                ball((.482+i*(.259-.052*t),-.553,1.41-.353*t),.013,.014,.013,rim,7)
+            tube([(.482+i*x,-.596,1.158+z) for x,z in [(.028,-.331),(.114,-.208),(.141,-.099),(.094,-.036),(.067,-.095),(.099,-.117)]],[.003,.011,.01,.009,.007,.002],gold)
+        for j in range(24):
+            a=tau*j/24
+            rod((.482+.181*sin(a),-.589,1.215+.181*cos(a)),(.482+.201*sin(a),-.589,1.215+.201*cos(a)),.006,gold)
+        for radius in (.175,.202):
+            tube([(.482+radius*sin(a),-.588,1.215+radius*cos(a)) for a in [tau*i/36 for i in range(19)]],[.006]*19,bronze)
+            tube([(.482-radius*sin(a),-.588,1.215+radius*cos(a)) for a in [tau*i/36 for i in range(19)]],[.006]*19,bronze)
+        use('Sword')
+        for i in (-1,1):
+            for j in range(5):
+                h=.318+.065*j
+                x=-.482-.37*h
+                tube([(x+i*.042,-.398-.47*h-.041,1.063+h),(x-.014+i*.013,-.421-.47*h-.045,1.098+h)],[.006,.002],gold,5)
+    if lod!='studio':return
+    # Interlocking metal links below the separate faulds.
+    use('Pelvis')
+    for j in range(3):
+        for i in range(32):
+            a=(i-15.5+.5*(j%2))*.095
+            z=.715-j*.033-.062*exp(-16*a*a)
+            path=[(.316*sin(a+.059*cos(t)),-.256*cos(a+.059*cos(t))+.006*sin(t),z+.023*sin(t)) for t in [k*pi/4 for k in range(9)]]
+            tube(path,[.005]*9,iron if j%2 else steel,4)
+
+def finish(body,me):
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    # Keep crisp rims on plate edges. Weld the continuous cloth only.
+    bm=bmesh.new();bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.remove_doubles(bm,verts=[bm.verts[i] for i in skin['Cape']],dist=.0001)
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    for f in bm.faces:f.smooth=True
+    for e in bm.edges:e.smooth=e.calc_face_angle(2)<1.02
+    bm.to_mesh(me);bm.free();me.update()
+    uv=me.uv_layers.new(name='Etching')
+    for f in me.polygons:
+        axis=max(range(3),key=lambda j:abs(f.normal[j]))
+        for li in f.loop_indices:
+            p=me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv=(p[(axis+1)%3]*2.2,p[(axis+2)%3]*2.2)
+    # Bake short-range ambient occlusion into the hand-painted vertex palette.
+    tree=BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(f.vertices) for f in me.polygons])
+    paint=me.color_attributes['Paint'].data
+    rays=[V((sqrt(1-t*t)*cos(i*2.4),sqrt(1-t*t)*sin(i*2.4),t)) for i in range(16) for t in [(i+.5)/8-1]]
+    for v in me.vertices:
+        p=v.co+v.normal*.003
+        occ=0
+        for r in rays:
+            dot=v.normal.dot(r)
+            if dot<=0:continue
+            d=tree.ray_cast(p,r,.16)[3]
+            if d!=None:occ+=dot*(1-d/.16)
+        c=paint[v.index].color
+        paint[v.index].color=(*[k*max(.19,1-.197*occ) for k in c[:3]],1)
+    if lod=='map':
+        dec=body.modifiers.new('Distance','DECIMATE');dec.ratio=.72
+    if lod=='studio':
+        bevel=body.modifiers.new('Chanfreins','BEVEL')
+        bevel.width=.006;bevel.segments=2;bevel.angle_limit=1.04
+        bevel.use_clamp_overlap=False;bevel.harden_normals=True
+        bevel.offset_type='PERCENT';bevel.width_pct=8
+        normal=body.modifiers.new('Reflets','WEIGHTED_NORMAL');normal.keep_sharp=True
+
 def build():
     me=b.data.meshes.new('Effigie')
     me.from_pydata(vertices,[],faces);me.update()
@@ -443,6 +546,19 @@ def build():
         if parent:bone.parent=arm.edit_bones[parent]
     b.ops.object.mode_set(mode='OBJECT')
     for name,ids in skin.items():body.vertex_groups.new(name=name).add(ids,1,'REPLACE')
+    for i in skin['Cape']:
+        z=vertices[i][2]
+        lower=max(0,min(1,(.925-z)/.41))
+        upper=max(0,min(1,(z-.93)/.43))
+        for name,value in [('Cape',upper),('Mantle',1-upper-lower),('Hem',lower)]:
+            group=body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
+            group.add([i],value,'REPLACE')
+    finish(body,me)
+    b.context.view_layer.objects.active=body
+    for modifier in list(body.modifiers):
+        b.ops.object.modifier_apply(modifier=modifier.name)
+    b.context.view_layer.objects.active=rig
+    body.data.validate(clean_customdata=False)
     body.parent=rig
     body.modifiers.new('Armature','ARMATURE').object=rig
     rig.animation_data_create()
@@ -556,6 +672,37 @@ def animate(rig,name,end):
             rot('ThighL',-49*p);rot('ShinL',94*p);rot('FootL',-45*p)
             rot('ArmR',-42*p,18*p);rot('HandR',36*p,-17*p)
             rot('ArmL',-16*p,-8*p);rot('Cape',-21*p)
+        # Wrists, torso and the free arm settle at different times after contact.
+        def offset(key,x,y,z):
+            positions[key]=tuple(a+radians(b) for a,b in zip(positions.get(key,(0,0,0)),(x,y,z)))
+        if name in ('attack','heavy','thrust'):
+            brace=pulse(.11,.084); snap=pulse(.425,.059); settle=pulse(.595,.1); relax=pulse(.79,.106)
+            mass=1.48 if name=='heavy' else .52 if name=='thrust' else 1
+            offset('HandR',mass*(-21*brace+15*snap-10*settle+6*relax),-19*brace+12*settle,8*snap-6*relax)
+            offset('Torso',-5*brace+4*settle,-4*settle,9*settle-5*relax)
+            offset('ElbowL',-13*brace+19*settle,0,18*settle)
+            offset('Head',-4*settle,0,-13*settle+7*relax)
+            offset('FootL',-16*brace+17*snap,0,9*settle)
+        elif name=='guard':
+            recoil=pulse(.485,.064)
+            offset('ElbowL',-12*recoil,0,12*recoil)
+            offset('Torso',-8*recoil,0,-9*recoil)
+            offset('Head',5*recoil,0,7*recoil)
+        elif name=='hit':
+            offset('HandR',32*pulse(.47,.13),-18*pulse(.52,.15),0)
+            offset('Head',9*pulse(.61,.15),0,17*pulse(.44,.16))
+        if 'Plume' in bones:
+            bend=3 if name=='idle' else 9 if name in ('walk','sprint') else 16*sin(f*pi)
+            rot('Plume',bend*sin(2*a),bend*.74*sin(a),-bend*.66*sin(2*a))
+        flow=positions.get('Cape',(0,0,0))
+        for idx,key in enumerate(('Mantle','Hem')):
+            lag=.09*(idx+1)
+            wave=sin(a-lag*7)
+            k=sin(pi*f)**2
+            bend={'walk':9,'sprint':17,'idle':2.6}.get(name,0)
+            if bend:rot(key,bend*(.5+.42*wave),bend*.25*cos(a-idx),bend*.23*wave)
+            elif name=='fall':rot(key,-11*f)
+            else:rot(key,degrees(flow[0])*.29+12*k*sin(2*a-lag*9),8*k*wave,7*k*cos(a-lag))
         for pb in rig.pose.bones:
             pb.rotation_mode='XYZ'
             if pb.name=='Pelvis':
@@ -565,8 +712,11 @@ def animate(rig,name,end):
             else:pb.rotation_euler=(0,0,0)
     rig.animation_data.action=None
     for p in rig.pose.bones:p.matrix_basis.identity()
+lod=next((k for k in ('studio','map') if '--'+k in sys.argv),'battle')
+suffix={'map':'-map','studio':'-studio','battle':''}[lod]
 for hero in ('knight','skeleton','goblin','nox','guardian'):
     if '--nox' in sys.argv and hero!='nox':continue
+    if '--others' in sys.argv and hero=='knight':continue
     if '--knight' in sys.argv and hero!='knight':continue
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.render.fps=60
@@ -576,12 +726,12 @@ for hero in ('knight','skeleton','goblin','nox','guardian'):
     fabric,fold=(blue,'s255194') if kn else (red,scarlet) if sk else (hide,tan)
     if nox:fabric,fold=('s008886','s42dddd')
     if guard:fabric,fold,sea='s550f24',red,'lff5211'
-    legs();body();helm();arms();regalia()
+    legs();body();helm();arms();regalia();atelier()
     rig=build()
     for name,length in [('walk',24),('sprint',16),('attack',20),('hit',16),('interact',36),('idle',72),('heavy',29),('thrust',22),('cast',29),('guard',24),('dodge',20),('fall',22)]:
         animate(rig,name,length*2)
     rig.animation_data.action=b.data.actions['idle']
     s.frame_set(1);s.frame_end=145
     if '--blend' in sys.argv:b.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(__file__),hero+'.blend'),compress=True)
-    b.ops.export_scene.gltf(filepath=os.path.join(out,hero+'.glb'),export_format='GLB',export_animations=True,export_vertex_color='ACTIVE',export_skins=True,export_force_sampling=True,export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,export_cameras=False,export_yup=True)
+    b.ops.export_scene.gltf(filepath=os.path.join(out,hero+suffix+'.glb'),export_format='GLB',export_apply=True,export_animations=True,export_vertex_color='ACTIVE',export_skins=True,export_force_sampling=True,export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,export_cameras=False,export_yup=True)
     print(hero,len(vertices),len(faces))
