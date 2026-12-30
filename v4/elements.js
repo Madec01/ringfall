@@ -22,7 +22,7 @@ export function schoolOf(e) {
   if (e.reaction === 'shatter') return 'Glace'
   if (e.action === 'Soin') return 'Soin'
   if (e.action === 'Bouclier') return 'Garde'
-  return palette[e.element] ? e.element : null
+  return palette[e.element] ? e.element : e.staff ? 'Lumière' : null
 }
 
 // All lightning filaments are short luminous cylinders in world space.
@@ -175,6 +175,18 @@ export function elements(world) {
       bx = Math.sin(theta) * 3.1,
       bz = -Math.cos(theta) * 3.1
     const flare = (x, y, z, s, tint) => mote(fog, x, y, z, s, s, 1, tint)
+    if (e.staff && p < 0.48) {
+      for (let j = 0; j < 12; j++) {
+        const f = smooth(0.12, 0.42, p - 0.006 * j)
+        flare(
+          sx + f * (x - sx),
+          1.45 + 1.52 * Math.sin(f * Math.PI),
+          sz + f * (z - sz),
+          (0.98 - 0.065 * j) * energy,
+          j ? mid : bright,
+        )
+      }
+    }
     flare(sx, 1.43, sz, 2.1 * energy, mid)
     flare(x, 1.22, z, 3.8 * pulse, mid)
     if (kind === 'Foudre') {

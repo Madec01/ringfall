@@ -66,7 +66,7 @@ function laurels(won) {
     disc(c, 0, 0.282, 0.057, pale)
   })
 }
-export function duel(world, camera) {
+export function duel(world) {
   const root = new T.Group()
   world.add(root)
   function rig() {
@@ -347,17 +347,9 @@ export function duel(world, camera) {
     fragments.instanceMatrix.needsUpdate =
       fragments.instanceColor.needsUpdate = true
   }
-  function frame(zoom, dx, dz) {
-    if (camera.zoom !== zoom) {
-      camera.zoom = zoom
-      camera.updateProjectionMatrix()
-    }
-    camera.position.set(dx, 15, 10 + dz)
-  }
   return (event, p, spots, finish, entrance = 0) => {
     root.visible = !!finish || (!!event && p < 1)
     if (!root.visible) {
-      frame(1 + 0.136 * entrance, 0, 0.51 * entrance)
       return
     }
     for (const o of root.children) o.visible = false
@@ -376,7 +368,7 @@ export function duel(world, camera) {
         0,
         (won ? 1 : -1) * 0.28 * (1 - smooth(0.04, 0.4, u)),
       )
-      frame(1 + 0.028 * a, 0, (won ? 0.11 : -0.2) * a)
+
       return
     }
     const [x, z] = spots[event.actor],
@@ -388,28 +380,7 @@ export function duel(world, camera) {
     const dx = tx - x,
       dz = tz - z,
       dist = Math.max(0.01, Math.hypot(dx, dz))
-    const rise =
-      impulse(0.08, 0.43, 0.98, p) *
-      (heavy || event.weak ? 0.062 : fire ? 0.042 : 0.017)
-    const shock =
-      impulse(0.406, 0.455, 0.66, p) * (heavy ? 0.133 : event.weak ? 0.076 : 0)
-    if (event.lethal) {
-      // Keep the contact point in frame, even for the left and right seats.
-      const close = impulse(0.04, 0.44, 1, p)
-      const zoom = 1 + 0.286 * close
-      const pan = 0.41 * close
-      frame(
-        zoom,
-        (tx - (0.56 * dx) / dist) * pan + 0.053 * shock,
-        (tz - 1.18 - (0.56 * dz) / dist) * pan,
-      )
-    } else
-      frame(
-        1 + rise,
-        tx * rise + shock * Math.sin(p * 69),
-        tz * rise * 2.45 + shock * Math.cos(p * 82),
-      )
-    if (bow) {
+    if (bow && !event.staff && !event.equippedBow) {
       const draw = impulse(0, 0.134, 0.209, p)
       fade(recurve, impulse(0, 0.118, 0.355, p))
       recurve.position.set(x + (1.23 * dx) / dist, 1.32, z + (1.23 * dz) / dist)
@@ -421,7 +392,7 @@ export function duel(world, camera) {
         thread.scale.y = Math.hypot(1.52, draw * 0.98)
       }
     }
-    if (bow && p > 0.13 && p < 0.53) {
+    if (bow && !event.staff && p > 0.13 && p < 0.53) {
       const u = smooth(0.13, 0.426, p),
         s = 1.6 * Math.sin(Math.PI * u),
         sway = 0.82 * Math.sin(Math.PI * u)

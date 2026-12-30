@@ -1,4 +1,5 @@
-import { studioButton } from './studio81.js'
+import { appearance, fitting } from './fitting85.js'
+import { studioButton, openStudio } from './studio81.js'
 import {
   migrate,
   remaining,
@@ -46,7 +47,16 @@ const icon = (k) =>
   '"/></svg>'
 const $ = (s) => document.querySelector(s)
 const wait = (t) => new Promise((r) => setTimeout(r, t))
-export function openWorld(w, opts, save, sound, leave, battle, restart) {
+export function openWorld(
+  w,
+  opts,
+  save,
+  sound,
+  leave,
+  battle,
+  restart,
+  profile,
+) {
   migrate(w)
   const root = $('#overland')
   root.innerHTML = `<canvas aria-label="Carte des Marches"></canvas>
@@ -136,7 +146,7 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
     map.show(
       {
         ...structuredClone(w),
-        look: { ...g, itemId: w.equipped.weapon },
+        look: appearance(w, profile),
         goal,
         danger: !!preview?.contact,
       },
@@ -507,7 +517,21 @@ export function openWorld(w, opts, save, sound, leave, battle, restart) {
           })
           .join(''),
     )
-    studioButton(box, { ...g, itemId: w.equipped.weapon }, () => bag(msg))
+    studioButton(box, appearance(w, profile), () => bag(msg))
+    const fit = document.createElement('button')
+    fit.id = 'fit85'
+    fit.textContent = 'Essayer ma tenue en 3D'
+    box.querySelector('h2').after(fit)
+    fit.onclick = () =>
+      openStudio(
+        appearance(w, profile),
+        () => bag(),
+        fitting(w, profile, () => {
+          save()
+          render()
+          sound.play('move')
+        }),
+      )
     box.querySelectorAll('[data-equip],[data-sell]').forEach(
       (b) =>
         (b.onclick = () => {

@@ -199,9 +199,24 @@ def regalia():
             x,y=.19*sin(a),-.21*cos(a)
             rod((x,y-.03,1.97),(x*1.25,y*1.18-.03,2.11+.086*cos(3*a)),.047,gold,.002,5)
             ball((x,y-.03,1.985),.03,.026,.03,'lff3914',6)
+    if sk:
+        for i in (-1,1):
+            plate([(0,-.26,1.9),(i*.184,-.166,1.951),(i*.17,-.171,1.864),(i*.049,-.26,1.858)],iron,.03)
+            tube([(i*.177,-.118,1.912),(i*.18,-.16,1.784),(i*.136,-.205,1.678)],[.042,.035,.003],bronze)
+            tube([(i*.033,-.266,1.743),(i*.076,-.26,1.77),(i*.147,-.228,1.76)],[.017,.026,.008],bone)
+            rod((i*.065,-.261,1.825),(i*.094,-.254,1.835),.009,'lff7f21',.004)
+        jewel(0,-.256,1.912,.029,.095,bronze)
+        use('Torso')
+        for side in (-1,1):
+            for j in range(3):
+                tube([(0,-.168,1.125+j*.061),(side*.164,-.14,1.082+j*.059),(side*.229,0,1.115+j*.066)],[.024,.033,.019],iron if j%2==0 else bronze)
     if gb:
         for i in (-1,1):
             tube([(i*.12,-.231,1.68),(i*.139,-.308,1.744),(i*.12,-.317,1.812)],[.036,.022,.001],boneHi)
+            plate([(0,-.389,1.763),(i*.166,-.297,1.793),(i*.222,-.195,1.757),(i*.122,-.249,1.568),(0,-.308,1.551)],hide,.027)
+            for j in range(3):
+                tube([(0,-.396+.022*j,1.761-.064*j),(i*.114,-.34+.017*j,1.752-.052*j),(i*.191,-.247,1.767-.038*j)],[.01,.021,.009],bronze if j==0 else iron)
+            tube([(i*.154,-.307,1.644),(i*.189,-.333,1.721),(i*.17,-.362,1.807)],[.036,.022,.002],bone)
             for j in range(3):
                 rod((i*(.18+.04*j),.01,1.93-j*.021),(i*(.27+.082*j),.235,2.19-j*.138),.045,'s8e1e23' if j%2 else scarlet,.002)
     for i,suf in [(1,'L'),(-1,'R')]:
@@ -278,7 +293,7 @@ def helm():
             rod((i*.033,y,1.648),(i*.033,y,1.675),.015,bone,.013,5)
         for i in (-1,1):
             ball((i*.079,-.204,1.827),.073,.046,.069,dark)
-            ball((i*.073,-.251,1.827),.018,.012,.023,sea)
+            ball((i*.073,-.251,1.827),.009,.008,.01,sea)
             rod((i*.006,-.237,1.851),(i*.151,-.198,1.909),.023,boneHi,.03)
             ball((i*.132,-.177,1.767),.038,.051,.041,boneHi)
         plate([(-.033,-.241,1.746),(0,-.254,1.801),(.033,-.241,1.746)],dark)
@@ -301,6 +316,12 @@ def helm():
         tube([(0,-.233,1.884),(0,-.309,1.777),(0,-.378,1.748)],[.025,.069,.021],green)
         profile(0,-.061,[(1.907,.235,.215),(1.976,.193,.164),(2.045,.086,.091)],hide)
         profile(0,-.069,[(1.904,.245,.224),(1.945,.237,.205)],red)
+        if not nox:
+            profile(0,-.038,[(1.914,.254,.243),(1.972,.249,.237),(2.102,.139,.161),(2.145,.044,.05)],iron)
+            for i in (-1,1):
+                tube([(0,-.29,1.907),(i*.181,-.226,1.966),(i*.242,-.084,1.962)],[.017,.022,.018],bronze)
+            jewel(0,-.286,1.962,.045,.076,gold)
+            return
         tube([(0,0,2.013),(0,.017,2.151),(0,.303,2.119),(0,.43,1.961)],[.057,.07,.051,.009],dark)
 def arms():
     for i in (-1,1):
@@ -347,6 +368,7 @@ def shield(p):
         rod((x,y,z+.055),(x,y,z+.144),.057,bronze)
         for h in (-.127,.019):rod((x,y,z+h),(x,y,z+h+.023),.161,gold)
         return
+    if hero=='knight':pivot('Handle','HandL',p)
     if not sk:rod(p,(x,y-.025,z),.045,glove)
     if sk:
         rod((x-.095,y+.228,z-.219),(x+.218,y-.126,z+.521),.027,glove)
@@ -366,6 +388,7 @@ def shield(p):
         rod((x,y-.04,z),(x,y-.109,z),.141,gold,.077,10)
         rod((x,y-.096,z),(x,y-.234,z),.082,silver,.006)
         return
+    pivot('Kite','HandL',p)
     for j,c in enumerate([gold,iron,blue]):
         f=[1,.922,.816][j]
         path=[(x+f*a,y-.025*j,z+f*h) for a,h in [(0,.421),(.298,.284),(.242,-.119),(0,-.471),(-.242,-.119),(-.298,.284)]]
@@ -381,6 +404,7 @@ def weapon(p):
     x,y,z=p
     def at(w,h,dy=0):
         return (x+w-.37*h,y-.47*h+dy,z+h+.37*w)
+    if kn:pivot('Hilt','HandR',p)
     rod(at(0,-.265),at(0,.177),.036,glove)
     ball(at(0,-.239),.066,.062,.062,gold)
     if kn:
@@ -427,6 +451,64 @@ def weapon(p):
     rod(at(0,.21,-.087),at(0,.811,-.084),.024,aqua,.002)
     jewel(*at(0,.17,-.105),.047,.071,aqua)
 
+def harness():
+    if hero!='knight':return
+    p=(-.482,-.398,1.063);q=(.482,-.398,1.214)
+    x,y,z=p
+    pivot('Bow','HandR',p)
+    for i in (-1,1):
+        a=[(x-.32*i*t,y-.07-.32*sin(pi*t)+.145*t,z+i*.84*t) for t in (0,.18,.39,.66,.85,1)]
+        tube(a,[.044,.056,.045,.03,.021,.009],bronze)
+        tube([(u,v-.031,w) for u,v,w in a],[.015,.031,.023,.014,.011,.003],gold)
+        rod(a[-1],(x,y+.24,z),.005,rim)
+        jewel(*a[1],.045,.074,aqua)
+    pivot('Staff','HandR',p)
+    rod((x+.255,y+.126,z-.93),(x-.197,y-.128,z+.77),.036,bronze,.047)
+    for i in (-1,1):
+        tube([(x-.18,y-.12,z+.66),(x-.18+.117*i,y-.129,z+.822),(x-.228+.157*i,y-.14,z+.957),(x-.25+.053*i,y-.164,z+1.084)],[.035,.035,.02,.004],gold)
+    jewel(x-.221,y-.16,z+.88,.085,.136,aqua)
+    for side,suf,grip in ((-1,'R',p),(1,'L',q)):
+        u,v,w=grip
+        pivot('Knife'+suf,'Hand'+suf,grip)
+        rod((u,v,w-.164),(u,v,w+.159),.034,glove)
+        rod((u-.139,v,w+.121),(u+.139,v,w+.121),.023,gold)
+        for i in (-1,1):
+            plate([(u,v-.044,w+.122),(u+.075*i,v,w+.206),(u+.055*i+.061*side,v-.051,w+.397),(u+.16*side,v-.138,w+.587)],silver if i<0 else steel,.029)
+        jewel(u,v-.061,w+.15,.048,.077,aqua)
+        pivot('Wing'+suf,'Arm'+suf,(side*.356,0,1.5))
+        for j in range(3):
+            a=.391+.065*j
+            tube([(side*a,.012,1.55-.056*j),(side*(a+.098),.033,1.685-.06*j),(side*(a+.19),.162,1.818-.105*j)],[.081,.061,.003],gold if j==0 else silver,6)
+        pivot('Cuff'+suf,'Elbow'+suf,(side*.469,-.228,1.15))
+        for j in range(3):
+            u=.47*side;v=-.282+.056*j;w=1.15+side*.046
+            rod((u,v,w),(u,v+.061,w),.115,bronze if j==1 else gold,.13)
+            jewel(u,v-.01,w+.115,.048,.041,aqua)
+        pivot('Spur'+suf,'Shin'+suf,(side*.215,0,.26))
+        for j in range(3):
+            rod((side*.215,.01,.14+.066*j),(side*.215,.01,.198+.066*j),.122,bronze if j==1 else gold,.131)
+        jewel(side*.215,-.129,.25,.066,.136,iron)
+        jewel(side*.215,-.144,.25,.034,.081,aqua)
+    pivot('Diadem','Head',(0,0,1.951))
+    for i in (-1,1):
+        tube([(i*.11,-.077,1.942),(i*.249,-.015,2.053),(i*.286,.125,2.243),(i*.233,.265,2.318)],[.063,.055,.034,.001],gold)
+    jewel(0,-.214,1.949,.044,.108,gold)
+    pivot('Round','HandL',q)
+    x,y,z=q
+    for j,r in enumerate([.367,.343,.285,.246,.13]):
+        rod((x,y-.134-j*.015,z),(x,y-.164-j*.015,z),r,[bronze,iron,gold,blue,bronze][j],n=24)
+    for j in range(12):
+        a=j*tau/12
+        ball((x+.303*sin(a),y-.206,z+.303*cos(a)),.022,.025,.022,rim,6)
+    jewel(x,y-.24,z,.095,.169,aqua)
+    pivot('Chest','Torso',(0,0,1.35))
+    for i in (-1,1):
+        plate([(0,-.276,1.117),(i*.201,-.16,1.279),(i*.281,-.171,1.493),(0,-.266,1.359)],iron,.025)
+        for j in range(3):
+            tube([(0,-.28,1.143+j*.071),(i*.138,-.226,1.251+j*.068),(i*.226,-.186,1.332+j*.067)],[.008,.014,.004],gold)
+    jewel(0,-.29,1.357,.066,.163,gold)
+    jewel(0,-.299,1.357,.038,.102,aqua)
+
 def atelier():
     # The travelling pieces keep their silhouette; finer filigree only appears up close.
     if not kn or lod=='map':return
@@ -450,7 +532,7 @@ def atelier():
             a=.21+j*.34
             tube([(.39*i+.055*i*sin(a),-.072*cos(a),1.632),(.397*i+.138*i*sin(a),-.168*cos(a),1.564),(.426*i+.152*i*sin(a),-.174*cos(a),1.51)],[.004,.012,.003],gold)
     if not guard:
-        use('HandL')
+        use('Kite')
         for i in (-1,1):
             for j in range(7):
                 t=j/7
@@ -691,6 +773,11 @@ def animate(rig,name,end):
         elif name=='hit':
             offset('HandR',32*pulse(.47,.13),-18*pulse(.52,.15),0)
             offset('Head',9*pulse(.61,.15),0,17*pulse(.44,.16))
+        if name=='fall' and sk:
+            offset('Torso',43*f,18*f,-67*f);offset('Head',46*f,20*f,17*f)
+            offset('ArmR',82*f,0,0);offset('ArmL',-47*f,0,0)
+        if name=='fall' and gb:
+            offset('Torso',137*f,48*f,32*f);offset('ThighL',46*f,0,0)
         if 'Plume' in bones:
             bend=3 if name=='idle' else 9 if name in ('walk','sprint') else 16*sin(f*pi)
             rot('Plume',bend*sin(2*a),bend*.74*sin(a),-bend*.66*sin(2*a))
@@ -716,6 +803,7 @@ lod=next((k for k in ('studio','map') if '--'+k in sys.argv),'battle')
 suffix={'map':'-map','studio':'-studio','battle':''}[lod]
 for hero in ('knight','skeleton','goblin','nox','guardian'):
     if '--nox' in sys.argv and hero!='nox':continue
+    if '--85' in sys.argv and hero not in ('knight','skeleton','goblin'):continue
     if '--others' in sys.argv and hero=='knight':continue
     if '--knight' in sys.argv and hero!='knight':continue
     b.ops.wm.read_factory_settings(use_empty=True)
@@ -724,9 +812,12 @@ for hero in ('knight','skeleton','goblin','nox','guardian'):
     vertices=[];faces=[];slots=[];colors=[];bones={};skin={}
     sea=aqua if kn or nox else 'lff5b12'
     fabric,fold=(blue,'s255194') if kn else (red,scarlet) if sk else (hide,tan)
+    green,skinHi,bone,boneHi='s679943','s96bd54','se5c790','sfff0c1'
+    if hero=='goblin':green,skinHi,fabric,fold='s627044','s8d8a53','s351e19','s563022'
+    if sk:bone,boneHi,fabric,fold='sc3a273','sdfcea9','s510f1d','s6d1a26'
     if nox:fabric,fold=('s008886','s42dddd')
     if guard:fabric,fold,sea='s550f24',red,'lff5211'
-    legs();body();helm();arms();regalia();atelier()
+    legs();body();helm();arms();regalia();atelier();harness()
     rig=build()
     for name,length in [('walk',24),('sprint',16),('attack',20),('hit',16),('interact',36),('idle',72),('heavy',29),('thrust',22),('cast',29),('guard',24),('dodge',20),('fall',22)]:
         animate(rig,name,length*2)

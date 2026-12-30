@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { smooth } from '../scene.js'
 import { pairs } from './runes.js'
 
 export const resonance = (e) =>
@@ -57,7 +58,13 @@ export function bladePath(scene) {
     }
     hand.updateWorldMatrix(true, false)
     base.setFromMatrixPosition(hand.matrixWorld)
-    tip.set(-0.37, 0.96, 0.45).applyMatrix4(hand.matrixWorld)
+    const reach =
+      actor.userData.shape === 'Knife'
+        ? 0.56
+        : e.action === 'Marteau'
+          ? 0.76
+          : 0.96
+    tip.set(-0.37 * reach, -0.47 * reach, reach).applyMatrix4(hand.matrixWorld)
     head = (head + 1) % N
     const cur = history[head]
     cur.p = p
@@ -79,5 +86,58 @@ export function bladePath(scene) {
     mesh.material.color.copy(color)
     mesh.material.opacity = 0.52 * Math.sin((Math.PI * (p - 0.24)) / 0.42)
     mesh.visible = true
+  }
+}
+
+// Hand bones retain Blender's local axes. Fit the wrist to the actual guard
+// after FK, before sampling the ribbon. Never change a seat or a hit result.
+export function guardContact() {
+  const tip = new T.Vector3(),
+    origin = new T.Vector3(),
+    goal = new T.Vector3(),
+    dir = new T.Vector3()
+  const rotation = new T.Quaternion(),
+    parent = new T.Quaternion(),
+    identity = new T.Quaternion()
+  return (e, p, pieces) => {
+    if (
+      !e?.blocked ||
+      p <= 0.26 ||
+      p >= 0.63 ||
+      !['Épée', 'Marteau'].includes(e.action)
+    )
+      return
+    const attacker = pieces[e.actor],
+      defender = pieces[e.target]
+    const hand = attacker.actor?.userData.grip,
+      shield = defender.actor?.userData.offHand
+    if (!hand || !shield) return
+    hand.updateWorldMatrix(true, false)
+    shield.updateWorldMatrix(true, false)
+    origin.setFromMatrixPosition(hand.matrixWorld)
+    goal.set(0, -0.196, -0.052).applyMatrix4(shield.matrixWorld)
+    const length =
+      attacker.actor.userData.shape === 'Knife'
+        ? 0.56
+        : e.action === 'Marteau'
+          ? 0.72
+          : 0.83
+    tip
+      .set(-0.37 * length, -0.47 * length, length)
+      .applyMatrix4(hand.matrixWorld)
+      .sub(origin)
+    dir.copy(goal).sub(origin)
+    const weight = p < 0.42 ? smooth(0.26, 0.42, p) : 1 - smooth(0.42, 0.63, p)
+    const distance = dir.length(),
+      reach = tip.length()
+    if (distance < 0.001 || reach < 0.001) return
+    rotation.setFromUnitVectors(tip.normalize(), dir.normalize())
+    hand.parent.getWorldQuaternion(parent)
+    rotation.multiply(parent).premultiply(parent.invert())
+    hand.quaternion.premultiply(identity.identity().slerp(rotation, weight))
+    attacker.m.position.addScaledVector(
+      dir,
+      weight * Math.max(-0.35, Math.min(0.48, distance - reach)),
+    )
   }
 }

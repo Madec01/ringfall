@@ -29,11 +29,11 @@ export function studioButton(box, items, back) {
   button.textContent = 'Figurines en 3D'
   button.id = 'studio81'
   box.querySelector('h2').after(button)
-  button.onclick = () => open(items, back)
+  button.onclick = () => openStudio(items, back)
 }
-function open(items, back) {
+export function openStudio(items, back, fit = null) {
   const d = modal(
-    'Les effigies',
+    fit ? 'Essayage' : 'Les effigies',
     `
     <div style="position:relative;background:radial-gradient(ellipse at 50% 40%,#483d49,#1c1624 57%,#0b0910);border-radius:1em;overflow:hidden">
     <button id="zoom83" style="position:absolute;top:3px;right:9px;width:45px;z-index:1" aria-label="Gros plan" aria-pressed="false">＋</button><canvas aria-label="Tourner la miniature" id="effigy81" style="position:static;transform:none;width:100%;height:clamp(170px,calc(90dvh - 322px),min(46dvh,405px));touch-action:none;display:block"></canvas>
@@ -208,6 +208,29 @@ function open(items, back) {
     renderer.render(scene, camera)
     last = ms
     dirty = false
+  }
+  if (fit) {
+    prev.parentElement.hidden = true
+    prev.parentElement.style.display = 'none'
+    canvas.style.height = 'clamp(145px,32dvh,310px)'
+    menu.hidden = true
+    d.querySelector('#play81').hidden = true
+    speed.parentElement.style.display = 'none'
+    d.querySelector('#back81').textContent = 'Annuler'
+    d.querySelector('p').textContent =
+      'Glissez pour tourner · Ornements sans bonus'
+    fit.mount(
+      d,
+      (look) => {
+        items = look
+        model?.userData.equip(items)
+        dirty = true
+      },
+      () => {
+        stop()
+        back()
+      },
+    )
   }
   load(0)
   resize()

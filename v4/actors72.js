@@ -1,3 +1,4 @@
+import { fittings } from './gear85.js'
 import { paint } from './finish83.js'
 import { AnimationMixer, LoopOnce, Group } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -80,29 +81,29 @@ export async function actor72(type = 'knight', tier = 'battle') {
   mixer.addEventListener('finished', ({ action }) => {
     if (action === current) play('idle')
   })
-  const sword = actor.getObjectByName('Sword'),
-    axe = actor.getObjectByName('Axe'),
-    mace = actor.getObjectByName('Mace')
+  const gear = ['knight', 'guardian'].includes(type) ? fittings(actor) : null
+  const dye = { value: 0 }
   const personal = []
   if (type === 'knight')
     actor.traverse((obj) => {
       if (obj.isSkinnedMesh) {
         obj.material = obj.material.clone()
+        if (obj.material.name.startsWith('Tissu')) {
+          obj.material.onBeforeCompile = (shader) => {
+            shader.uniforms.purple85 = dye
+            shader.fragmentShader =
+              'uniform float purple85;\n' +
+              shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                '#include <color_fragment>\n if(diffuseColor.b>diffuseColor.r*1.6) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(diffuseColor.b*1.32,diffuseColor.g*.36,diffuseColor.b*.57),purple85);',
+              )
+          }
+        }
         personal.push(obj.material)
       }
     })
-  const blade = actor.getObjectByName('Sigil')
-  const crest = actor.getObjectByName('Crest')
   let equipment = { weapon: type === 'guardian' ? 2 : 0, armor: 0 }
-  function dress() {
-    const n =
-      { 3: 5, 20: 5, 16: 1, 19: 1, 33: 2 }[equipment.itemId] ?? equipment.weapon
-    sword?.scale.setScalar(n === 2 || n === 5 ? 0.001 : 1)
-    axe?.scale.setScalar(n === 5 ? 1 : 0.001)
-    mace?.scale.setScalar(n === 2 ? 1 : 0.001)
-    blade?.scale.setScalar(n > 0 && n !== 2 && n !== 5 ? 1 : 0.001)
-    crest?.scale.setScalar(equipment.armor > 0 ? 1 : 0.001)
-  }
+  gear?.apply(equipment)
   // The lower folds lag behind the animated shoulders. Restore the authored
   // quaternion before every mixer sample so offsets cannot accumulate on pause.
   const cloth = ['Mantle', 'Hem']
@@ -113,6 +114,10 @@ export async function actor72(type = 'knight', tier = 'battle') {
   let previousLean = 0
   root.userData = {
     grip: actor.getObjectByName('HandR'),
+    offHand: actor.getObjectByName('HandL'),
+    get shape() {
+      return gear?.shape
+    },
     play,
     restart(name) {
       play(name)
@@ -144,10 +149,10 @@ export async function actor72(type = 'knight', tier = 'battle') {
         f.b.rotateX(f.angle)
         drive = f.v * Math.min(0.06, dt)
       }
-      dress()
     },
     equip(items) {
       equipment = { ...equipment, ...items }
+      dye.value = equipment.ornaments?.cloak ? 1 : 0
       for (const m of personal) {
         if (m.name.startsWith('Métal'))
           m.color.setHex(
@@ -162,9 +167,10 @@ export async function actor72(type = 'knight', tier = 'battle') {
             ] ?? 0x0480b1,
           )
       }
-      dress()
+      gear?.apply(equipment)
     },
     dispose() {
+      gear?.dispose()
       personal.forEach((m) => m.dispose())
       mixer.stopAllAction()
       mixer.uncacheRoot(actor)

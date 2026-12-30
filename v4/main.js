@@ -250,10 +250,19 @@ function explore() {
   roaming = false
   screen('overland')
   sound.realm(0)
-  openWorld(w, opts, save, sound, menu, explore, () => {
-    data.ashes = null
-    explore()
-  })
+  openWorld(
+    w,
+    opts,
+    save,
+    sound,
+    menu,
+    explore,
+    () => {
+      data.ashes = null
+      explore()
+    },
+    data.profile,
+  )
 }
 btn('#adventure', explore)
 function travel() {
@@ -483,6 +492,7 @@ function prefs() {
   const sliders = { music: 'Musique', sound: 'Bruitages', air: 'Ambiance' }
   const flags = {
     fast: 'Animations rapides',
+    fixedCamera: 'Caméra fixe en combat',
     reduced: 'Mouvements réduits',
     low: 'Mode allégé',
     buzz: 'Vibrations',
@@ -1711,7 +1721,10 @@ async function play() {
             ? 215
             : opts.fast
               ? 365
-              : 740
+              : e.ultimate != null ||
+                  (e.target !== e.actor && e.units[e.target]?.hp === 0)
+                ? 1060
+                : 810
       $('#forecast').textContent = e.reaction
         ? (!e.actor && data.profile.discoveries?.[e.reaction] === 1
             ? 'Découverte · '

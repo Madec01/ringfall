@@ -1,4 +1,5 @@
-import { bladePath, resonance } from './contact81.js'
+import { direct, shotAngle } from './camera84.js'
+import { guardContact, bladePath, resonance } from './contact81.js'
 import { actor72 } from './actors72.js'
 import { beat, posture, theatre } from './drama.js'
 import { elements } from './elements.js'
@@ -98,7 +99,7 @@ export function stage(canvas, opts = {}) {
     )
   camera.position.set(0, 15, 10)
   camera.lookAt(0, 0, 0)
-  const choreography = duel(world, camera)
+  const choreography = duel(world)
   const ceremony = legend(world)
   let job = 0,
     bossTitle = '',
@@ -131,6 +132,7 @@ export function stage(canvas, opts = {}) {
   const ground = arena(world)
   const invoke = invocation(world)
   const castEffect = elements(world)
+  const blockContact = guardContact()
   const slash = bladePath(world)
   const drama = theatre(world)
   let splitStart = -1e4,
@@ -230,7 +232,15 @@ export function stage(canvas, opts = {}) {
               ? 'skeleton'
               : null
       const key = modelType
-        ? JSON.stringify([modelType, s.ash, s.crystal?.weapon, job, opts.look])
+        ? JSON.stringify([
+            modelType,
+            s.ash,
+            s.crystal?.weapon,
+            s.core?.id,
+            s.partner?.id,
+            job,
+            opts.look,
+          ])
         : i
           ? u.name
           : JSON.stringify(look)
@@ -307,6 +317,7 @@ export function stage(canvas, opts = {}) {
                   weapon: job === 3 ? 2 : 0,
                   ...s.ash,
                   itemId: s.crystal?.weapon,
+                  stones: [s.core?.id, s.partner?.id],
                 })
               piece.m.add(model)
               world.add(piece.m)
@@ -366,6 +377,9 @@ export function stage(canvas, opts = {}) {
       (previous[target]?.shield > (after?.[target]?.shield || 0) ||
         previous[target]?.armor > (after?.[target]?.armor || 0))
     playing = {
+      angle: shotAngle(spots[actor], spots[target] || spots[actor]),
+      staff: pieces[actor]?.actor?.userData.shape === 'Staff',
+      equippedBow: pieces[actor]?.actor?.userData.shape === 'Bow',
       actor,
       spell,
       target,
@@ -649,8 +663,18 @@ export function stage(canvas, opts = {}) {
         (i ? 1 : -1) * (0.18 * strike - 0.1 * wind - 0.26 * damage),
         base * (1 - reveal) +
           reveal * (i === 1 ? 0.26 : -0.26) +
-          (strike + 0.63 * parry + 0.32 * evade) * turn +
-          side * (0.8 * arrival + 0.54 * strike - 0.47 * wind + 0.2 * death) +
+          (strike +
+            0.87 * parry +
+            0.32 * evade +
+            (incoming && !playing.blocked && !playing.evade
+              ? impulse(0.04, 0.39, 0.91, p)
+              : 0)) *
+            turn +
+          side *
+            (0.8 * arrival +
+              (pieces[i].actor ? 0.12 : 0.54) * strike -
+              0.47 * wind +
+              0.2 * death) +
           (pieces[i].actor
             ? Math.atan2(Math.sin(stride), Math.cos(stride)) *
               Math.min(1, hop * 1.72)
@@ -701,6 +725,11 @@ export function stage(canvas, opts = {}) {
             ? 0
             : Math.min(0.1, t - (piece.prevTime ?? t)) * (opts.fast ? 1.6 : 1),
         )
+        if (weapon === 'Arc' && rig.shape === 'Bow' && !opts.reduced) {
+          const pull = impulse(0.015, 0.149, 0.38, p)
+          rig.grip.rotateX(-0.93 * pull)
+          rig.offHand.rotation.z = 0.81 * pull
+        }
         piece.prevTime = t
       } else {
         updateFigure(m, t, pose)
@@ -750,6 +779,7 @@ export function stage(canvas, opts = {}) {
       }
     }
     castEffect(playing, phase, spots, previous, units[playing?.actor]?.slot)
+    blockContact(playing, p, pieces)
     slash(playing, p, pieces[playing?.actor]?.actor, lit.color)
     drama(
       pieces,
@@ -762,6 +792,7 @@ export function stage(canvas, opts = {}) {
       tone,
       entrance,
     )
+    direct(camera, pieces, playing, p, entrance, opts)
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)

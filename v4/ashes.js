@@ -308,6 +308,9 @@ export const items = [
   ['Cuirasse du Prévôt', 'armor', 5, 0, 2, 7, 48],
   ['Bottes du rôdeur', 'charm', 0, 0, 0, 0, 10, 'Forêt en 1 h'],
   ['Sac d’explorateur', 'charm', 0, 0, 0, 0, 8, 'Jusqu’à 7 provisions'],
+  ['Arc de la lisière', 'weapon', 6, 1, 0, 0, 8],
+  ['Dagues de suie', 'weapon', 7, 1, 0, 0, 12],
+  ['Bâton du veilleur', 'weapon', 8, 1, 0, 2, 18],
 ].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
   id,
   name,
@@ -814,8 +817,8 @@ export function step(w, id) {
   return ''
 }
 const shop = {
-  home: [22, 23, 6, 2, 12, 15],
-  east: [22, 23, 7, 3, 17, 16, 13, 11],
+  home: [24, 25, 26, 22, 23, 6, 2, 12, 15],
+  east: [24, 25, 26, 22, 23, 7, 3, 17, 16, 13, 11],
 }
 function options(w, s) {
   let actions = []

@@ -4,6 +4,18 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 8.5.0 · À portée de lame
+
+**Caméra 8.4** · Pendant la résolution, la caméra s’abaisse au contact, accompagne les projectiles et s’attarde sur les coups décisifs. Elle revient en plongée avant le prochain choix. Dans les réglages, activez **Caméra fixe en combat** pour garder la vue de dessus. Les mouvements réduits la désactivent aussi. Les animations rapides atténuent les changements de plan.
+
+**Équipement 8.5** · Dans les Marches de Cendre, ouvrez **Sac → Essayer ma tenue en 3D**. Tournez le chevalier et comparez les objets du sac. Appliquer enregistre la tenue pour cette aventure. Annuler laisse le héros inchangé. Le heaume, les épaulières, les gantelets, les solerets, la cape et le bouclier sont décoratifs. Les runes équipées sur le profil apparaissent sur la poitrine. Les armes à deux mains et les dagues masquent le bouclier sans empêcher de jouer une technique de garde.
+
+Les deux villages vendent trois nouvelles armes. L’arc de la lisière coûte 8 or et renforce les tirs. Les dagues de suie coûtent 12 or et ciblent les ennemis sans garde. Le bâton du veilleur coûte 18 or et favorise les attaques élémentaires. Les identifiants des anciens équipements sont conservés.
+
+[Prise d’élan](screenshots/v850/elan.png) · [Contact](screenshots/v850/contact.png) · [Retour](screenshots/v850/retour.png) · [Essayage et figurines](screenshots/v850)
+
+Après `npm run build`, servir dist sur le port 3575. Le script `node v4/shot84.mjs` avance l’horloge du navigateur pour capturer la première attaque à trois instants et vérifie la résolution. `node v4/fitting85.mjs` contrôle les achats, l’annulation, la personnalisation et la reprise.
+
 ## Version 8.3.0 · Acier et étoffes
 
 Ouvrez **Figurines en 3D** depuis le sac du chevalier ou le cristal de combat. Touchez **＋** pour examiner le casque et le plastron, glissez pour faire tourner la pièce et choisissez une animation. Déplacez le curseur de vitesse vers zéro pour figer la pose.

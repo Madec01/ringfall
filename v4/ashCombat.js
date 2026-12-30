@@ -30,6 +30,8 @@ export function ashRun(data) {
     guard: gear.guard + (f.effect?.guard || 0),
     armor: gear.armor,
     weapon: gear.weapon,
+    ornaments: { ...w.ornaments },
+    boots: w.equipped.charm === 22,
   }
   base.realm = f.realm
   base.tactics = base.alchemy = base.odyssey = true

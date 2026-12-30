@@ -150,8 +150,14 @@ export function coreInfo(s, slot = null) {
     s.crystal ? 'Cœur · ' + s.crystal.name : 'Cœur du plateau',
     html,
   )
-  studioButton(box, { ...s.ash, itemId: s.crystal?.weapon }, () =>
-    coreInfo(s, slot),
+  studioButton(
+    box,
+    {
+      ...s.ash,
+      stones: [s.core?.id, s.partner?.id],
+      itemId: s.crystal?.weapon,
+    },
+    () => coreInfo(s, slot),
   )
 }
 export function boardControls(s, apply) {
