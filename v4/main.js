@@ -1,3 +1,4 @@
+import { actionTime, introTime, tempo94 } from './tempo94.js'
 import { bonds, summon } from './life93.js'
 import { party } from './company90.js'
 import { badge as lootBadge } from './loot89.js'
@@ -512,7 +513,7 @@ function prefs() {
   const sliders = { music: 'Musique', sound: 'Bruitages', air: 'Ambiance' }
   const flags = {
     quietVoices: 'Couper les voix des personnages',
-    fast: 'Animations rapides',
+
     fixedCamera: 'Caméra fixe en combat',
     reduced: 'Mouvements réduits',
     low: 'Mode allégé',
@@ -533,7 +534,7 @@ function prefs() {
             '</option>',
         )
         .join('') +
-      '</select></label><p id="modeHelp"></p>' +
+      '</select></label><p id="modeHelp"></p><label class="mode65">Rythme des combats<select id="tempo94"><option value="slow">Lent</option><option value="normal">Posé</option><option value="fast">Rapide</option></select></label>' +
       Object.entries({ ...sliders, ...flags })
         .map(
           ([k, label]) =>
@@ -542,6 +543,13 @@ function prefs() {
         .join('') +
       '<button id="analysis">Statistiques des tours</button><button id="teach">Réactiver le tutoriel du duel</button><div id="appOptions"></div><button id="wipe">Réinitialiser le jeu</button>',
   )
+  const tempo = d.querySelector('#tempo94')
+  tempo.value = tempo94(opts)
+  tempo.onchange = () => {
+    opts.fast = tempo.value === 'fast'
+    opts.slow94 = tempo.value === 'slow'
+    save()
+  }
   function assist() {
     $('#modeHelp').textContent = {
       discovery: 'Guidage, calculs et suggestions de combos.',
@@ -698,7 +706,28 @@ btn('#start', () => {
   btn('#confirm', () => begin())
 })
 btn('#resume', enter)
+let end94
+function settle94() {
+  clearTimeout(end94)
+  if (!$('#fight').classList.contains('opening94')) return
+  $('#fight').classList.remove('opening94')
+  view?.settle94()
+}
+$('#fight').addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!$('#fight').classList.contains('opening94')) return
+    if (e.target.closest('#stage')) {
+      e.stopImmediatePropagation()
+      e.preventDefault()
+    }
+    settle94()
+  },
+  true,
+)
+$('#fight').addEventListener('keydown', settle94, true)
 function enter() {
+  settle94()
   screen('fight')
   const s = currentRun().base
   $('#fight').classList.toggle('voyage', travelling || teaching)
@@ -720,7 +749,16 @@ function enter() {
   $('#fight').classList.remove('future')
   ghost = 0
   paint()
-  if (!opts.reduced) {
+  if (
+    !opts.reduced &&
+    !s.result &&
+    s.turn === 1 &&
+    !currentRun().history.length
+  ) {
+    $('#fight').classList.toggle('still94', !!opts.fixedCamera)
+    $('#fight').style.setProperty('--arrival94', introTime(opts) + 'ms')
+    $('#fight').classList.add('opening94')
+    end94 = setTimeout(settle94, introTime(opts))
     view.assemble()
     sound.play('assembly')
   }
@@ -1789,18 +1827,7 @@ async function play() {
                   : 'Carte éteinte',
             }
           : cards[e.card]
-      const duration = quick
-        ? 40
-        : e.paused
-          ? 220
-          : opts.reduced
-            ? 215
-            : opts.fast
-              ? 365
-              : e.ultimate != null ||
-                  (e.target !== e.actor && e.units[e.target]?.hp === 0)
-                ? 1060
-                : 810
+      const duration = actionTime(opts, e, c.kind, quick)
       $('#forecast').textContent = e.reaction
         ? (!e.actor && data.profile.discoveries?.[e.reaction] === 1
             ? 'Découverte · '
@@ -1842,6 +1869,8 @@ async function play() {
       await pause(quick ? 20 : duration * 0.58)
       $('#strike').classList.remove('hitText')
       $('#strike').textContent = ''
+      if (!quick && !opts.reduced && !opts.fast && e !== events.at(-1))
+        await pause(opts.slow94 ? 245 : 135)
     }
     if (
       !next.result &&

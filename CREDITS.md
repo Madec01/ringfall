@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.3.0.
+Jeu original pour MaDeC Games, version 9.4.0.
+
+## Les Marches vivantes
+
+Le feuillage, les oiseaux, les cerfs, la charrette, le cheval, les détails de village et la mise en scène de la roue sont des créations procédurales originales dans Three.js. Cette version réutilise les modèles, les illustrations et les sons du jeu.
 
 ## La vie d’aventurier
 

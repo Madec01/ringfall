@@ -1,3 +1,4 @@
+import { canopy } from './land94.js'
 import * as T from 'three'
 import { models74 } from './models74.js'
 
@@ -19,11 +20,13 @@ export function scenery74(scene, time, low) {
         '#include <begin_vertex>',
         `#include <begin_vertex>
  float h=smoothstep(.15,.83,position.y);
- transformed.x+=.014*h*sin(windClock*1.52+instanceMatrix[3].x*1.7+instanceMatrix[3].z);
- vColor.rgb*=.71+.42*smoothstep(.01,.53,position.y);
+ transformed.z+=.012*h*cos(windClock*1.91+instanceMatrix[3].z);
+ transformed.x+=.032*h*sin(windClock*1.52+instanceMatrix[3].x*1.7+instanceMatrix[3].z);
+ vColor.rgb*=.55+.59*smoothstep(.01,.53,position.y);
  `,
       )
   }
+  const crowns = new Map()
   let last
   return {
     show(tiles) {
@@ -45,8 +48,10 @@ export function scenery74(scene, time, low) {
             scene.remove(g)
             g.dispose()
           }
+          if (!low && name.startsWith('Bois35') && !crowns.has(name))
+            crowns.set(name, canopy(library[name], name === 'Bois35Meleze'))
           g = new T.InstancedMesh(
-            library[name],
+            crowns.get(name) || library[name],
             name.startsWith('Bois35') ? foliage : mat,
             Math.max(8, batch.length * 2),
           )
@@ -80,6 +85,7 @@ export function scenery74(scene, time, low) {
     },
     dispose() {
       for (const g of groups.values()) g.dispose()
+      for (const g of crowns.values()) g.dispose()
       foliage.dispose()
       mat.dispose()
     },

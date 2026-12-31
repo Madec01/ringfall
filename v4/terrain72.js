@@ -518,7 +518,7 @@ export function terrain72(c, fog, cleared = false) {
         )
     }
   }
-  const density = forest ? 7 : mount ? 3 : kind ? 2 : rand() < 0.48 ? 2 : 0
+  const density = forest ? 9 : mount ? 3 : kind ? 2 : rand() < 0.48 ? 2 : 0
   if (!mount) {
     for (let i = 0; i < 5; i++) {
       const a = rand() * tau,
@@ -554,7 +554,7 @@ export function terrain72(c, fog, cleared = false) {
     const a =
       PI + (i - density * 0.5 + 0.5) * (kind ? 0.82 : 0.61) + rand() * 0.21
     const r = 0.62 + 0.13 * rand(),
-      h = forest ? 0.56 + rand() * 0.55 : 0.35 + rand() * 0.32
+      h = forest ? 0.68 + rand() * 0.62 : 0.35 + rand() * 0.32
     const x = sin(a) * r,
       z = cos(a) * r
     const name = mount
@@ -570,7 +570,7 @@ export function terrain72(c, fog, cleared = false) {
       z,
       scale,
       rand() * tau,
-      name === 'Erable' ? 0xff8d48 : name === 'Meleze' ? 0x6399b4 : 0xffffff,
+      name === 'Erable' ? 0xffad5b : name === 'Meleze' ? 0x68b4b7 : 0xffffff,
       i === 2 || i === 4,
     )
   }
@@ -657,7 +657,36 @@ export function terrain72(c, fog, cleared = false) {
       prop('Ailes', 0, -0.021, 1.53, 0)
       props.at(-1).y = y + 0.92
     } else {
-      tower(-0.04, -0.41, 0.185, 0.644)
+      tower(-0.04, -0.49, 0.203, 0.93)
+      box(-0.43, y + 0.53, -0.32, 0.104, 0.43, 0.105, 0x775345)
+      box(-0.43, y + 0.96, -0.32, 0.135, 0.042, 0.132, 0x553b32)
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 6; j++) {
+          box(
+            side * 0.723,
+            y,
+            0.075 + 0.087 * j,
+            0.043,
+            0.15 + 0.04 * (j % 2),
+            0.06,
+            0x956744,
+          )
+        }
+        box(0.72 * side, y + 0.086, 0.31, 0.05, 0.043, 0.54, 0x6d4932)
+        box(0.592 * side, y, 0.39, 0.2, 0.17, 0.22, 0x77412c)
+        for (let j = 0; j < 5; j++)
+          box(
+            0.592 * side + (j - 2) * 0.05,
+            y + 0.32,
+            0.39,
+            0.05,
+            0.031,
+            0.29,
+            j % 2 ? 0xf9dfaa : 0x9d2622,
+          )
+        for (const a of [-1, 1])
+          cyl(0.592 * side + 0.09 * a, y, 0.48, 0.012, 0.33, 0x60432d, 5)
+      }
       flag(0.39, -0.08, y + 0.64, 0xfb7029)
     }
   } else if (kind === 'fort' || kind === 'tower') {
@@ -795,7 +824,7 @@ export function paint72(time) {
    pigment*=vec3(1.,.992,1.)+shade*.125;
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    float d=length(gl_Position.xy);
-   pigment=mix(pigment,vec3(.017,.01,.036),smoothstep(.54,1.56,d)*.58);
+   pigment=mix(pigment,vec3(.017,.01,.036),smoothstep(.46,1.52,d)*.67);
    pigment*=vec3(1.,.992,.974)+vec3(.09,.07,.02)*sin(.7*p.z+.25*p.x+t*.14);
   }`,
     fragmentShader: `
@@ -812,16 +841,21 @@ export function paint72(time) {
    vec3 col=pigment;
    if(land.z>4.5){
      float field=.55*noise74(uv*3.)+.31*noise74(uv*10.)+.14*noise74(uv*38.);
-     col*=.55+field*.86;
-     col+=vec3(.11,.055,.009)*smoothstep(.48,.81,field);
+     col*=.40+field*.98;
+     col+=vec3(.042,.073,.021)*noise74(uv*76.);
+     col*=.91+.14*noise74(uv*12.+.27*vec2(clock,0.));
+     col+=vec3(.082,.045,.009)*smoothstep(.48,.81,field);
    }else if(land.z>2.5&&land.z<3.5){
      vec2 q=uv*.86+vec2(clock*.042,clock*.015);
      float n=noise74(q)*.6+noise74(q*2.5)*.24+noise74(q*5.2)*.12+noise74(q*13.)*.04;
      col=mix(vec3(.006,.005,.021),vec3(.102,.103,.188),n*n);
    }else if(land.z>1.5&&land.z<2.5){
-     float ripple=noise74(uv*vec2(3.,21.)+clock*.58);
-     col*=.68+ripple*.68;
-     col+=vec3(.39,.66,.68)*smoothstep(.72,.99,ripple);
+     vec2 stream=vec2(uv.x-.43*uv.y,uv.y-clock*.36);
+     float tide=noise74(stream*3.);
+     float ripple=noise74(stream*vec2(15.,3.)+tide*3.);
+     float glint=noise74(uv*vec2(6.,44.)+tide*4.+clock*.47);
+     col=mix(vec3(.006,.078,.147),vec3(.03,.46,.43),.48*tide+.38*ripple);
+     col+=vec3(.12,.27,.25)*smoothstep(.71,.95,ripple)+vec3(.64,.87,.94)*smoothstep(.78,.97,glint);
    }
    if(land.z<2.5||land.z>3.5){
      col*=sun;

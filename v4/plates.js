@@ -543,27 +543,19 @@ export function plates(invalidate) {
     wasLanding = birth < 1
     lastLift = lift
     lastAngle = angle
+    labels.visible = birth >= 0.94
     rotor.rotation.y = -angle
     for (let i = 0; i < 8; i++) {
       const theta = i * step + angle
       const owner = owners?.[original[i]]
-      const delay =
-        owner == null ? (i % 4) * 0.123 : owner === 2 ? 0.34 : i * 0.022
+      const delay = i * 0.052
       const wave = Math.max(0, Math.min(1, (birth - delay) * 1.62))
-      // Approach from opposite edges in screen space, then lock to the rotor.
-      const offset = owner === 0 ? 1 : owner === 1 ? -1 : 0
+      // Each mount travels down its own radial rail, keeping the crystal clear.
       const settling = Math.sin(wave * Math.PI)
-      const drift = offset * (3.45 * (1 - wave) ** 2 - 0.24 * settling)
-      const radial = owner === 2 ? 2.45 * (1 - wave) ** 2 : 0
-      const curl = offset * settling * (i % 2 ? 0.54 : -0.54)
-      const dx =
-          drift * Math.sin(angle) +
-          curl * Math.cos(angle) +
-          radial * Math.sin(-i * step),
-        dz =
-          drift * Math.cos(angle) -
-          curl * Math.sin(angle) +
-          radial * Math.cos(-i * step)
+      const radial =
+        (owner === 2 ? 3.1 : 2.25) * (1 - wave) ** 2 + 0.14 * settling
+      const dx = radial * Math.sin(i * step),
+        dz = -radial * Math.cos(i * step)
       const up =
         (actor === ((i + target) & 7) ? lift * 0.49 : 0) +
         (owner === 2 ? 3 : 1.15) * (1 - wave) ** 2 +
@@ -594,7 +586,7 @@ export function plates(invalidate) {
       }
       const radius = 3.04 - 0.19 * Math.max(0, -c) ** 10
       const x = s * radius,
-        z = -c * radius + drift
+        z = -c * radius
       numbers.setXYZ(4 * i, x - 1.102, 0.278 + up, z + 1.2)
       numbers.setXYZ(4 * i + 1, x + 1.102, 0.278 + up, z + 1.2)
       numbers.setXYZ(4 * i + 2, x + 1.102, 0.278 + up, z - 1.2)
@@ -724,17 +716,29 @@ export function plates(invalidate) {
       if (m.visible) m.rotation.z = -step * s.units[i].slot
     })
   }
-  function assemble() {
+  let span94 = 820
+  function assemble(duration) {
+    span94 = duration * 0.72
     start = performance.now()
     landing = start
     from = (target - 2) * step
   }
   function tick(ms, reduced, entry, actor, lift, color) {
     const t = reduced ? 0 : ms * 0.001
-    const age = reduced ? 1 : Math.max(0, Math.min(1, (ms - start) / 345))
+    const age = reduced
+      ? 1
+      : Math.max(
+          0,
+          Math.min(1, (ms - start) / (start === landing ? span94 : 345)),
+        )
     const offset = (1 - age) ** 2 * (1 - 1.67 * age)
     const angle = target * step + (from - target * step) * offset
-    orient(angle, actor, lift, reduced ? 1 : Math.max(0, (ms - landing) / 820))
+    orient(
+      angle,
+      actor,
+      lift,
+      reduced ? 1 : Math.max(0, (ms - landing) / span94),
+    )
     const wake =
       reduced || reactivated < 0 ? 0 : Math.max(0, 1 - (ms - awaken) / 520)
     glow.visible = !!(lift || wake)
@@ -760,6 +764,11 @@ export function plates(invalidate) {
     show,
     tick,
     assemble,
+    settle94() {
+      landing = -1e4
+      start = -2e4
+      from = target * step
+    },
     focus,
     split: (s, duration) => center.show(s, false, duration),
   }

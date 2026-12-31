@@ -4,6 +4,14 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 9.4.0 · Les Marches vivantes
+
+**Réglages → Rythme des combats** propose Lent (2,18 s par attaque ordinaire), Posé (1,58 s par défaut) et Rapide (0,81 s). Une ancienne préférence pour les animations rapides sélectionne Rapide. L’impact et le son interviennent à 42 % du geste, avec une courte retenue au contact. **Accélérer** termine la séquence en cours. **Mouvements réduits** supprime l’entrée et raccourcit les actions.
+
+Au premier tour, le cristal s’allume et les huit dalles viennent se loger sur leurs rails. Touchez le plateau pour passer. Les Marches ont un cadrage plus proche, des forêts animées, des villages détaillés, des rivières en mouvement, des oiseaux et des cerfs. La charrette indique la halte de la caravane suivant le calendrier existant. Les règles et les sauvegardes restent identiques.
+
+[Captures mobiles](screenshots/v940) · Après compilation et lancement local sur le port 3940, lancer `SHOTS=../captures node v4/atlas94.mjs` puis `SHOTS=../captures node v4/duel94.mjs`. La carte de test utilise la graine 1 et révèle la région pour la vue du pont. Le duel place le héros à la Tour du Corbeau et avance l’horloge de Chromium pour isoler les étapes de l’animation. Le test tactile en temps réel utilise `URL=http://localhost:3940/ MOTION=1 ORME=1 node v4/adventure.mjs`.
+
 ## Version 9.3.0 · La vie d’aventurier
 
 **Aventure → Camp** ouvre la halte. Le temps reste suspendu pendant les conversations et les choix. Une flèche sur le camp indique les talents à choisir. Les données restent dans la sauvegarde des Marches. Une aventure déjà commencée conserve son groupe, son inventaire et ses combats en cours. Les victoires antérieures à la mise à jour ne donnent pas rétroactivement de talents.

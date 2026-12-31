@@ -1,3 +1,5 @@
+import { introTime } from './tempo94.js'
+import { arrival } from './arrival94.js'
 import { party, look90 } from './company90.js'
 import { direct, shotAngle } from './camera84.js'
 import { guardContact, bladePath, resonance } from './contact81.js'
@@ -171,6 +173,7 @@ export function stage(canvas, opts = {}) {
     dirty = true
   }
   const pieces = pedestals(world)
+  const openingShot = arrival(world)
   const magic = sorcery(world)
   const react = catalyst(world)
   const shadow = pieces[0].shadow.clone(),
@@ -492,7 +495,10 @@ export function stage(canvas, opts = {}) {
       !playing || opts.reduced || finaleClip
         ? 1
         : Math.max(0, Math.min(1, (ms - playing.start) / playing.duration))
-    const p = beat(raw, playing?.lethal)
+    const p = beat(
+      raw,
+      playing?.lethal || (!opts.fast && playing?.duration >= 1400),
+    )
     const finish =
       finaleClip && !opts.reduced
         ? {
@@ -502,8 +508,10 @@ export function stage(canvas, opts = {}) {
         : null
 
     const age = opts.reduced ? 2 : (ms - entry) * 0.001
-    const openingAge = opts.fast ? age * 1.78 : age
-    const entrance = opening ? impulse(0.08, 0.47, 1.31, openingAge) : 0
+    const u94 = opening ? Math.min(1, (age * 1000) / (introTime(opts) || 1)) : 1
+    const openingAge = u94 * 1.65
+    const entrance =
+      opening && bossTitle ? impulse(0.08, 0.47, 1.31, openingAge) : 0
     choreography(playing, p, spots, finish, entrance)
     const tone = /Bront|Ymir|Nérée/.test(bossTitle)
       ? 0x63eaff
@@ -524,6 +532,7 @@ export function stage(canvas, opts = {}) {
       lift,
       lit.color,
     )
+    wheel.group.position.y = -1.05 * (1 - smooth(0, 0.42, u94))
     ground.tick(t, angle)
     invoke(playing, p, units[playing?.actor]?.slot, lit.color)
     magic.tick(playing, p, t, spots)
@@ -550,7 +559,8 @@ export function stage(canvas, opts = {}) {
             ? 0.93 * impulse(0.42, 0.64, 0.98, p)
             : 0
       const reveal = i ? entrance : 0
-      const time = (opening ? openingAge : age) - (opening ? 0.035 : 0.1) * i
+      const time =
+        (opening ? openingAge - 0.66 : age) - (opening ? 0.035 : 0.1) * i
       const arrival = 1 - smooth(0, 0.5, time)
       const baseScale =
         slot === 0
@@ -875,6 +885,7 @@ export function stage(canvas, opts = {}) {
       entrance,
     )
     direct(camera, pieces, playing, p, entrance, opts)
+    openingShot(u94, camera, opts.fixedCamera || !!bossTitle)
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)
@@ -954,11 +965,17 @@ export function stage(canvas, opts = {}) {
     },
     assemble() {
       if (!opts.reduced) {
-        opening = !!bossTitle
+        opening = true
         entry = performance.now()
-        wheel.assemble()
+        wheel.assemble(introTime(opts))
         dirty = true
       }
+    },
+    settle94() {
+      opening = false
+      entry = -2000
+      wheel.settle94()
+      dirty = true
     },
     resize: invalidate,
   }

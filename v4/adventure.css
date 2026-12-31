@@ -681,3 +681,42 @@
     margin: 6px 0;
   }
 }
+#fight.opening94 #stage > :not(canvas),
+#fight.opening94 :is(#belt, #rivals, #hand, footer) {
+  opacity: 0;
+  pointer-events: none;
+}
+#fight:is(.opening94, .busy) #stage canvas {
+  mask-image: linear-gradient(transparent, black 7%, black 93%, transparent);
+}
+#fight.opening94:not(.still94) #stage canvas {
+  animation: arrival94 var(--arrival94) ease-in-out both;
+}
+@keyframes arrival94 {
+  0%,
+  24% {
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  85%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+}
+#fight.opening94:not(.lowMotion) #stage:after {
+  content: 'Toucher pour passer';
+  position: absolute;
+  inset: auto 10% -12%;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #d49a51, transparent)
+    bottom/100% 1px no-repeat;
+  color: #ffe4ad;
+  font-size: 19px;
+  text-shadow: 0 0 7px #000;
+  pointer-events: none;
+}
+#overland.into72:after {
+  background: radial-gradient(ellipse, #15121d00 25%, #170e1cd9 69%, #100917);
+  align-items: end;
+  padding-bottom: 24dvh;
+  text-shadow: 0 2px 6px black;
+}

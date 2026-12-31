@@ -1,3 +1,4 @@
+import { country } from './land94.js'
 import { support, party, look90, active } from './company90.js'
 import { beacons } from './beacons88.js'
 import { atmosphere } from './sky88.js'
@@ -80,6 +81,7 @@ export function world72(canvas, onHex, opts = {}) {
   scene.add(key, rim)
   const sky = atmosphere(scene, clock, opts, material, key, rim)
   const lamps = beacons(scene, clock)
+  const province = country(scene, clock, opts.low)
   const scenery = scenery74(scene, clock, opts.low)
   const tiles = new Map(),
     units = new Map(),
@@ -129,8 +131,8 @@ export function world72(canvas, onHex, opts = {}) {
   const keys = new Map()
   const focus = new T.Vector3(),
     desired = new T.Vector3()
-  let radius = 7.6,
-    goalRadius = 7.6,
+  let radius = 6.65,
+    goalRadius = 6.65,
     azimuth = 0,
     heading = 0
   let w,
@@ -222,7 +224,7 @@ export function world72(canvas, onHex, opts = {}) {
     const c = byId.get(id)
     const pos = hex(c, 0.053)
     if (c.site && !['bridge', 'water'].includes(c.terrain))
-      pos.z += c.site.kind === 'village' ? 0.55 : 0.39
+      pos.z += c.site.kind === 'village' ? 0.68 : 0.39
     return pos
   }
   function orient(p, v) {
@@ -264,6 +266,7 @@ export function world72(canvas, onHex, opts = {}) {
   }
   let cryptFloor
   function show(state, selected = null, path = []) {
+    duelAt = 0
     w = state
     sky.change(w)
     lamps.show(w)
@@ -284,6 +287,7 @@ export function world72(canvas, onHex, opts = {}) {
     if (cryptFloor) cryptFloor.visible = !!w.surface
     for (const c of w.cells) tile(c)
     scenery.show(tiles)
+    province.update(w, seen, tiles)
     for (const m of markers) scene.remove(m)
     markers.length = 0
     for (const c of w.cells) {
@@ -374,7 +378,7 @@ export function world72(canvas, onHex, opts = {}) {
     // Recentrer rétablit le nord, repère des indications du journal.
     if (arguments.length === 0) {
       heading = Math.round(azimuth / (2 * Math.PI)) * 2 * Math.PI
-      goalRadius = w.surface ? 7.8 : 7.6
+      goalRadius = w.surface ? 7.8 : 6.65
     }
     desired.copy(hex(byId.get(id), 0.11))
     if (w.surface && goalRadius >= 7.5) desired.set(0.28, 0.11, -2.05)
@@ -390,7 +394,7 @@ export function world72(canvas, onHex, opts = {}) {
       dz = Math.abs(Math.sin(heading))
     const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight)
     goalRadius = Math.max(
-      7.6,
+      6.65,
       (span.x * dx + span.z * dz + 2.6) * 1.13,
       (span.x * dz + span.z * dx + 3) * ratio * 1.95,
     )
@@ -404,8 +408,13 @@ export function world72(canvas, onHex, opts = {}) {
     heading += (Math.PI / 3) * dir
     dirty = true
   }
+  let duelAt = 0
   function action(name) {
     if (opts.reduced) return
+    if (name === 'attack') {
+      duelAt = performance.now()
+      desired.copy(stand(w.pos))
+    }
     units.get('hero')?.actor?.userData.play(name)
     units.get('ally:' + active(w))?.actor?.userData.play(name)
     dirty = true
@@ -415,7 +424,7 @@ export function world72(canvas, onHex, opts = {}) {
     oldTime = performance.now()
     const player = units.get('hero')
     const points = [player.root.position.clone(), ...ids.map(stand)]
-    if (!w.surface) goalRadius = 7.6
+    if (!w.surface) goalRadius = 6.65
     const duration = opts.reduced
       ? 0
       : Math.min(opts.fast ? 0.15 : 0.39, (opts.fast ? 1.4 : 3.6) / ids.length)
@@ -454,6 +463,7 @@ export function world72(canvas, onHex, opts = {}) {
         return false
       })
       scenery.show(tiles)
+      province.update(w, seen, tiles)
     }
     const hero = units.get('hero')
     hero.root.position.lerpVectors(a, b, time - i)
@@ -507,18 +517,25 @@ export function world72(canvas, onHex, opts = {}) {
       )
       renderer.setSize(ww, hh, false)
     }
-    const ext = radius * 0.5 * Math.max(1, (width / height) * 0.83)
+    const duel =
+      duelAt && !opts.reduced && !opts.fixedCamera
+        ? T.MathUtils.smoothstep(now - duelAt, 0, 760)
+        : 0
+    const ext =
+      (radius + (3.05 - radius) * duel) *
+      0.5 *
+      Math.max(1, (width / height) * 0.83)
     camera.left = -ext
     camera.right = ext
     camera.top = (ext * hh) / ww
     camera.bottom = -camera.top
     camera.updateProjectionMatrix()
-    const incline = clamp(1.09 - radius * 0.035, 0.28, 1)
+    const incline = clamp(1.31 - radius * 0.063, 0.3, 1.15) + duel * 0.83
     camera.position
       .set(
-        23 * Math.sin(azimuth) * incline,
+        23 * Math.sin(azimuth + duel * 0.35) * incline,
         22,
-        23 * Math.cos(azimuth) * incline,
+        23 * Math.cos(azimuth + duel * 0.35) * incline,
       )
       .add(focus)
     camera.lookAt(focus)
@@ -548,6 +565,7 @@ export function world72(canvas, onHex, opts = {}) {
     for (const m of markers)
       m.position.y =
         m.userData.y + 0.047 * Math.sin(clock.value * 2.7 + m.position.x)
+    province.tick(camera)
     scenery.tick()
     renderer.render(scene, camera)
   }
@@ -653,6 +671,7 @@ export function world72(canvas, onHex, opts = {}) {
       resource.dispose()
     sky.dispose()
     lamps.dispose()
+    province.dispose()
     scenery.dispose()
     renderer.dispose()
     renderer.forceContextLoss()

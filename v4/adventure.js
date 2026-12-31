@@ -356,7 +356,7 @@ export function openWorld(
     root.classList.add('into72')
     map.action('attack')
     sound.play('go')
-    await wait(opts.reduced ? 20 : 650)
+    await wait(opts.reduced ? 20 : opts.fast ? 440 : 820)
     exit(battle)
   }
   async function walk(route) {
