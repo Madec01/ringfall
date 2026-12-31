@@ -32,6 +32,14 @@ try {
     },
     [a, b],
   )
+  // A 9.7 save gains empty inventories and its current region on first resume.
+  Object.assign(b.k97, {
+    claimed: [],
+    gems: [],
+    improved: {},
+    lifeId: 'k102',
+    regions: ['Marches de Cendre'],
+  })
   for (const id of ['new97', 'old94']) {
     await p.reload()
     await p.click('#adventure')
