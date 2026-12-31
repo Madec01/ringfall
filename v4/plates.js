@@ -1,3 +1,4 @@
+import { fusion } from './fusion94.js'
 import { tagName } from './techniques.js'
 import { astrolabe } from './astrolabe.js'
 import { emblem } from './emblems.js'
@@ -716,8 +717,21 @@ export function plates(invalidate) {
       if (m.visible) m.rotation.z = -step * s.units[i].slot
     })
   }
+  let joining,
+    wasJoining = false
+  const layers = new T.Group()
+  layers.add(group)
   let span94 = 820
-  function assemble(duration) {
+  function assemble(duration, merge) {
+    if (merge) {
+      if (!joining) {
+        joining = fusion(brass, mounts, panel, shape)
+        layers.add(joining.group)
+      }
+      start = landing = -10000
+      from = target * step
+      return
+    }
     span94 = duration * 0.72
     start = performance.now()
     landing = start
@@ -760,7 +774,17 @@ export function plates(invalidate) {
     return angle
   }
   return {
+    layers,
     group,
+    join(u) {
+      if (u >= 1 && !wasJoining) return
+      wasJoining = u < 1
+      joining?.frame(u, original, owners, target)
+      group.visible = u > 0.36
+      group.scale.setScalar(T.MathUtils.smoothstep(u, 0.36, 0.56))
+      if (u < 0.91) labels.visible = false
+      else if (joining) labels.visible = true
+    },
     show,
     tick,
     assemble,

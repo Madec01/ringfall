@@ -65,8 +65,28 @@ try {
   assert.ok(await p.locator('#fight.opening94').count())
   await snap('entree')
   await jump(725)
+  assert.ok(await p.isVisible('.fromHero'))
   await snap('roue')
-  await jump(1200)
+  if (process.env.SKIP) {
+    const before = await p.evaluate(() => localStorage['ringfall4.spatial.1'])
+    await p.locator('#stage canvas').dispatchEvent('pointerdown')
+    await jump(100)
+    assert.equal(await p.locator('.opening94').count(), 0)
+    assert.equal(
+      await p.evaluate(() => localStorage['ringfall4.spatial.1']),
+      before,
+    )
+    await snap('passe')
+  }
+  await jump(950)
+  await snap('fusion')
+  await jump(640)
+  await snap('lieu')
+  await jump(860)
+  if (!process.env.SKIP) assert.ok(await p.isVisible('.outcome94'))
+  await snap('partage')
+  await jump(1450)
+  assert.equal(await p.locator('.origins94').count(), 0)
   await snap('pret')
   for (const sel of ['#help', '#settings'])
     await p.locator(sel).dispatchEvent('click')

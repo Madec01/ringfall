@@ -119,6 +119,7 @@ export function stage(canvas, opts = {}) {
   const invalidate = () => {
     dirty = true
   }
+  let merging = false
   const wheel = plates(invalidate)
   const amber = new T.DirectionalLight(0xffdfb1, 2.1),
     rim = new T.DirectionalLight(0x9abaff, 1.55)
@@ -126,7 +127,7 @@ export function stage(canvas, opts = {}) {
   rim.position.set(3, 4, -6)
   const lit = new T.PointLight(0xffaf68, 0, 8)
   world.add(
-    wheel.group,
+    wheel.layers,
     amber,
     rim,
     lit,
@@ -508,7 +509,18 @@ export function stage(canvas, opts = {}) {
         : null
 
     const age = opts.reduced ? 2 : (ms - entry) * 0.001
-    const u94 = opening ? Math.min(1, (age * 1000) / (introTime(opts) || 1)) : 1
+    const progress = opening
+      ? T.MathUtils.clamp((age * 1000) / (introTime(opts, merging) || 1), 0, 1)
+      : 1
+    const u94 = merging
+      ? T.MathUtils.clamp((progress - 0.52) / 0.48, 0, 1)
+      : progress
+    const caption =
+      opening && merging && canvas.parentElement.querySelector('.origins94')
+    if (caption)
+      caption.dataset.step =
+        progress < 0.37 ? 'split' : progress < 0.705 ? 'join' : 'common'
+
     const openingAge = u94 * 1.65
     const entrance =
       opening && bossTitle ? impulse(0.08, 0.47, 1.31, openingAge) : 0
@@ -532,7 +544,8 @@ export function stage(canvas, opts = {}) {
       lift,
       lit.color,
     )
-    wheel.group.position.y = -1.05 * (1 - smooth(0, 0.42, u94))
+    wheel.join(merging ? progress : 1)
+    wheel.group.position.y = merging ? 0 : -1.05 * (1 - smooth(0, 0.42, u94))
     ground.tick(t, angle)
     invoke(playing, p, units[playing?.actor]?.slot, lit.color)
     magic.tick(playing, p, t, spots)
@@ -885,7 +898,7 @@ export function stage(canvas, opts = {}) {
       entrance,
     )
     direct(camera, pieces, playing, p, entrance, opts)
-    openingShot(u94, camera, opts.fixedCamera || !!bossTitle)
+    openingShot(u94, camera, merging || opts.fixedCamera || !!bossTitle)
     renderer.render(world, camera)
   }
   requestAnimationFrame(render)
@@ -963,11 +976,12 @@ export function stage(canvas, opts = {}) {
       wheel.focus(slot)
       dirty = true
     },
-    assemble() {
+    assemble(merge) {
+      merging = merge
       if (!opts.reduced) {
         opening = true
         entry = performance.now()
-        wheel.assemble(introTime(opts))
+        wheel.assemble(introTime(opts, merge), merge)
         dirty = true
       }
     },

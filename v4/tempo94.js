@@ -12,5 +12,17 @@ export function actionTime(o, e, kind, quick) {
     slow: [1400, 2180, 2580],
   }[tempo94(o)][finish ? 2 : strike ? 1 : 0]
 }
-export const introTime = (o) =>
-  o.reduced ? 0 : o.fast ? 960 : o.slow94 ? 2950 : 2320
+export const introTime = (o, merge = false) =>
+  o.reduced
+    ? 0
+    : merge
+      ? o.fast
+        ? 2450
+        : o.slow94
+          ? 6050
+          : 4850
+      : o.fast
+        ? 960
+        : o.slow94
+          ? 2950
+          : 2320

@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.4.0.
+Jeu original pour MaDeC Games, version 9.4.1.
+
+## Fusion des roues
+
+Les deux supports ajourés et leurs incrustations sont générés dans Three.js. Les secteurs utilisent les illustrations originales des huit dalles choisies par le moteur.
 
 ## Les Marches vivantes
 

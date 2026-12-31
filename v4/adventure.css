@@ -720,3 +720,57 @@
   padding-bottom: 24dvh;
   text-shadow: 0 2px 6px black;
 }
+#fight.opening94 #stage > .origins94 {
+  opacity: 1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: 700 clamp(16px, 4.7vw, 22px) ale;
+  text-align: center;
+  text-shadow: 0 2px 3px #000;
+  color: #fff1d2;
+}
+.origins94 > div {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #100b19ea 26% 74%,
+    transparent
+  );
+  padding: 0.25em 0;
+  bottom: 101%;
+}
+.origins94 .fromHero,
+.origins94 .outcome94 {
+  top: 101%;
+  bottom: auto;
+}
+.origins94 .fromHero,
+.total94 b:first-child {
+  color: #7bfff1;
+}
+.origins94 .fromFoe,
+.total94 b:nth-child(2) {
+  color: #ff9678;
+}
+.origins94 .place94,
+.total94 b:last-child {
+  color: #ffe399;
+}
+.origins94 .total94 {
+  font-size: clamp(15px, 4.45vw, 20px);
+}
+.origins94[data-step='split'] :is(.fromFoe, .fromHero),
+.origins94[data-step='join'] .place94,
+.origins94[data-step='common'] :is(.total94, .outcome94) {
+  display: block;
+}
+#fight.merging94.opening94 #stage:after {
+  top: calc(100% + 54px);
+  bottom: auto;
+  font-size: 16px;
+}

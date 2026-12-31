@@ -1,3 +1,4 @@
+import { shared } from './fusion94.js'
 import { actionTime, introTime, tempo94 } from './tempo94.js'
 import { bonds, summon } from './life93.js'
 import { party } from './company90.js'
@@ -710,7 +711,8 @@ let end94
 function settle94() {
   clearTimeout(end94)
   if (!$('#fight').classList.contains('opening94')) return
-  $('#fight').classList.remove('opening94')
+  $('#fight').classList.remove('opening94', 'merging94')
+  $('#stage .origins94')?.remove()
   view?.settle94()
 }
 $('#fight').addEventListener(
@@ -755,11 +757,25 @@ function enter() {
     s.turn === 1 &&
     !currentRun().history.length
   ) {
-    $('#fight').classList.toggle('still94', !!opts.fixedCamera)
-    $('#fight').style.setProperty('--arrival94', introTime(opts) + 'ms')
+    const merge = shared(s)
+    if (merge) {
+      $('#fight').classList.add('merging94')
+      $('#stage').insertAdjacentHTML(
+        'beforeend',
+        `<div class="origins94" data-step="split" role="status">
+      <div class="fromFoe">▲ Roue adverse · 3 dalles</div>
+      <div class="fromHero">● Votre roue · 3 dalles</div>
+      <div class="place94">■ Le lieu ajoute 2 dalles</div>
+      <div class="total94"><b>● Vos 3 dalles</b> + <b>▲ 3 adverses</b> + <b>■ 2 du lieu</b></div>
+      <div class="outcome94">Chacun joue la dalle devant lui</div>
+      </div>`,
+      )
+    }
+    $('#fight').classList.toggle('still94', merge || !!opts.fixedCamera)
+    $('#fight').style.setProperty('--arrival94', introTime(opts, merge) + 'ms')
     $('#fight').classList.add('opening94')
-    end94 = setTimeout(settle94, introTime(opts))
-    view.assemble()
+    end94 = setTimeout(settle94, introTime(opts, merge))
+    view.assemble(merge)
     sound.play('assembly')
   }
 }

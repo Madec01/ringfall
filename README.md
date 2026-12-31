@@ -4,6 +4,12 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 9.4.1 · La fusion des roues
+
+Lors d’une rencontre avec fusion, chaque camp présente ses trois dalles sur une roue ajourée. Suivez les cercles turquoise pour vos techniques et les triangles corail pour celles des adversaires. Les deux carrés dorés viennent du lieu. Une fois la roue assemblée, chaque figurine joue la dalle devant elle, quelle que soit sa provenance.
+
+L’entrée dure 4,85 s en rythme Posé. Touchez pour passer. Les mouvements réduits la désactivent et les combats sans fusion conservent leur entrée habituelle. [Voir les étapes de la fusion](screenshots/v941).
+
 ## Version 9.4.0 · Les Marches vivantes
 
 **Réglages → Rythme des combats** propose Lent (2,18 s par attaque ordinaire), Posé (1,58 s par défaut) et Rapide (0,81 s). Une ancienne préférence pour les animations rapides sélectionne Rapide. L’impact et le son interviennent à 42 % du geste, avec une courte retenue au contact. **Accélérer** termine la séquence en cours. **Mouvements réduits** supprime l’entrée et raccourcit les actions.

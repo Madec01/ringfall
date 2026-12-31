@@ -57,3 +57,35 @@ test('Feuillage · géométrie reproductible et valide', () => {
     )
   }
 })
+
+import { flight, rotation, shared } from './fusion94.js'
+import { mergeWheel } from './convergence.js'
+import { wheels } from './engine.js'
+test('Fusion · les six dalles et les deux apports du lieu rejoignent les bonnes cases pour chaque rotation', () => {
+  for (const ids of wheels)
+    for (let shift = 0; shift < 8; shift++) {
+      const { wheel, origins } = mergeWheel(
+        ids,
+        ['Archer', 'Gardien'],
+        shift,
+        shift,
+      )
+      const order = wheel.map((_, i) => wheel[(i - shift) & 7])
+      assert.ok(shared({ ids: order, crystal: { origins } }))
+      const offset = rotation(order, origins, 0)
+      order.forEach((id, slot) => {
+        const start = flight(0, origins[id], slot, offset)
+        if (origins[id] === 2) assert.equal(start.size, 0)
+        else assert.equal(Math.sign(start.z), origins[id] === 0 ? 1 : -1)
+        const p = flight(0.9, origins[id], slot, offset)
+        assert.ok(p.x === 0 && p.z === 0 && p.y === 0 && p.size === 1)
+        assert.ok(Math.abs(p.angle + (slot * Math.PI) / 4) < 1e-8)
+      })
+    }
+})
+test('Fusion · les rencontres sans cristal et les mouvements réduits restent compatibles', () => {
+  assert.equal(shared({ ids: wheels[0] }), false)
+  assert.equal(shared({ ids: wheels[0], crystal: { origins: {} } }), false)
+  assert.equal(introTime({ reduced: true }, true), 0)
+  assert.ok(introTime({ fast: true }, true) < introTime({}, true))
+})
