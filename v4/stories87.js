@@ -251,7 +251,11 @@ const roadRoll = (w) => (Math.imul(w.seed ^ w.pos, 2654435761) >>> 0) % 7
 export function roadBlocked(w) {
   const roll = roadRoll(w)
   return (
-    (roll === 1 && !supplies(w)) || (roll === 2 && supplies(w) >= capacity(w))
+    (roll === 3 && w.gold < 3) ||
+    (roll === 4 && !remaining(w)) ||
+    (roll === 5 && !supplies(w)) ||
+    (roll === 1 && !supplies(w)) ||
+    (roll === 2 && supplies(w) >= capacity(w))
   )
 }
 export function roadside(w) {
@@ -265,6 +269,28 @@ export function roadside(w) {
   )
     return null
   const roll = roadRoll(w)
+  if (w.saga && roll === 3)
+    return [
+      'Le cuivre dans la plaie',
+      'Une porteuse serre sa main autour d’une écharde de l’Astrolabe. Elle refuse de jeter ce qui pourrait payer son passage.',
+      'Acheter l’éclat · −3 or · +2 cuivre',
+      'La guider au dispensaire · Guet +1',
+    ]
+  if (w.saga && roll === 4)
+    return [
+      'Le cartographe aveugle',
+      'Il trace les routes en écoutant le bruit de tes pas. « Donne-moi une heure et je dessinerai le reste. »',
+      'Poser pour sa carte · 1 h · Vue étendue' +
+        (w.overtime ? ' · −1 PV' : ''),
+      'Vendre tes notes · +3 or',
+    ]
+  if (w.saga && roll === 5)
+    return [
+      'Une voix dans la brume',
+      'Quelqu’un chante la berceuse de Lise. Sous un châle tu trouves une enfant et son petit frère.',
+      'Partager le pain · −1 provision · Rôdeurs +2',
+      'Signaler le camp au guet · Guet +1',
+    ]
   if (roll > 2) return null
   return roll === 0
     ? [
@@ -294,7 +320,26 @@ export function roadChoice(w, id, reveal) {
   if (a && roadBlocked(w)) return ''
   w.tradeRoad = w.day
   w.cells[w.pos].visited87 = true
-  if (!roll && !a) {
+  if (roll === 3 && a) {
+    w.gold -= 3
+    w.k97.copper += 2
+    return '+2 cuivre'
+  }
+  if (roll === 4) {
+    if (a) {
+      tick(w, 1, false)
+      reveal(w, 5)
+      return 'Les environs se dévoilent'
+    }
+    w.gold += 3
+    return '+3 or'
+  }
+  if (roll === 5 && a) {
+    w.food = supplies(w) - 1
+    w.woods = (w.woods || 0) + 2
+    return 'Rôdeurs +2'
+  }
+  if ((!roll || roll === 3 || roll === 5) && !a) {
     w.guards = (w.guards || 0) + 1
     return 'Guet +1'
   }

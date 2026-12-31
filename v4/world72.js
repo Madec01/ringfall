@@ -488,6 +488,7 @@ export function world72(canvas, onHex, opts = {}) {
       !initialized ||
       document.hidden ||
       document.body.classList.contains('inStudio81') ||
+      (!flying && document.body.classList.contains('inTour11')) ||
       !canvas.clientWidth ||
       !canvas.clientHeight
     )

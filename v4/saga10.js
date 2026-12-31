@@ -382,8 +382,8 @@ export function choose10(w, key, n, give) {
   k.copper += o.copper || 0
   w.gold += o.gold || 0
   if (o.food) w.food = Math.min(capacity(w), supplies(w) + o.food)
-  if (o.ink) k.freeInk = o.ink
-  if (o.etch) k.freeEtch = o.etch
+  if (o.ink) k.freeInk = (k.freeInk || 0) + o.ink
+  if (o.etch) k.freeEtch = (k.freeEtch || 0) + o.etch
   if (o.item != null) give(w, o.item)
   if (o.stone != null) {
     gift(w, o.stone, 'story' + key)
@@ -458,11 +458,9 @@ export function storyStart(w) {
   if (w.saga && !w.partner90) order(w, 'maelle', 'take')
 }
 export const optionsFor = (w, row) =>
-  row
-    .slice(5)
-    .map(([label, desc, o], i) => ({
-      label,
-      desc,
-      disabled: !costOK(w, o),
-      n: i + 1,
-    }))
+  row.slice(5).map(([label, desc, o], i) => ({
+    label,
+    desc,
+    disabled: !costOK(w, o),
+    n: i + 1,
+  }))

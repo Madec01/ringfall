@@ -454,3 +454,134 @@
     font-size: 16px;
   }
 }
+#overlay.tour11 {
+  width: min(96vw, 490px);
+  padding: 10px 12px 12px;
+  background: linear-gradient(#251a26, #100d18);
+  color: #fff3dc;
+}
+#overlay.tour11 h2 {
+  margin: 4px 26px 9px 0;
+  font-size: clamp(14px, 4.4vw, 22px);
+}
+.stage11 {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #201728;
+}
+.stage11 canvas {
+  position: static;
+  transform: none;
+  touch-action: pan-y;
+  width: 100%;
+  height: clamp(188px, 35dvh, 346px);
+  display: block;
+}
+#overlay.tour11 [data-pin]:not(#close) {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #dcb875;
+  background: #170f21e8;
+  font: 17px cin;
+  color: #ffdf9a;
+  box-shadow: 0 3px 8px #000b;
+}
+#overlay.tour11 [data-pin][data-ready='yes']:not(#close) {
+  background: #ffe5a7;
+  color: #241524;
+  box-shadow: 0 0 15px #fdbe66;
+}
+#overlay.tour11 [data-pin][data-done='yes']:not(#close) {
+  color: #86e7d0;
+  border-color: #86e7d0;
+}
+#overlay.tour11 [hidden] {
+  display: none;
+}
+.meter11 {
+  color: #ffda90;
+  font-size: 17px;
+  margin: 9px auto 4px;
+}
+#overlay.tour11 .body11 button:not(#close) {
+  margin: 6px auto 0;
+  width: 100%;
+  padding: 7px 9px;
+}
+#overlay.tour11 .body11 [data-room]:not(#close) {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  text-align: left;
+  font-size: clamp(16px, 4.6vw, 19px);
+}
+.body11 [data-room] b {
+  width: 25px;
+  text-align: center;
+  color: #e3c184;
+  font: 16px cin;
+}
+.body11 [data-room] small {
+  margin-left: auto;
+}
+.open11 {
+  background: #463343;
+  color: #ffe9ae;
+}
+.body11 h3,
+.body11 p {
+  margin: 7px auto;
+  line-height: 1.15;
+}
+.body11 small {
+  font-size: 16px;
+  color: #dfc4a4;
+}
+.gain11 {
+  color: #90e6ce;
+}
+#overlay.ashSheet [data-visit='tour11'] {
+  width: 100%;
+  color: #ffe0a6;
+  background: linear-gradient(120deg, #453047, #201628);
+  margin: 7px auto;
+}
+[data-visit='tour11'] small {
+  display: block;
+  color: #a6eee0;
+}
+@media (max-height: 650px) {
+  .stage11 canvas {
+    height: 172px;
+  }
+  #overlay.tour11 .body11 p {
+    font-size: 16px;
+  }
+  #overlay.tour11 .body11 button:not(#close) {
+    margin: 3px auto 0;
+  }
+  .meter11 {
+    margin: 4px auto;
+    font-size: 15px;
+  }
+}
+.stage11:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 36%,
+    #14092027 69%,
+    #08051596 100%
+  );
+}
+#overlay.tour11 [data-pin] {
+  z-index: 1;
+}

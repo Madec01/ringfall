@@ -4,6 +4,21 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## 10.1.0 · Les feux du guet
+
+À Brumelande ou à Rochebrune, choisissez **Explorer** puis **Parcourir les quartiers**. Au Caveau des rois et au Temple des noyés, cherchez **Explorer les salles**. Ces détours sont disponibles dans les aventures de la piste de Lise, y compris les vies commencées sous la 10.0. Les anciens voyages gardent leurs règles.
+
+Touchez un repère du plan pour approcher le guide et lire sa proposition. Lire est gratuit. L’entrée ouvre deux voies exclusives. Valider l’une d’elles prend une heure et donne accès à une dernière salle qui coûte également une heure. Le parcours complet rapporte 10 XP. Les lieux restent consultables après un départ. Le carnet conserve le chemin retenu.
+
+- À Brumelande, aidez le guet ou obtenez une amélioration de sort.
+- À Rochebrune, rapportez des cordes aux rôdeurs ou apprenez à graver une dalle.
+- Au Caveau, choisissez entre les offrandes et le pouvoir de vol de vie de Morne.
+- Au Temple, neutralisez la marche horaire de Nérée ou ouvrez le coffre des bateliers.
+
+Trois nouvelles rencontres de route se déclenchent sur certaines cases libres, avec une seule rencontre de route par jour. Les patrouilles restent indépendantes.
+
+[Captures mobiles](screenshots/v1010). Avec le jeu servi sur le port 3981, depuis v4, utilisez `node visits11.mjs` puis `WIDTH=320 PLACES=tomb,east node visits11.mjs`. Le script utilise des sauvegardes de test isolées et Chromium. Pour tester une autre adresse, réglez URL. Pour réduire les animations, utilisez REDUCED=1.
+
 ## 10.0.0 · La piste de Lise
 
 Commencez une **nouvelle aventure** et parlez à Maëlle à Brumelande. La Tour du Corbeau ouvre la piste du Caveau des rois. Dans le carnet, touchez un objectif pour préparer le chemin. Les aventures déjà en cours conservent leurs règles. Terminer ou abandonner une vie est définitif.

@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 10.0.0.
+Jeu original pour MaDeC Games, version 10.1.0.
+
+## Les feux du guet
+
+Les quatre scènes locales utilisent les figurines animées de Ringfall, les décors de models74.js adaptés de Cent Saisons 2 (notice dans assets/cent-saisons.txt) et des éléments d’architecture générés dans stage11.js. Les dialogues sont originaux. Les sons de rencontre proviennent de la bibliothèque existante du jeu.
 
 ## La piste de Lise
 

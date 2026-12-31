@@ -1,3 +1,4 @@
+import { local, silenced } from './districts11.js'
 import { tells10 } from './boss10.js'
 import {
   challenger,
@@ -910,6 +911,15 @@ function options(w, s) {
     actions.push({ id, label, disabled })
   }
   const key = s.key
+  const area = local(w)
+  if (area)
+    add(
+      'tour11',
+      (area.enemy ? 'Explorer les salles' : 'Parcourir les quartiers') +
+        ' · ' +
+        area.path.length +
+        '/3',
+    )
   if (s.kind === 'village') {
     if (key === 'home') add('down', 'Descendre · La prison de verre')
     add('rest', 'Auberge · tous les PV et 12 h · 4 or', w.gold < 4)
@@ -953,7 +963,11 @@ function options(w, s) {
             ' PV · 1 h' +
             (engagement(w) ? ' · ' + engagement(w).text : '') +
             (ally ? ' et son allié' : '') +
-            (w.saga && tells10[name] ? ' · ' + tells10[name] : ''),
+            (silenced(w, name)
+              ? ' · Pouvoir scellé'
+              : w.saga && tells10[name]
+                ? ' · ' + tells10[name]
+                : ''),
       locked,
     )
   }
@@ -1040,7 +1054,7 @@ export function describe(w, id = w.pos) {
 }
 export function act(w, id) {
   if (w.saga && typeof id === 'string') {
-    if (id === 'scene10') return ''
+    if (id === 'scene10' || id === 'tour11') return ''
     if (id.startsWith('choose10-'))
       return choose10(w, w.cells[w.pos].site?.key, +id.slice(9), give)
     if (id.startsWith('link10-')) {

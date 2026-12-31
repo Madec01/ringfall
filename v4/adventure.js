@@ -1,3 +1,4 @@
+import { explore11, record11 } from './visit11.js'
 import { journal10, dialogue10, plate, evidence } from './pages10.js'
 import { route10, available } from './saga10.js'
 import { jewelBox } from './stones98.js'
@@ -564,6 +565,17 @@ export function openWorld(
     box.querySelectorAll('[data-visit]').forEach(
       (b) =>
         (b.onclick = () => {
+          if (b.dataset.visit === 'tour11')
+            return explore11(
+              w,
+              opts,
+              sound,
+              () => {
+                save()
+                render()
+              },
+              visit,
+            )
           if (b.dataset.visit === 'scene10')
             return dialogue10(
               w,
@@ -674,7 +686,7 @@ export function openWorld(
   function journal() {
     const box = sheet(
       w.saga && !w.surface ? 'Le carnet de Lise' : 'Journal de route',
-      (w.saga && !w.surface ? journal10(w) : '') +
+      (w.saga && !w.surface ? journal10(w) + record11(w) : '') +
         standing(w) +
         (w.hoard
           ? '<p>Galerie du passeur · Barque ↔ Frêne creux · 2 h</p>'

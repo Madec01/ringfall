@@ -1,3 +1,4 @@
+import { silenced } from './districts11.js'
 import { tells10 } from './boss10.js'
 import { won10 } from './saga10.js'
 import { survey, gift, grade98 } from './journey98.js'
@@ -57,8 +58,13 @@ export function ashRun(data) {
   }
   if (w.saga && tells10[f.name]) {
     base.units[1].name = f.name
-    base.ash.signature = f.name
-    base.ash.terrain = [tells10[f.name], base.ash.terrain]
+    const sealed = silenced(w, f.name)
+    if (!sealed) base.ash.signature = f.name
+    else base.ash.bound = f.name
+    base.ash.terrain = [
+      sealed ? 'Pouvoir scellé' : tells10[f.name],
+      base.ash.terrain,
+    ]
       .filter(Boolean)
       .join(' · ')
   }

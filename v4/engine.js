@@ -900,6 +900,7 @@ function reposition(state, notes, events) {
     move(u, step)
     return !!step
   }
+  if (state.ash?.bound === 'Nérée' && !b) return
   if (state.ash?.signature && a.hp && !b) {
     switch (state.ash.signature) {
       case 'Nérée':
