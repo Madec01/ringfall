@@ -5,17 +5,17 @@ import { manage } from './hand.js'
 import { pairAllowed } from './magic.js'
 import { traitText } from './instinct.js'
 import { atlasArt, modal, ranks } from './cards.js'
-import { spells, heroes, bestiary, usable, familyOf } from './magic.js'
-import { resolve, cards } from './engine.js'
+import { flow, spells, heroes, bestiary, usable, familyOf } from './magic.js'
+import { resolve, cards, maneuver } from './engine.js'
 import { portrait } from './profilePortrait.js'
 
 const $ = (q) => document.querySelector(q)
 export const spellArt = (id) => atlasArt(spells[id].art)
-export function inspect(id, actions = '') {
+export function inspect(id, actions = '', description) {
   const c = spells[id]
   return modal(
     '',
-    `<section class="relic rank${c.rarity} incant">${spellArt(id)}<h2>${c.name}</h2><b>Sort · ${c.family} · ${ranks[c.rarity]}</b><p>${c.desc}</p><q>${c.quote}</q></section>${actions}`,
+    `<section class="relic rank${c.rarity} incant">${spellArt(id)}<h2>${c.name}</h2><b>Sort · ${c.family} · ${ranks[c.rarity]}</b><p>${description || c.desc}</p><q>${c.quote}</q></section>${actions}`,
     'artwork',
   )
 }
@@ -190,13 +190,40 @@ export function paintHand(s, target, apply, blocked) {
         g ? 'Garde ' + (g > 0 ? '+' : '') + g : '',
       ]
         .filter(Boolean)
-        .join(' · ') || spells[id].short
+        .join(' · ') ||
+      (s.k97
+        ? flow(s, id, target).fallback
+          ? 'Garde ' + flow(s, id, target).fx.guard
+          : flow(s, id, target).text.split(' · ')[0]
+        : spells[id].short)
     )
+  }
+  function accord(id) {
+    const f = flow(s, id, target)
+    if (f.on) return ' · ✦ Accord actif'
+    for (const n of [1, -1]) {
+      const op = { type: 'turn', n }
+      let p = s
+      for (let j = 1; j <= 2; j++) {
+        p = maneuver(p, op)
+        if (!p) break
+        if (flow(p, id, target).on)
+          return ' · ✦ Accord avec ' + (n > 0 ? '↻ ' : '↺ ') + j
+      }
+      const step = maneuver(s, {
+        type: 'move',
+        n: (s.units[0].slot + n + 8) % 8,
+      })
+      if (step && flow(step, id, target).on)
+        return ' · ✦ Accord après un pas ' + (n > 0 ? '↻' : '↺')
+    }
+    return ''
   }
   const hints = []
   const links = new Set()
   for (const id of hand) {
     if (selected(id) || !valid(id, target)) continue
+    if (s.k97 && flow(s, id, target).on) links.add(id)
     const e = preview(id).events[0]
     if (e?.reaction && e.reaction !== plain.events[0]?.reaction) {
       hints.push(spells[id].name + ' → ' + recipes[e.reaction].name)
@@ -207,7 +234,7 @@ export function paintHand(s, target, apply, blocked) {
     hand
       .map(
         (id) =>
-          `<button class="rune ${links.has(id) ? 'link65' : ''} rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${selected(id)}">${spellArt(id)}<b>${s.second === id ? '② ' : selected(id) ? '✓ ' : ''}${spells[id].name}</b><small>${effect(id)}</small></button>`,
+          `<button class="rune ${links.has(id) ? 'link65' : ''} rank${spells[id].rarity}" data-spell="${id}" aria-pressed="${selected(id)}">${spellArt(id)}<b>${s.second === id ? '② ' : selected(id) ? '✓ ' : ''}${s.book.pin === id ? '◆ ' : ''}${spells[id].name}</b><small>${links.has(id) ? '✦ ' : ''}${effect(id)}</small></button>`,
       )
       .join('') +
     `<button id="pile" aria-label="Pioche et défausse">▤<small>${draw.length} · ${bin.length}</small></button>`
@@ -215,8 +242,20 @@ export function paintHand(s, target, apply, blocked) {
     const can = valid(id, target)
     const d = inspect(
       id,
-      `<p>${can ? (trial(id).second != null ? 'Pacte · −3 PV, dernier élément prioritaire. ' : '') + effect(id) : 'Dalle ou cible incompatible, ou PV insuffisants.'}</p><div class="spellAct"><button id="discard" ${discarded ? 'disabled' : ''}>${discarded ? 'Déjà défaussé' : 'Défausser'}</button><button id="cast" class="primary" ${can ? '' : 'disabled'}>${selected(id) ? 'Retirer' : trial(id).second != null ? '2ᵉ · −3 PV' : 'Préparer'}</button></div>`,
+      `<p>${can ? (trial(id).second != null ? 'Pacte · −3 PV, dernier élément prioritaire. ' : '') + effect(id) : 'Dalle ou cible incompatible, ou PV insuffisants.'}</p><div class="spellAct"><button id="discard" ${discarded || s.book.pin === id ? 'disabled' : ''}>${discarded ? 'Déjà défaussé' : 'Défausser'}</button><button id="cast" class="primary" ${can ? '' : 'disabled'}>${selected(id) ? 'Retirer' : trial(id).second != null ? '2ᵉ · −3 PV' : 'Préparer'}</button></div>${s.k97 ? '<button id="pin97">' + (s.book.pin === id ? 'Détacher' : 'Épingler • conserver en main') + '</button>' : ''}`,
+      s.k97
+        ? flow(s, id, target).text +
+            ' · Rang ' +
+            (s.k97.ink[id] || 0) +
+            accord(id) +
+            (flow(s, id, target).fallback ? ' · Repli en garde' : '')
+        : null,
     )
+    if (s.k97)
+      $('#pin97').onclick = () => {
+        d.close()
+        apply('pin', id)
+      }
     $('#cast').onclick = () => {
       d.close()
       apply('cast', id)

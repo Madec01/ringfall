@@ -46,7 +46,9 @@ export function speaker(w, k) {
     return [
       0,
       'Maëlle',
-      'La tour a cessé de sonner. Orme y réparait la cloche. Ysée a vu ses ravisseurs près de la malle du guet. Peux-tu le ramener ?',
+      w.k97
+        ? 'Un bref, deux longs… La cloche a sonné comme ça cette nuit. Puis le nom de Lise a disparu du registre. Orme réparait la cloche. Ysée a vu ses ravisseurs près de la malle du guet. Retrouve-le.'
+        : 'La tour a cessé de sonner. Orme y réparait la cloche. Ysée a vu ses ravisseurs près de la malle du guet. Peux-tu le ramener ?',
     ]
   if (k === 'cache' && q && !q.route && done(w, k))
     return [
@@ -58,7 +60,9 @@ export function speaker(w, k) {
     return [
       1,
       'Orme',
-      'Tu m’as libéré. Il reste des familles dans les bois. Qui doit les escorter au village ?',
+      w.k97
+        ? 'J’ai gravé le nom de Lise dans la cloche. Le métal se souvient, même quand les gens oublient. Cherche les trois sceaux de Janus. Mais d’abord, qui escortera les familles ?'
+        : 'Tu m’as libéré. Il reste des familles dans les bois. Qui doit les escorter au village ?',
     ]
   if (k === 'home' && q?.escort && !q.end)
     return [

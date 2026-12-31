@@ -1,6 +1,7 @@
+import { grow, findTile } from './khaatys.js'
 import { opening } from './life93.js'
 import { support } from './company90.js'
-import { create } from './engine.js'
+import { create, cards } from './engine.js'
 import { awaken } from './instinct.js'
 import { enchant } from './hand.js'
 import { equipment } from './lab.js'
@@ -12,18 +13,15 @@ import { earn } from './profile.js'
 export function ashRun(data) {
   const w = data.ashes
   if (w.run) return w.run
+  const k = w.k97,
+    ids = k?.ids || data.sets[data.index].ids
   const f = w.fight,
     boss = f.type === 'boss',
     gear = stats(w)
   const seed =
     (w.seed + Math.imul(w.pos + 1, 123457) + Math.imul(w.steps || 0, 3729)) >>>
     0
-  const base = create(
-    [...data.sets[data.index].ids],
-    boss ? 3 : f.ally ? 1 : 0,
-    seed,
-    seed % 8,
-  )
+  const base = create([...ids], boss ? 3 : f.ally ? 1 : 0, seed, seed % 8)
   base.ash = {
     name: f.name,
     ally90: support(w),
@@ -52,21 +50,29 @@ export function ashRun(data) {
   }
   awaken(base)
   if (f.effect?.shield) base.units[1].shield = f.effect.shield
-  enchant(base, { profile: { ...data.profile, hero: 0 } })
-  equipment(base, data.profile)
+  enchant(base, {
+    profile: { ...data.profile, hero: 0, deck: k?.deck || data.profile.deck },
+  })
+  if (k) {
+    base.k97 = structuredClone(k)
+    base.cardLevels = Array.from(
+      { length: 60 },
+      (_, i) => 1 + (k.levels[i] || 0),
+    )
+  } else equipment(base, data.profile)
   opening(w, base)
   if (boss) base.boss = true
-  converge(
-    base,
-    data.sets[data.index].ids,
-    locationHeart(w),
-    seed % 8,
-    w.equipped.weapon,
-  )
+  converge(base, ids, locationHeart(w), seed % 8, w.equipped.weapon)
   return (w.run = {
     start: base,
     base,
-    gear: data.gear.slice(),
+    gear: k
+      ? k.level >= 10
+        ? ['swap', 'jump']
+        : k.level >= 8
+          ? ['swap']
+          : []
+      : data.gear.slice(),
     offset: 0,
     target: 1,
     history: [],
@@ -80,11 +86,51 @@ export function settleAsh(data, next) {
   if (!w.fight || !next.result) return
   const boss = w.fight.type === 'boss'
   const win = next.result === 'Victoire'
-  const loot = w.fight.loot
+  const k = w.k97,
+    battle = w.fight,
+    loot = battle.loot
   if (win && loot != null && !w.bag.includes(loot)) w.run.loot89 = loot
+  if (k && !win && next.units[0].hp === 0) {
+    w.fight = null
+    w.hp = 0
+    k.dead = true
+    const xp = Math.floor(k.xp * 0.4)
+    const n = earn(data.profile, xp)
+    w.run.reward =
+      'Cette vie se termine. Le coffre conserve vos souvenirs. +' +
+      xp +
+      ' XP de profil' +
+      (n ? ' · ' + n + ' Ringpack(s)' : '')
+    return
+  }
+  const prior = k?.xp
   const result = resolveAshes(w, win, next.units[0].hp)
   let extra = ''
-  if (win) {
+  if (win && k) {
+    const points = boss ? 35 : battle.ally || battle.level >= 3 ? 20 : 10
+    grow(w, 'fight:' + (battle.site ?? 'patrol' + battle.patrol), points)
+    if (['raven', 'mine', 'throne'].includes(battle.site))
+      grow(w, 'seal:' + battle.site, 20)
+    const s = w.run.start,
+      foes = s.ids.filter((id) => s.crystal.origins[id] === 1)
+    const id = foes[s.seed % foes.length]
+    k.copper++
+    extra =
+      ' · +' +
+      (k.xp - prior) +
+      ' XP · Niv. ' +
+      k.level +
+      ' · +1 cuivre · ' +
+      (findTile(w, id)
+        ? 'Dalle trouvée · ' + cards[id].name
+        : '+1 cuivre (doublon ou réserve pleine)')
+    if (boss) {
+      const xp = Math.floor(k.xp * 0.4) + 40
+      earn(data.profile, xp)
+      extra += ' · +' + xp + ' XP de profil'
+      k.finished = true
+    }
+  } else if (win) {
     const xp = boss ? 80 : 16
     const packs = earn(data.profile, xp)
     extra = ' · +' + xp + ' XP' + (packs ? ' · +' + packs + ' Ringpack' : '')

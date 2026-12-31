@@ -1,3 +1,5 @@
+import { smith } from './smith97.js'
+import { grow, findTile } from './khaatys.js'
 import { pending, trail } from './life93.js'
 import { campfire } from './camp93.js'
 import { team } from './team90.js'
@@ -520,7 +522,17 @@ export function openWorld(
       (b) =>
         (b.onclick = () => {
           const before = w.bag.slice()
-          const msg = act(w, b.dataset.visit)
+          let msg = act(w, b.dataset.visit)
+          if (w.k97) {
+            if (b.dataset.visit === 'open' && w.bag.length > before.length) {
+              grow(w, 'chest' + w.pos, 10)
+              msg += findTile(w, 0)
+                ? ' · Astrolabe · nouvelle dalle dans la réserve'
+                : ' · Astrolabe · +1 cuivre'
+            }
+            if (msg && b.dataset.visit.startsWith('story-') && !w.fight)
+              grow(w, b.dataset.visit, 15)
+          }
           if (['up', 'down', 'story-tunnel'].includes(b.dataset.visit)) {
             reset()
             delete w.trip76
@@ -781,11 +793,25 @@ export function openWorld(
   const rules =
     '<p><b>6 h au départ · 12 h par jour</b><br>1 h par case · 2 h en forêt · 3 h au col ou dans les marais. Attendre, fouiller et combattre prennent chacun 1 h. Les combats engagés se terminent même après le crépuscule.</p><p><b>Un trajet, une confirmation</b><br>Touchez une destination ou choisissez une quête. Rapide minimise les heures, Prudent contourne les circuits ennemis, Exploration privilégie la brume et les lieux découverts encore intacts. Une visite prévue en Exploration permet de fouiller le lieu, puis de reprendre le voyage. Avec + Étape, touchez un point de passage. La durée totale exclut les pauses et combats. Le tracé s’arrête au premier combat ou avant de manquer de temps.</p><p><b>Camp et provisions</b><br>Un bivouac coûte une provision et rend 25 % des PV, 37,5 % en forêt. Sans provisions, 10 % et 8 h de marche. Auberge pour 4 or, soins complets. La caravane alterne chaque matin entre les villages. Fouillez ruines et marais pour vous ravitailler.</p><p><b>À la nuit tombée</b><br>Prolongez de 4 h depuis le camp. Chaque heure au-delà du budget coûte 1 PV, sans perdre le dernier. Les ennemis débutent avec 3 de protection. De jour, les sentinelles et les combats de pont donnent 4 de protection à l’adversaire. La forêt donne +1 à vos attaques, les marais +2 à vos gardes.</p><p>Les points orange annoncent le prochain mouvement dans l’heure. Les patrouilles bougent toutes les 2 h, sauf la garde nocturne qui attend la nuit. Le col révèle 5 cases, la prairie 3. Traversez les rivières par les ponts.</p>'
   $('#rules75').onclick = () => sheet('Déplacements', rules)
+  if (w.k97) {
+    const button = $('#rules75')
+    button.id = 'astro97'
+    button.textContent = 'Astrolabe'
+    button.onclick = () =>
+      smith(w, () => {
+        save()
+        render()
+      })
+  }
   $('#guide72').onclick = () => {
     sheet(
       w.surface ? 'La prison de verre' : 'Les Marches',
       (w.surface
-        ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. En cas de défaite, vos choix sont conservés.</p>'
+        ? '<p>La clé ouvre une seule serrure. Décidez du sort des mineurs puis affrontez le Prévôt. L’escalier permet de repartir à tout moment. ' +
+          (w.k97
+            ? 'Une défaite met fin à cette vie.'
+            : 'En cas de défaite, vos choix sont conservés.') +
+          '</p>'
         : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route se déclenchent au terme d’un trajet, au plus une fois par jour. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez l’arme ou l’armure portée pour 8 or. La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
         rules +
         '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',

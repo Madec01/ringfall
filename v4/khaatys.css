@@ -1,0 +1,294 @@
+#home97 {
+  height: 100dvh;
+  width: 100%;
+  margin: auto;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  text-align: center;
+  background: #100c15;
+  max-width: 620px;
+}
+#home97:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      #0e0a17dd,
+      #1209158c 26%,
+      transparent 46%,
+      #1209171a 63%,
+      #100915 96%
+    ),
+    url(assets/brumelande97.png) center 51% / cover;
+  z-index: -2;
+}
+#home97 canvas {
+  position: absolute;
+  width: 100%;
+  height: 50%;
+  top: 56%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 19px 14px #150611bd);
+}
+#home97 .top97 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 7dvh;
+  min-height: 44px;
+  font-size: 16px;
+  letter-spacing: 1.4px;
+  color: #ffe4ae;
+  position: relative;
+  z-index: 2;
+}
+#home97 .top97 button {
+  font: 34px ale;
+  position: absolute;
+  left: 8px;
+  width: 46px;
+  height: 44px;
+}
+.body97 {
+  padding: 0 6%;
+  text-shadow: 0 2px 6px black;
+}
+.body97 small {
+  display: block;
+  color: var(--gold);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 13px;
+  margin: 2.1dvh 0 0.4dvh;
+}
+#home97 h1,
+#home97 h2 {
+  color: #ffe2a6;
+  font: clamp(38px, 12vw, 67px)/1.16 cin;
+  margin: 0 auto;
+}
+#home97 h2 {
+  font-size: clamp(20px, 6.1vw, 30px);
+}
+#home97 p {
+  margin: 1.35dvh auto;
+  max-width: 340px;
+  font: clamp(16px, 2.38dvh, 21px)/1.14 ale;
+}
+.next97 {
+  position: absolute;
+  bottom: 0;
+  padding: 0 6% max(3dvh, env(safe-area-inset-bottom));
+  width: 100%;
+  text-shadow: 0 2px 5px #000;
+}
+#home97 .primary {
+  font: clamp(14px, 4.35vw, 19px) cin;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+}
+#home97.choose97 {
+  display: flex;
+  flex-direction: column;
+}
+#home97.choose97:before {
+  opacity: 0.24;
+}
+#home97.choose97 canvas {
+  display: none;
+}
+.choose97 .body97 {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 15px;
+}
+.choose97 .next97 {
+  position: relative;
+  padding-top: 10px;
+  background: #100b15bb;
+}
+.list97 {
+  display: grid;
+  gap: 7px;
+}
+.list97 button,
+#home97 article {
+  background: #140f1de0;
+  border: 1px solid #bc97615e;
+  padding: 11px 14px;
+  text-align: left;
+  border-radius: 10px;
+  line-height: 1.15;
+  font-size: 17px;
+}
+.list97 span:not(.art) {
+  display: block;
+  color: #e4d8c8;
+  font-size: 16px;
+  margin-top: 3px;
+}
+.list97 b,
+#home97 article b {
+  color: #ffe0a2;
+}
+.list97 button[aria-pressed='true'] {
+  border-color: #6bf5dc;
+  background: #143333ee;
+}
+.list97 button[aria-pressed='true'] b:before {
+  content: '✓ ';
+  color: #7dfade;
+}
+.list97 button:disabled[data-page] {
+  opacity: 0.85;
+}
+#home97 .art,
+.smith97 .art {
+  position: static;
+  display: block;
+  width: 48px;
+  height: 56px;
+  background-size: 460% 460%;
+  float: left;
+  margin-right: 10px;
+  border: 1px solid #b68b53;
+  border-radius: 5px;
+}
+.fan97 {
+  display: flex;
+  justify-content: center;
+  margin: 15px 0;
+}
+#home97 select {
+  display: block;
+  width: 100%;
+  background: #160f1b;
+  padding: 10px;
+  margin-top: 5px;
+  font: 17px ale;
+  border: 1px solid #997547;
+  border-radius: 6px;
+}
+@media (max-height: 650px) {
+  .body97 small {
+    margin-top: 0;
+  }
+  #home97 p {
+    margin: 6px auto;
+  }
+  .next97 {
+    padding-bottom: 10px;
+  }
+}
+#overlay.smith97 {
+  font-size: 16px;
+  line-height: 1.28;
+}
+.smith97 nav {
+  display: flex;
+  gap: 4px;
+  margin: 9px auto;
+}
+#overlay.smith97 button:not(#close) {
+  font: inherit;
+  width: auto;
+  flex: 1;
+  padding: 6px;
+  min-height: 40px;
+  margin: 2px;
+  color: #ffe1a1;
+}
+.smith97 article {
+  min-height: 105px;
+  border-top: 1px solid #855936;
+  padding: 10px 0;
+}
+.smith97 article .art {
+  float: left;
+  width: 65px;
+  height: 85px;
+  margin-right: 10px;
+}
+.dial97 {
+  position: relative;
+  margin: 8px auto;
+  width: min(100%, 290px);
+  aspect-ratio: 1;
+  border: 3px double #b48854;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    #13111d 0 9%,
+    #795331 9.5%,
+    #211925 10% 12%
+  );
+  display: grid;
+  place-items: center;
+}
+.dial97 em {
+  text-align: center;
+  color: #ffdfa9;
+  max-width: 43%;
+  line-height: 1.05;
+}
+#overlay.smith97 .dial97 button:not(#close) {
+  position: absolute;
+  width: 20%;
+  height: 24%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #837983;
+}
+.dial97 .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dial97 b {
+  position: absolute;
+  bottom: 0;
+  left: 25%;
+  width: 50%;
+  background: #15101d;
+}
+#overlay.smith97 .dial97 button.lock {
+  outline: 2px solid #ffbc54;
+}
+#overlay.smith97 .dial97 button.chosen {
+  box-shadow: 0 0 12px 5px #63fff0;
+}
+.smith97 strong {
+  display: block;
+  position: sticky;
+  top: 0;
+  background: #191321;
+  color: #87f5dd;
+  z-index: 2;
+}
+#overlay.smith97 nav {
+  position: static;
+  transform: none;
+  width: auto;
+  height: auto;
+  background: none;
+  padding: 0;
+  display: flex;
+}
+#overlay.smith97 nav [disabled] {
+  opacity: 0.66;
+}
+#overlay.smith97 h2 {
+  margin: 0 auto 6px;
+}
+#overlay.smith97 .dial97 .art {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}

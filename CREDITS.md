@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.4.1.
+Jeu original pour MaDeC Games, version 9.7.0.
+
+## Le coffre de Lise
+
+La maison de Brumelande est une illustration originale créée avec OpenAI Image Generation pour Ringfall. Le coffre articulé, les pages, les particules et le disque de cuivre sont modélisés en JavaScript avec Three.js dans v4/coffer97.js. Les 60 pages de sort reprennent les illustrations et les identifiants de Ringfall. Le prologue utilise les sons du jeu.
 
 ## Fusion des roues
 

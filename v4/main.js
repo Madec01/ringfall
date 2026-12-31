@@ -1,3 +1,4 @@
+import { home97 } from './home97.js'
 import { shared } from './fusion94.js'
 import { actionTime, introTime, tempo94 } from './tempo94.js'
 import { bonds, summon } from './life93.js'
@@ -152,6 +153,7 @@ function screen(id) {
   for (const name of [
     'menu',
     'overland',
+    'home97',
     'lab',
     'forgeRunes',
     'builder',
@@ -195,7 +197,7 @@ function menu() {
     'Aventure<small>' +
     (data.ashes
       ? 'Reprendre les Marches · Jour ' + data.ashes.day
-      : 'Explorer la carte et les donjons') +
+      : 'Khaatys · Le coffre de Lise') +
     '</small>'
   $('#runeMenu').textContent = 'Runes'
   $('#portal').classList.toggle('first65', first)
@@ -255,9 +257,23 @@ function select(n) {
   sound.play('tap')
 }
 function explore() {
-  const w = (data.ashes ||= newWorld(
-    crypto.getRandomValues(new Uint32Array(1))[0],
-  ))
+  if (!data.ashes) {
+    screen('home97')
+    sound.place('overland')
+    home97(
+      data,
+      (k) => {
+        data.ashes = newWorld(crypto.getRandomValues(new Uint32Array(1))[0])
+        data.ashes.k97 = k
+        save()
+        explore()
+      },
+      menu,
+      sound,
+    )
+    return
+  }
+  const w = data.ashes
   save()
   if (w.run || w.fight) {
     roaming = true
@@ -278,6 +294,7 @@ function explore() {
     explore,
     () => {
       data.ashes = null
+      save()
       explore()
     },
     data.profile,
@@ -285,6 +302,33 @@ function explore() {
 }
 btn('#adventure', () => {
   sound.cue('map')
+  if ((data.ashes && !data.ashes.k97) || data.marches94) {
+    const classic = data.marches94 || data.ashes
+    const box = modal(
+      'Aventure',
+      '<p>Les deux voyages ont des sauvegardes séparées. Seule votre collection est commune.</p><button class="primary" id="new97">' +
+        (data.ashes?.k97 ? 'Reprendre Khaatys' : 'Ouvrir le coffre de Lise') +
+        '</button><button id="old94">Marches classiques · Jour ' +
+        classic.day +
+        '</button>',
+    )
+    $('#old94').onclick = () => {
+      box.close()
+      if (data.ashes?.k97) data.khaatys97 = data.ashes
+      data.ashes = classic
+      delete data.marches94
+      explore()
+    }
+    $('#new97').onclick = () => {
+      box.close()
+      data.marches94 = classic
+      if (!data.ashes?.k97) data.ashes = data.khaatys97 || null
+      delete data.khaatys97
+      save()
+      explore()
+    }
+    return
+  }
   explore()
 })
 function travel() {
@@ -787,6 +831,7 @@ btn('#back', () => {
   }
 })
 function reset() {
+  if (roaming && data.ashes.k97) return menu()
   if (teaching) return lessonStart(data.lesson.base.lesson, true)
   if (travelling) {
     modal(
@@ -818,7 +863,7 @@ function guide() {
         : challenge
           ? 'Défi du jour'
           : base.ash?.name || encounterOf(base).name,
-    `<button id="report">Détail du tour</button>${base.crystal || base.core || base.inner || base.rule || base.splitMode ? '<button id="explainCore">Cristal, armes et runes</button>' : ''}<button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : base.ash ? 'Les Marches de Cendre · Chevalier · Attaques +' + base.ash.attack + ' · Gardes +' + base.ash.guard + (base.ash.ally90 ? ' · ' + party[base.ash.ally90.id].name + ' · ' + party[base.ash.ally90.id].kits[base.ash.ally90.kit][1] : '') + '. Votre santé persiste entre les rencontres.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
+    `<button id="report">Détail du tour</button>${base.crystal || base.core || base.inner || base.rule || base.splitMode ? '<button id="explainCore">Cristal, armes et runes</button>' : ''}<button id="codex">Codex illustré</button><button id="settings">Réglages</button>${base.alchemy ? '<button id="synergies">Livre des synergies</button>' : ''}${teaching ? '<button id="explain">Revoir l’explication</button><button id="bypass">' + (currentRun().skip ? 'Réactiver le guidage' : 'Jouer sans guidage') + '</button>' : ''}<button id="tryAgain">${roaming && data.ashes.k97 ? 'Sauvegarder et quitter' : travelling ? 'Abandonner le voyage' : 'Recommencer'}</button><details><summary>Règles et conseils</summary><p>Touchez l’œil pour comparer les rotations. Un appui long affiche le tableau jusqu’au relâchement.</p><p>${teaching ? lessons[base.lesson][1] : travelling ? sites[base.trip].goal + ' · ' + sites[base.trip].rule + ' Les flèches entre sièges annoncent les déplacements de fin de tour.' : challenge ? 'Même roue pour tous. Les pouvoirs des ennemis sont désactivés dans le défi.' : base.ash ? 'Les Marches de Cendre · Chevalier · Attaques +' + base.ash.attack + ' · Gardes +' + base.ash.guard + (base.ash.ally90 ? ' · ' + party[base.ash.ally90.id].name + ' · ' + party[base.ash.ally90.id].kits[base.ash.ally90.kit][1] : '') + '. Votre santé persiste entre les rencontres.' : !base.instinct && base.encounter !== 3 ? 'Ce combat commencé avant la mise à jour conserve ses anciennes règles.' : encounterOf(base).desc}</p>
     ${
       base.instinct
         ? base.units
@@ -1422,7 +1467,7 @@ function apply(type, n, victim) {
   const r = currentRun()
   const s = draft(r)
   const op = { type, n }
-  if (type === 'cast' || type === 'discard') {
+  if (type === 'cast' || type === 'discard' || type === 'pin') {
     if (!manage(s, op)) return
     // Le pacte utilise la paire affichée, même après un changement de cible.
     if (s.passives?.includes('forbidden'))
@@ -1842,7 +1887,9 @@ async function play() {
                   ? 'Silence'
                   : 'Carte éteinte',
             }
-          : cards[e.card]
+          : e.spellStrike
+            ? { kind: 'attack', name: e.spellStrike }
+            : cards[e.card]
       const duration = actionTime(opts, e, c.kind, quick)
       $('#forecast').textContent = e.reaction
         ? (!e.actor && data.profile.discoveries?.[e.reaction] === 1
@@ -1962,6 +2009,7 @@ function result() {
   const s = currentRun().base
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
   if (roaming) {
+    const closed = data.ashes.k97?.dead || data.ashes.k97?.finished
     const d = modal(
       s.result,
       (currentRun().loot89 != null
@@ -1977,10 +2025,18 @@ function result() {
         s.turn +
         ' tour(s)</p><p>' +
         currentRun().reward +
-        '</p><button class="primary" id="toMap">Retour aux Marches</button>',
+        '</p><button class="primary" id="toMap">' +
+        (closed ? 'Retour au menu' : 'Retour aux Marches') +
+        '</button>',
     )
     const go = () => {
       d.removeEventListener('close', go)
+      if (closed) {
+        data.ashes = null
+        save()
+        menu()
+        return
+      }
       data.ashes.run = null
       save()
       explore()

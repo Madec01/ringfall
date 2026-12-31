@@ -801,7 +801,8 @@ export function maneuver(s, op) {
   if (type === 'call93') return summon(s)
   if (type === 'mirror' || type === 'ultimate') return powerMove(s, type, n)
   const points = s.points ?? 2
-  const cost = s.jam ? 2 : 1
+  const free97 = type === 'turn' && s.k97?.schools[0] === 3 && !s.crank97
+  const cost = free97 ? 0 : s.jam ? 2 : 1
   if (type === 'inner' || type === 'turn') {
     if (points < cost || Math.abs(n) !== 1) return null
     if (type === 'inner')
@@ -809,6 +810,7 @@ export function maneuver(s, op) {
         ? { ...s, inner: shiftInner(s.inner, n), points: points - cost }
         : null
     const q = rotate(s, n)
+    if (free97) q.crank97 = true
     if (s.inner && s.splitMode === 'opposite') q.inner = shiftInner(s.inner, -n)
     return { ...q, points: points - cost }
   }
@@ -1033,6 +1035,7 @@ import { advantage, recall, imitate, corrupt } from './instinct.js'
 import { casting, spells, familyOf } from './magic.js'
 import { refill, refreshHand } from './hand.js'
 import { ascend } from './ascend.js'
+import { provenance } from './khaatys.js'
 export function resolve(s, targetIndex = 1, trace = null) {
   const events = [],
     notes = []
@@ -1095,13 +1098,13 @@ export function resolve(s, targetIndex = 1, trace = null) {
     if (!user.hp) continue
     const card = s.ids[user.slot],
       parts = []
-    if (
+    const sleeping =
       s.inner?.[user.slot] === 'null' ||
       s.mute === card ||
       user.stunned ||
       actor === spell?.muted ||
       (spent(s, card) && (actor !== 0 || !spell?.wake))
-    ) {
+    if (sleeping && !(s.k97 && !actor && spell?.id != null && !user.stunned)) {
       parts.push(
         s.inner?.[user.slot] === 'null'
           ? 'Néant'
@@ -1124,7 +1127,11 @@ export function resolve(s, targetIndex = 1, trace = null) {
       })
       continue
     }
-    const baseCard = effective(s, card)
+    const baseCard = sleeping
+      ? { kind: 'skip', value: 0 }
+      : s.k97
+        ? provenance(s, actor, effective(s, card), parts)
+        : effective(s, card)
     // Optional read-only trace of the first action, never stored in combat state.
     const meter = actor === 0 ? trace : null
     meter?.('base', cards[card].value)
@@ -1214,6 +1221,16 @@ export function resolve(s, targetIndex = 1, trace = null) {
         )
     if (s.partner) c = resonate(s, actor, c, family, parts)
     meter?.('rune', c.value)
+    if (s.k97 && !actor && c.kind === 'attack') {
+      const cap =
+        (baseCard.kind === 'attack' ? baseCard.value : 0) +
+        8 +
+        (c.affinity97 || 0)
+      if (c.value > cap) {
+        c = { ...c, value: Math.max(0, cap) }
+        parts.push('Plafond +8')
+      }
+    }
     let reaction = null
     if (s.alchemy) {
       c = { ...c }
@@ -1359,6 +1376,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
         c.selfGuard && user.name === 'Mimique'
           ? c.selfGuard
           : guard || c.selfGuard
+      if (s.k97) protectedUnit.shield = Math.min(14, protectedUnit.shield)
       protectedUnit.owner = actor
       if (c.thorns) protectedUnit.thorns = c.thorns
       else delete protectedUnit.thorns
@@ -1403,6 +1421,12 @@ export function resolve(s, targetIndex = 1, trace = null) {
           delete u.conductor
         }
     events.push({
+      ...(s.k97 &&
+      !actor &&
+      c.kind === 'attack' &&
+      (sleeping || cards[card].kind !== 'attack')
+        ? { spellStrike: spells[spell.id]?.name }
+        : {}),
       ...(s.crystal ? { weapon: styleOf(s, actor)[3] || 'Épée' } : {}),
       ...(c.ultimate != null ? { ultimate: c.ultimate } : {}),
       ...(s.odyssey && c.steps ? { movesWheel: true } : {}),

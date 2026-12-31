@@ -1,3 +1,4 @@
+import { weave } from './weave95.js'
 import { cards, effective } from './engine.js'
 
 export const heroes = [
@@ -652,6 +653,7 @@ export function usable(s, id, target = 1) {
   const fx = rows[id][5]
   const hero = s.units[0],
     victim = s.units[target]
+  if (s.k97) return !!target && !!victim?.hp && hero.hp > 0
   if (!target || !victim?.hp || hero.hp <= (fx.cost || 0)) return false
   if (id === 3 && hero.hp === hero.max) return false
   const k = s.ids[hero.slot],
@@ -706,7 +708,52 @@ export function pairAllowed(s, target = 1) {
     s.units[0].hp > 3 + (rows[a][5].cost || 0) + (rows[b][5].cost || 0)
   )
 }
+export function flow(s, id, t = 1) {
+  const key = s.ids[s.units[0].slot],
+    other = s.ids[s.units[t].slot]
+  const kind =
+    s.spent.includes(other) || s.mute === other ? 'skip' : cards[other].kind
+  const inactive =
+    s.mute === key ||
+    s.inner?.[s.units[0].slot] === 'null' ||
+    s.spent.includes(key)
+  const c = inactive ? { kind: 'skip', value: 0 } : effective(s, key)
+  const tag =
+    s.k97.etch[key] === 'Feu' && c.kind === 'attack' ? 'Feu' : familyOf(c)
+  const r = weave(
+    {
+      ...s,
+      enemyStrike95: kind === 'attack',
+      enemyGuard95: kind === 'guard',
+      enemyHeal95: kind === 'heal',
+    },
+    id,
+    t,
+    c,
+    tag,
+  )
+  if (id == null) return r
+  const f = r.fx
+  if (f.weaken && kind !== 'attack' && !f.primer && !f.steps) {
+    delete f.weaken
+    f.guard = 2
+    r.on = false
+    r.fallback = true
+  }
+  if (f.heal && s.units[0].hp === s.units[0].max && !f.attack) {
+    f.guard = f.overflow ? 5 : 2
+    delete f.heal
+    r.fallback = true
+  }
+  if (s.k97.ink[id]) {
+    const key = ['attack', 'guard', 'heal', 'weaken'].find((k) => f[k])
+    if (key) f[key]++
+    else f.guard = 1
+  }
+  return r
+}
 function combine(s, id, target) {
+  if (s.k97) return flow(s, id, target).fx
   const fx = rows[id]?.[5] || {}
   if (id !== s.spell || !pairAllowed(s, target)) return fx
   const both = { ...fx, cost: (fx.cost || 0) + 3 }
@@ -714,7 +761,7 @@ function combine(s, id, target) {
     both[k] = typeof v === 'number' ? (both[k] || 0) + v : v
   return both
 }
-export function affinityBonus(s, target = 1, id = s.spell) {
+export function affinityBonus(s, target = 1, id = s.spell, actual, element) {
   if (!s.magic || s.noAffinity || !s.units[target]?.hp) return 0
   const hero = s.units[0],
     victim = s.units[target],
@@ -722,14 +769,15 @@ export function affinityBonus(s, target = 1, id = s.spell) {
     c = cards[key]
   const fx = usable(s, id, target) ? combine(s, id, target) : {}
   if (
-    (c.kind !== 'attack' && !fx.convert) ||
-    (s.spent.includes(key) && !fx.wake)
+    !actual &&
+    ((c.kind !== 'attack' && !fx.convert) ||
+      (s.spent.includes(key) && !fx.wake))
   )
     return 0
   const tag =
     s.inner?.[hero.slot] === 'volt'
       ? 'Foudre'
-      : s.testElement || fx.tag || familyOf(c)
+      : element || s.testElement || fx.tag || familyOf(c)
   const { weak, strong } = affinity(victim)
   const matches = (k) =>
     k === tag ||
@@ -746,12 +794,13 @@ export function casting(s, next, target) {
       : null
   const fx = combine(s, id, target)
   const second = id != null && pairAllowed(s, target) ? s.second : null
-  const job = s.heroClass ?? 0
+  const job = s.k97 ? -1 : (s.heroClass ?? 0)
   const addGuard = (c, n) => {
     if (!n) return
     const key =
       c.kind === 'attack' ? 'selfGuard' : c.kind === 'guard' ? 'value' : 'guard'
     c[key] = (c[key] || 0) + n
+    if (s.k97 && key === 'value' && c.guard) c.guard = c.value
   }
   function modify(card, actor, parts, meter) {
     const c = { ...card }
@@ -767,6 +816,47 @@ export function casting(s, next, target) {
     }
     if (id !== null) parts.push(spells[id].name)
     if (second != null) parts.push(spells[second].name)
+    if (s.k97) {
+      const k = s.k97,
+        [a, b] = k.schools,
+        [r, q] = k.ranks
+      const info = flow(s, id, target)
+      if (info.on) {
+        parts.push('Accord')
+        if (k.ink[id] === 2 && !s.mastered?.includes(id)) {
+          next.mastered = [...(s.mastered || []), id]
+          hero.hp = Math.min(hero.max, hero.hp + 1)
+        }
+      }
+      if (info.fallback) parts.push('Repli')
+      if (fx.attack && c.kind !== 'attack') {
+        if (c.kind === 'guard') c.selfGuard = c.value
+        if (c.kind === 'heal') c.restore = c.value
+        delete c.guard
+        c.kind = 'attack'
+        c.value = 0
+      }
+      const fire = (fx.tag || familyOf(c)) === 'Feu'
+      if (c.kind === 'attack') {
+        if (a === 0 && moved(s)) c.value += 2 + r
+        if (a === 1 && s.brace97) c.value += 2 + r
+        if (a === 2 && fire) c.value += 1 + r
+        if (a === 5 && gap(hero, victim) >= 3) c.value += 2 + r
+      }
+      next.brace97 = a === 1 && card.kind === 'guard'
+      if (a === 4 && c.kind === 'heal') c.value += 2 + r
+      if (a === 3 && s.turn === 1 && r) addGuard(c, r)
+      if (b === 0 && moved(s)) addGuard(c, 1 + q)
+      if (b === 1 && card.kind === 'guard' && !s.schoolUsed) {
+        addGuard(c, 2 + q)
+        next.schoolUsed = true
+      }
+      if (b === 2 && fire && !s.schoolUsed) {
+        addGuard(c, 2 + q)
+        next.schoolUsed = true
+      }
+      if (b === 3 && (fx.wake || fx.refresh)) addGuard(c, 2 + q)
+    }
     if (s.alchemy && fx.primer) c.primer = fx.primer
     if (fx.cost) {
       hero.hp -= fx.cost
@@ -793,7 +883,12 @@ export function casting(s, next, target) {
       c.value = Math.max(0, c.value + (fx.bonusHeal || 0) - (job === 3 ? 1 : 0))
       if (fx.overflow) {
         const n = Math.max(0, hero.hp + c.value - hero.max)
-        addGuard(c, n - (s.passives?.includes('salve') ? Math.min(n, 4) : 0))
+        addGuard(
+          c,
+          s.k97
+            ? Math.min(n, 5)
+            : n - (s.passives?.includes('salve') ? Math.min(n, 4) : 0),
+        )
       }
     }
     if (c.kind !== 'attack') return c
@@ -834,7 +929,12 @@ export function casting(s, next, target) {
       c.splash = (c.splash || 0) + 3
       parts.push('Décharge +3')
     }
-    const delta = affinityBonus(s, target, id)
+    let delta = s.k97
+      ? affinityBonus(s, target, id, c, tag)
+      : affinityBonus(s, target, id)
+    if (s.k97 && card.kind === 'attack' && fx.tag)
+      delta = Math.max(delta, affinityBonus(s, target, id, c, familyOf(card)))
+    if (s.k97) c.affinity97 = delta
     if (delta) parts.push(delta > 0 ? 'Faiblesse +3' : 'Résistance −3')
     meter?.('affinity', c.value + extra + delta)
     c.value = Math.max(0, c.value + extra + delta)

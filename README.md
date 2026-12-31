@@ -4,6 +4,18 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 9.7.0 · Le coffre de Lise
+
+**Aventure** ouvre la maison de Brumelande. Si une ancienne aventure existe, le menu présente les deux voyages et mémorise chacun séparément sur cet appareil. Le profil, les cosmétiques et les sorts connus restent communs. [Captures mobiles](screenshots/v970).
+
+- **9.5 · Accords.** Les 60 sorts ont une variante pour Khaatys. Un sort peut agir sur une dalle en recharge. Un accord renforce son effet et la fiche indique les rotations ou le pas qui peuvent le déclencher. Les soins simples à pleine vie donnent de la garde. Une entrave sans attaque à réduire donne de la garde si elle n’a aucun autre effet. Une page épinglée résiste à la défausse jusqu’à son utilisation.
+- **9.6 · Astrolabe.** Sur la carte, ouvrez Astrolabe et touchez une dalle puis Échanger et sa destination. Les deux logements dorés entrent en combat avec une troisième dalle de votre roue, trois adverses et deux du lieu. Attaque, soin et garde gagnent 1 chez leur propriétaire et perdent 1 chez le camp opposé, minimum 1. Bonus de frappe plafonné à 8 avant affinités et réactions. Garde plafonnée à 14. Les niveaux 2 et 6 ouvrent les gravures et renforts. Le niveau 4 permet de garantir la troisième contribution. Les niveaux 8 et 10 donnent Permutation puis Pas spectral.
+- **9.7 · Prologue.** Six écoles donnent trente couples. Le héros part au niveau zéro sans rune avec Braise, Égide, Remontoir et deux sorts connus. Les points des niveaux impairs améliorent les écoles. Les points d’entraînement au camp concernent les attributs. Les dalles, l’encre, les gravures et l’équipement appartiennent à cette vie. À zéro PV ou après Janus, 40 % des XP locales arrondies à l’entier inférieur vont au profil, avec 40 XP supplémentaires pour Janus. Une défaite au temps avec des PV restants conserve le secours au refuge.
+
+### Vérification
+
+Depuis la racine, lancer `npm test` puis `npm run build`. Pour les parcours Chromium, servir dist sur le port 3970 et lancer depuis v4 `FULL=1 WIDTH=320 node khaatys.mjs` puis `node legacy97.mjs`. Les variables URL et SHOTS permettent de choisir le site et le dossier des captures. Les simulations font varier la graine et les écoles, avec un choix glouton sur cinq orientations et trois sorts, sans déplacement ni relique. Elles isolent les rencontres et ne mesurent pas la difficulté d’un parcours humain.
+
 ## Version 9.4.1 · La fusion des roues
 
 Lors d’une rencontre avec fusion, chaque camp présente ses trois dalles sur une roue ajourée. Suivez les cercles turquoise pour vos techniques et les triangles corail pour celles des adversaires. Les deux carrés dorés viennent du lieu. Une fois la roue assemblée, chaque figurine joue la dalle devant elle, quelle que soit sa provenance.

@@ -51,17 +51,19 @@ const packs = {
 }
 const pick = (arr, seed) => arr[seed % arr.length]
 const attack = (id) => cards[id].kind === 'attack'
-export function mergeWheel(ids, names, seed, heart, marks = []) {
+export function mergeWheel(ids, names, seed, heart, marks = [], preferred) {
   const roll = Math.imul(seed ^ 0xb5297a4d, 0x9e3779b1) >>> 0
   const hero = sockets.map((i) => ids[i])
   const pool = ids.filter(
     (id) => !hero.includes(id) && (hero.some(attack) || attack(id)),
   )
   hero.push(
-    pick(
-      pool.filter((id) => marks.includes(id)),
-      roll,
-    ) ?? pick(pool, roll),
+    pool.includes(preferred)
+      ? preferred
+      : (pick(
+          pool.filter((id) => marks.includes(id)),
+          roll,
+        ) ?? pick(pool, roll)),
   )
   const taken = new Set(hero)
   const foe = [],
@@ -118,6 +120,7 @@ export function converge(s, ids, heart, shift = 0, weapon = 0) {
     s.seed,
     heart,
     s.marks,
+    s.k97?.preferred,
   )
   const [name, color, rule] = hearts[heart]
   s.crystal = { name, color, origins, weapon }

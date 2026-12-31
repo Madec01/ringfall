@@ -19,7 +19,7 @@ import { portrait } from './profilePortrait.js'
 
 const dust = [4, 10, 24, 55],
   prices = [16, 40, 90, 180]
-const outfits = [
+export const outfits = [
   ['Acier royal', 'Acier et azur', 0, {}],
   ['Soleil', 'Or et pourpre', 0, { armor: 3, dye: 1, shield: 2 }],
   [

@@ -93,8 +93,12 @@ export function victory(w, hp, hero) {
   if (id === 'nox') friend(w).progress += Math.min(3, Math.max(0, hp))
   return (
     (hero ? 20 : 10) +
-    ' XP d’aventure' +
-    (pending(w) > 0 ? ' · Niveau disponible au camp' : '')
+    (w.k97 ? ' points d’entraînement' : ' XP d’aventure') +
+    (pending(w) > 0
+      ? w.k97
+        ? ' · Talent au camp'
+        : ' · Niveau disponible au camp'
+      : '')
   )
 }
 export function roadBonus(s, c, family) {

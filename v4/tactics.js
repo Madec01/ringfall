@@ -33,7 +33,9 @@ export function draft(run, delta = 0) {
   let s = run.base
   for (const op of run.history) {
     if (op.prepared) s = { ...s, spell: op.prepared[0], second: op.prepared[1] }
-    s = ['cast', 'discard'].includes(op.type) ? manage(s, op) : maneuver(s, op)
+    s = ['cast', 'discard', 'pin'].includes(op.type)
+      ? manage(s, op)
+      : maneuver(s, op)
   }
   for (let i = 0; i < Math.abs(delta); i++)
     s = maneuver(s, { type: 'turn', n: Math.sign(delta) })

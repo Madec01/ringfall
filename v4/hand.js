@@ -47,6 +47,7 @@ function replace(book, id) {
     b.bin = []
   }
   b.hand[b.hand.indexOf(id)] = b.draw.shift()
+  if (b.pin === id) b.pin = null
   b.bin.push(id)
   return b
 }
@@ -58,7 +59,9 @@ export function manage(s, { type, n }) {
     return { ...s, second: s.second === n ? null : n }
   }
   if (type === 'cast') return { ...s, spell: s.spell === n ? null : n }
-  if (type !== 'discard' || s.book.discarded) return null
+  if (type === 'pin' && s.k97)
+    return { ...s, book: { ...s.book, pin: s.book.pin === n ? null : n } }
+  if (type !== 'discard' || s.book.pin === n || s.book.discarded) return null
   const book = replace(s.book, n)
   book.discarded = true
   if (s.second != null) {
@@ -68,7 +71,8 @@ export function manage(s, { type, n }) {
   return { ...s, book, spell: s.spell === n ? null : s.spell }
 }
 export function refreshHand(s) {
-  for (const id of s.book.hand) s.book = replace(s.book, id)
+  for (const id of s.book.hand)
+    if (s.book.pin !== id) s.book = replace(s.book, id)
 }
 export function refill(s, next) {
   if (!s.book) return

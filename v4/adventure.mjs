@@ -22,7 +22,10 @@ try {
     console.error(e.stack)
     errors.push(e.message)
   })
-  const tap = (q) => page.tap(q)
+  const tap = async (q) => {
+    await page.tap(q)
+    if (q === '#adventure') await page.tap('#old94')
+  }
   const snap = async (n) => {
     if (
       process.env.SHOTS &&
@@ -37,6 +40,16 @@ try {
     page.evaluate(() => JSON.parse(localStorage.getItem('ringfall4.spatial.1')))
   await page.goto(process.env.URL || 'http://localhost:3272/')
   page.setDefaultTimeout(35000)
+  // The legacy map suite exercises pre-Khaatys saves.
+  await page.waitForSelector('#adventure')
+  await page.evaluate((ashes) => {
+    const key = 'ringfall4.spatial.1'
+    localStorage[key] = JSON.stringify({
+      ...JSON.parse(localStorage[key]),
+      ashes,
+    })
+  }, newWorld(1))
+  await page.reload()
   const pause = (ms) => page.waitForTimeout(ms)
   const prison = !!process.env.VAULT
   if (process.env.ORME) {

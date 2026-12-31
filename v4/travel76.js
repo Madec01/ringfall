@@ -7,9 +7,11 @@ export const capacity = (w) => (w.equipped.charm === 23 ? 7 : 5)
 export const supplies = (w) => w.food ?? 3
 export const land = (c) => c.land || c.terrain
 export const cost76 = (w, id) =>
-  ({ forest: w.equipped?.charm === 22 ? 1 : 2, pass: 3, marsh: 3 })[
-    land(w.cells[id])
-  ] || 1
+  ({
+    forest: w.equipped?.charm === 22 || w.k97?.schools[1] === 5 ? 1 : 2,
+    pass: 3,
+    marsh: 3,
+  })[land(w.cells[id])] || 1
 export const clock = (w) => String(6 + used(w)).padStart(2, '0') + ' h'
 export const darkCost = (w, h) =>
   Math.max(0, h - Math.max(0, limit(w) - used(w)))
@@ -108,7 +110,18 @@ export function recover(w, max, inn = false) {
     : Math.ceil(
         max * (!fed ? 0.1 : land(w.cells[w.pos]) === 'forest' ? 0.375 : 0.25),
       )
-  return { gain: Math.min(max - w.hp, heal), hours: fed ? 12 : 8 }
+  return {
+    gain: Math.min(
+      max - w.hp,
+      heal +
+        (fed && w.k97?.schools[1] === 4
+          ? 2 + w.k97.ranks[1]
+          : fed && w.k97?.schools[1] === 5
+            ? w.k97.ranks[1]
+            : 0),
+    ),
+    hours: fed ? 12 : 8,
+  }
 }
 export function sleep(w, max, inn = false) {
   if (

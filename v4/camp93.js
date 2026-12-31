@@ -1,3 +1,4 @@
+import { inscription } from './home97.js'
 import { active, party } from './company90.js'
 import {
   bonds,
@@ -151,11 +152,13 @@ export function campfire(box, w, profile, opts, sound, commit, finish) {
       )
       panel.innerHTML =
         '<h3>' +
-        (main < 0 ? 'Niveau ' : talents[main][1] + ' · Niv. ') +
-        (level + 1) +
+        (w.k97
+          ? 'Niveau ' + w.k97.level + ' · Entraînement ' + level
+          : (main < 0 ? 'Niveau ' : talents[main][1] + ' · Niv. ') +
+            (level + 1)) +
         ' · ' +
         l.xp +
-        ' XP</h3><small>' +
+        (w.k97 ? ' pts</h3><small>' : ' XP</h3><small>') +
         talents.map(([k], i) => k + ' ' + count(w, i)).join(' · ') +
         '</small>' +
         (pending(w)
@@ -174,7 +177,9 @@ export function campfire(box, w, profile, opts, sound, commit, finish) {
               ? 'Niveau maximum.'
               : 'Prochain choix à ' +
                 (level + 1) * 10 +
-                ' XP. Une victoire rapporte 10 XP.') +
+                (w.k97
+                  ? ' points. Une victoire rapporte 10 points.'
+                  : ' XP. Une victoire rapporte 10 XP.')) +
             '</p>' +
             talents
               .map(
@@ -183,7 +188,7 @@ export function campfire(box, w, profile, opts, sound, commit, finish) {
               )
               .join(''))
     } else if (tab === 'Sorts') {
-      const deck = profile.deck || []
+      const deck = w.k97?.deck || profile.deck || []
       panel.innerHTML =
         '<h3>Préparer le prochain combat</h3><small>Ce sort sera dans votre main de départ.</small>' +
         deck
@@ -191,7 +196,7 @@ export function campfire(box, w, profile, opts, sound, commit, finish) {
             button(
               'spell' + i,
               (l.spell === i ? '✓ ' : '') + spells[i].name,
-              spells[i].desc,
+              w.k97 ? inscription(i) : spells[i].desc,
             ),
           )
           .join('')
@@ -271,7 +276,7 @@ export function campfire(box, w, profile, opts, sound, commit, finish) {
       show('Héros')
     } else if (
       op.startsWith('spell') &&
-      prepare(w, +op.slice(5), profile.deck)
+      prepare(w, +op.slice(5), w.k97?.deck || profile.deck)
     ) {
       sound.play('card')
       commit()

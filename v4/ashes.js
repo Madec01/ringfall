@@ -347,7 +347,12 @@ export function stats(w) {
   return {
     weapon: items[w.equipped.weapon].tier,
     armor: items[w.equipped.armor].tier,
-    max: 32 + count(w, 3) * 3 + sum('hp') + (set?.max || 0),
+    max:
+      32 +
+      (w.k97?.level || 0) * 2 +
+      count(w, 3) * 3 +
+      sum('hp') +
+      (set?.max || 0),
     hp: w.hp,
     attack: sum('attack') + Number(!!w.forged?.includes(w.equipped.weapon)),
     guard: sum('guard') + Number(!!w.forged?.includes(w.equipped.armor)),
