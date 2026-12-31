@@ -584,3 +584,100 @@
 #overlay.team90 #effigy81 {
   height: clamp(128px, calc(92dvh - 461px), 330px) !important;
 }
+#overlay.camp93 {
+  width: min(97vw, 440px);
+  padding: 11px;
+  max-height: 96dvh;
+  background: linear-gradient(#241f33, #120f19 60%);
+  scrollbar-width: thin;
+}
+#overlay.camp93 h2 {
+  margin: 4px 0 11px;
+}
+#hearth93 {
+  display: block;
+  position: static;
+  transform: none;
+  width: 100%;
+  height: clamp(125px, 25dvh, 225px);
+  border-radius: 11px;
+}
+.tabs93 {
+  display: flex;
+  position: sticky;
+  top: -11px;
+  z-index: 2;
+  background: #18131f;
+  gap: 4px;
+  padding-block: 6px;
+}
+#overlay.camp93 .tabs93 button {
+  font: 600 16px ale;
+  padding: 0 3px;
+  margin: 0;
+}
+#overlay.camp93 button[aria-pressed='true'] {
+  background: #533625;
+  color: #ffe1a0;
+  border-color: #ffc66a;
+}
+#overlay.camp93 button:not(#close) {
+  margin-block: 3px;
+}
+#overlay.camp93 button small {
+  display: block;
+  color: #ecd5b6;
+  font: 16px ale;
+}
+.camp93 h3,
+.camp93 p {
+  margin-block: 8px;
+}
+.camp93 h3 {
+  color: #ffd799;
+}
+.night93 {
+  padding: 9px 5px;
+  background: #1f1a2a;
+  border-radius: 8px;
+  margin: 6px auto;
+}
+#stage #call93 {
+  position: absolute;
+  top: 0;
+  right: 1%;
+  width: auto;
+  min-height: 44px;
+  font: 600 16px ale;
+  z-index: 3;
+  padding: 3px 6px;
+  color: #a8ffe2;
+  background: #102527d9;
+  border: 1px solid #679996;
+  border-radius: 14px;
+}
+#fight:is(.busy, .ghost, .future) #call93 {
+  display: none;
+}
+#overlay.camp93 .tabs93 button {
+  white-space: nowrap;
+  min-width: 0;
+  padding: 0 1px;
+}
+#hearth93 {
+  touch-action: pan-y;
+}
+@media (max-height: 700px) {
+  #overlay.camp93.reading93 #hearth93 {
+    height: 80px;
+  }
+  #overlay.camp93 .tabs93 button:not(#close) {
+    font-size: 15px;
+    padding: 0 1px;
+    white-space: nowrap;
+  }
+  #overlay.camp93 .story93 p {
+    font-size: 16px;
+    margin: 6px 0;
+  }
+}

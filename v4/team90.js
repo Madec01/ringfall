@@ -1,3 +1,4 @@
+import { bonds, bond } from './life93.js'
 import {
   line90,
   party,
@@ -45,6 +46,7 @@ export function team(w, sound, commit) {
  <blockquote>« ${line90(w, id)} »</blockquote>
  ${a.kits.map(([name, desc], i) => `<button data-kit="${i}" aria-pressed="${i === kit}" ${!member || i === kit || (i && buy && w.gold < 5) ? 'disabled' : ''}><b>${i === kit ? '✓ ' : ''}${name}${i && buy ? ' · 5 or' : ''}</b><span>${desc}</span></button>`).join('')}
  ${ask ? `<p>Dépenser 5 or pour équiper ${a.name} ?</p><nav><button id="no90">Annuler</button><button class="primary" id="yes90">Acheter</button></nav>` : member || recruitable(w, id) ? `<button class="primary" id="take90">${current ? 'Voyager seul' : (member ? 'Partir avec ' : 'Recruter ') + a.name}</button>` : `<p>${id === 'nox' && w.keyUsed === 2 ? 'Indisponible dans cette aventure.' : a.need}</p>`}
+ ${member ? '<small>Affinité ' + bond(w.life93?.friends[id] || {}) + '/3 · ' + bonds[id][3] + ' · Quête au camp</small><br>' : ''}
  <small>${w.gold} or · Un seul allié actif · Relève gratuite</small>`
         function apply(op) {
           if (order(w, id, op)) {

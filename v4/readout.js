@@ -37,6 +37,7 @@ export function forecastAction(s, target) {
     floor: 'Minimum de zéro',
     perk: 'Relique',
     kit: 'Équipement',
+    road: 'Talents et préparation',
     ally: party[s.ash?.ally90?.id]?.name,
     weapon: s.crystal ? styleOf(s, 0)[0] : 'Arme',
     ultimate: 'Capacité ultime',

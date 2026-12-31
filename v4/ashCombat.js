@@ -1,3 +1,4 @@
+import { opening } from './life93.js'
 import { support } from './company90.js'
 import { create } from './engine.js'
 import { awaken } from './instinct.js'
@@ -53,6 +54,7 @@ export function ashRun(data) {
   if (f.effect?.shield) base.units[1].shield = f.effect.shield
   enchant(base, { profile: { ...data.profile, hero: 0 } })
   equipment(base, data.profile)
+  opening(w, base)
   if (boss) base.boss = true
   converge(
     base,

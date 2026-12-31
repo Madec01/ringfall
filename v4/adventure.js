@@ -1,3 +1,5 @@
+import { pending, trail } from './life93.js'
+import { campfire } from './camp93.js'
 import { team } from './team90.js'
 import { active, party } from './company90.js'
 import { sky } from './sky88.js'
@@ -142,7 +144,11 @@ export function openWorld(
         )
     }
     $('#camp76').textContent =
-      'Camp · ' + supplies(w) + '/' + capacity(w) + ' provisions'
+      (pending(w) > 0 ? 'Camp ↑ · ' : 'Camp · ') +
+      supplies(w) +
+      '/' +
+      capacity(w) +
+      ' provisions'
     root.classList.toggle('night76', used(w) >= limit(w) && !!w.overtime)
     sound.place(w.surface ? 'depths' : 'overland')
     $('#region73').textContent = w.surface
@@ -358,6 +364,7 @@ export function openWorld(
     busy = true
     root.classList.add('marching')
     const { taken, msg } = journey74(w, route)
+    trail(w, taken)
     const visitStop = w.pos === stopover
     if (w.pos !== selected) {
       w.continueTo = selected
@@ -389,6 +396,18 @@ export function openWorld(
       return camp()
     }
     if (msg) note(msg)
+    else if (active(w) && taken.length > 1 && !describe(w).actions.length) {
+      const id = active(w)
+      const lines = {
+        maelle: ['Je surveille la route.', 'Le guet connaît ce passage.'],
+        ysee: ['Regarde les traces dans la boue.', 'Le vent couvre nos pas.'],
+        nox: [
+          'La lanterne tient encore.',
+          'Même les ombres ont peur de la nuit.',
+        ],
+      }
+      note(party[id].name + ' · ' + lines[id][(w.day + w.pos) % 2])
+    }
     if (describe(w).actions.length) visit()
     else if (roadside(w)) stopOnRoad()
   }
@@ -711,6 +730,23 @@ export function openWorld(
               : '')
           : ''),
     )
+    campfire(
+      box,
+      w,
+      profile,
+      opts,
+      sound,
+      () => {
+        save()
+        render()
+      },
+      (msg) => {
+        save()
+        render()
+        map.framePath(planned)
+        note(msg)
+      },
+    )
     box.querySelectorAll('[data-camp]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -719,7 +755,7 @@ export function openWorld(
           if (key === 'visit') return visit()
           const msg =
             key === 'sleep'
-              ? sleep(w, max)
+              ? sleep(w, stats(w).max)
               : key === 'night'
                 ? extend(w)
                   ? 'Marche nocturne autorisée'

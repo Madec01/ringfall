@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.0.0.
+Jeu original pour MaDeC Games, version 9.3.0.
+
+## La vie d’aventurier
+
+Le bivouac utilise les modèles Blender des Marches. La posture assise, le décor forestier, les braises, les flammes et les effets d’intervention sont créés dans Three.js pour Ringfall. Les dialogues reprennent les ponctuations vocales sans paroles existantes.
 
 ## Compagnie des Marches
 

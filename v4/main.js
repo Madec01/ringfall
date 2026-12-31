@@ -1,3 +1,4 @@
+import { bonds, summon } from './life93.js'
 import { party } from './company90.js'
 import { badge as lootBadge } from './loot89.js'
 import { items as travelItems } from './ashes.js'
@@ -1141,6 +1142,56 @@ function paint(delta = 0) {
   }
   view.show({ ...visuals, aim: r.target, power, look: data.opts.look }, delta)
   boardControls(s, apply)
+  $('#call93')?.remove()
+  const ally = s.ash?.ally90
+  if (ally && !s.result && (!s.called93 || s.called93 === s.turn)) {
+    const b = document.createElement('button')
+    b.id = 'call93'
+    b.textContent = (s.called93 ? '✓ ' : '✦ ') + party[ally.id].name
+    $('#stage').append(b)
+    b.onclick = () => {
+      if (busy || gesture || future) return
+      const plan = summon(s),
+        q = bonds[ally.id],
+        boost = s.ash.trusted
+      const effect = boost
+        ? {
+            maelle: '7 de garde ce tour',
+            ysee: '2 PM supplémentaires',
+            nox: 'Récupérer jusqu’à 7 PV',
+          }[ally.id]
+        : q[4]
+      const tip = plan
+        ? 'PV prévus après ce tour · ' +
+          next.units[0].hp +
+          ' → ' +
+          resolve(plan, r.target).next.units[0].hp
+        : s.called93
+          ? 'Préparé · Annuler revient sur la dernière action.'
+          : 'Vos PV sont déjà au maximum.'
+      const d = modal(
+        q[3],
+        '<p>' +
+          party[ally.id].name +
+          ' · ' +
+          effect +
+          '</p><p>' +
+          tip +
+          '</p><small>Une fois par combat · aucun PM</small>' +
+          (plan
+            ? '<button class="primary" id="accept93">Appeler ' +
+              party[ally.id].name +
+              '</button>'
+            : ''),
+      )
+      if (plan)
+        d.querySelector('#accept93').onclick = () => {
+          d.close()
+          apply('call93', 0)
+          sound.cue(party[ally.id].voice)
+        }
+    }
+  }
   sound.score(s)
   $('#fight').classList.toggle('ghost', !!ghost)
   $('#turn').innerHTML =
@@ -1651,6 +1702,11 @@ async function play() {
     }
   }
   if (roaming) {
+    if (s.called93 === s.turn && events[0] && s.ash.ally90) {
+      const id = s.ash.ally90.id
+      events[0].call93 = id
+      events[0].label = bonds[id][3] + ' · ' + events[0].label
+    }
     settleAsh(data, next)
   } else if (teaching && next.result) {
     const done = (data.profile.lessons ||= [])

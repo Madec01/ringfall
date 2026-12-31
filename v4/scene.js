@@ -185,6 +185,19 @@ export function stage(canvas, opts = {}) {
     trail = tracer(world)
   let split = false,
     hasRune = false
+  const pulse93 = new T.Mesh(
+    new T.RingGeometry(0.8, 0.86, 48),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+    }),
+  )
+  pulse93.rotation.x = -Math.PI / 2
+  pulse93.visible = false
+  world.add(pulse93)
   let allyKey = '',
     allyModel = null,
     allyTime = 0
@@ -215,6 +228,7 @@ export function stage(canvas, opts = {}) {
   function show(s, delta = 0) {
     if (!s.inner) splitStart = -1e4
     split = !!s.inner?.length
+    pulse93.visible = false
     companion(s.ash?.ally90)
     hasRune = !!(s.crystal || s.core)
     opening = false
@@ -406,6 +420,7 @@ export function stage(canvas, opts = {}) {
       (previous[target]?.shield > (after?.[target]?.shield || 0) ||
         previous[target]?.armor > (after?.[target]?.armor || 0))
     playing = {
+      call93: event.call93,
       angle: shotAngle(spots[actor], spots[target] || spots[actor]),
       staff: pieces[actor]?.actor?.userData.shape === 'Staff',
       equippedBow: pieces[actor]?.actor?.userData.shape === 'Bow',
@@ -590,7 +605,25 @@ export function stage(canvas, opts = {}) {
         allyModel.visible = m.visible && reveal < 0.15
         allyModel.position.set(ax, -0.03, az)
         allyModel.rotation.y = Math.atan2(-ax, -az)
-        if (hop) rig.pose('sprint', travel)
+        pulse93.visible = !!playing?.call93 && !opts.reduced
+        if (pulse93.visible) {
+          const beat = Math.sin(Math.PI * p)
+          pulse93.position.set(
+            ax + (restingX - ax) * p,
+            0.14 + 0.72 * beat,
+            az + (restingZ - az) * p,
+          )
+          pulse93.material.color.setHex(
+            protect
+              ? 0x7aeaff
+              : allyKey.startsWith('nox')
+                ? 0x62ffba
+                : 0xffbe55,
+          )
+          pulse93.material.opacity = beat
+          pulse93.scale.setScalar(0.32 + beat * 0.74)
+          rig.pose(protect ? 'guard' : 'cast', p)
+        } else if (hop) rig.pose('sprint', travel)
         else if (act) rig.pose(protect ? 'guard' : 'cast', p)
         else rig.play('idle')
         rig.tick(Math.max(0, Math.min(0.06, t - allyTime)))

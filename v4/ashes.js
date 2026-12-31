@@ -1,3 +1,4 @@
+import { count, victory } from './life93.js'
 import { active } from './company90.js'
 import { activeSuit, forgeOpen, yieldMetal } from './loot89.js'
 import { scenes, chooseStory, thread } from './stories87.js'
@@ -346,7 +347,7 @@ export function stats(w) {
   return {
     weapon: items[w.equipped.weapon].tier,
     armor: items[w.equipped.armor].tier,
-    max: 32 + sum('hp') + (set?.max || 0),
+    max: 32 + count(w, 3) * 3 + sum('hp') + (set?.max || 0),
     hp: w.hp,
     attack: sum('attack') + Number(!!w.forged?.includes(w.equipped.weapon)),
     guard: sum('guard') + Number(!!w.forged?.includes(w.equipped.armor)),
@@ -806,6 +807,8 @@ export function resolveAshes(w, win, hp) {
     cap,
     before + (w.equipped.charm === 14 ? 5 : 0) + (active(w) === 'nox' ? 3 : 0),
   )
+  const noxHeal = Math.max(0, w.hp - before - (w.equipped.charm === 14 ? 5 : 0))
+  const progress = victory(w, noxHeal, battle.type === 'boss')
   w.victories++
   if (w.surface) w.vaultWins = (w.vaultWins || 0) + 1
   if (battle.patrol != null)
@@ -832,6 +835,7 @@ export function resolveAshes(w, win, hp) {
     '+' + amount + ' or',
     battle.loot != null && give(w, battle.loot),
     battle.site === 'healer' && 'Soins renforcés dans les sanctuaires',
+    progress,
   )
 }
 export function step(w, id) {

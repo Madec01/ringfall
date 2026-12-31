@@ -1,3 +1,4 @@
+import { summon, roadBonus } from './life93.js'
 import { assist, party } from './company90.js'
 import { technique, styleOf } from './techniques.js'
 import { stonesOf, resonate } from './runes.js'
@@ -797,6 +798,7 @@ const free = (units, slot) => !units.some((u) => u.hp && u.slot === slot)
 export function maneuver(s, op) {
   if (s.result || !op || !Number.isInteger(op.n)) return null
   const { type, n } = op
+  if (type === 'call93') return summon(s)
   if (type === 'mirror' || type === 'ultimate') return powerMove(s, type, n)
   const points = s.points ?? 2
   const cost = s.jam ? 2 : 1
@@ -1082,6 +1084,14 @@ export function resolve(s, targetIndex = 1, trace = null) {
         u.owner = null
         delete u.thorns
       }
+    if (
+      actor === 1 &&
+      s.called93 === s.turn &&
+      s.ash?.ally90?.id === 'maelle'
+    ) {
+      hero.shield += s.ash.trusted ? 7 : 5
+      hero.owner = 0
+    }
     if (!user.hp) continue
     const card = s.ids[user.slot],
       parts = []
@@ -1167,6 +1177,12 @@ export function resolve(s, targetIndex = 1, trace = null) {
             : null) ||
           (!actor && spell?.tag) ||
           familyOf(baseCard)
+    const lifeBonus = actor ? 0 : roadBonus(s, c, family)
+    if (lifeBonus) {
+      c = { ...c, value: c.value + lifeBonus }
+      parts.push('Aventure +' + lifeBonus)
+      meter?.('road', c.value)
+    }
     if (s.crystal) {
       c = technique(s, actor, selected, c, family, parts)
       meter?.('weapon', c.value)

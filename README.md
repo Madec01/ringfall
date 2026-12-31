@@ -4,6 +4,30 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## Version 9.3.0 · La vie d’aventurier
+
+**Aventure → Camp** ouvre la halte. Le temps reste suspendu pendant les conversations et les choix. Une flèche sur le camp indique les talents à choisir. Les données restent dans la sauvegarde des Marches. Une aventure déjà commencée conserve son groupe, son inventaire et ses combats en cours. Les victoires antérieures à la mise à jour ne donnent pas rétroactivement de talents.
+
+### 9.1 · Pactes
+
+Touchez le nom de votre allié en combat pour prévisualiser son intervention. Une utilisation gratuite par rencontre, annulable avant résolution. Pour renforcer le pouvoir, parlez au camp, remplissez la quête avec cet allié actif, puis scellez le pacte au feu.
+
+| Compagnon | Quête | Intervention de base puis renforcée |
+| --- | --- | --- |
+| Maëlle | Remporter deux combats | 5 puis 7 de garde pour le tour |
+| Ysée | Traverser trois terrains distincts | 1 puis 2 PM supplémentaires |
+| Nox | Récupérer 6 PV grâce à ses soins de victoire | Soin immédiat de 5 puis 7 PV, limité au maximum |
+
+### 9.2 · Héros
+
+Chaque victoire apporte 10 XP d’aventure, 20 pour un boss. Chaque tranche de 10 donne un choix parmi trois talents, jusqu’au niveau 9. Force améliore les lames et marteaux. Dextérité favorise les tirs et déplacements. Intelligence améliore les attaques avec sort. Endurance augmente immédiatement les PV et leur maximum de 3. À partir de deux points, le titre dépend du talent dominant. Le niveau du profil et les Ringpacks conservent leurs propres règles.
+
+### 9.3 · Bivouac
+
+Le camp permet de préparer un sort du deck dans la prochaine main, d’affûter l’arme pour 2 or et de choisir le repos. Le ragoût consomme deux provisions et ajoute 6 PV au soin habituel. La garde retire 2 h de marche le lendemain contre la récompense annoncée. Sans provisions, on peut toujours dormir.
+
+Pour tester sur un serveur local avec Chromium, définir `URL=http://localhost:3930/` puis lancer `TEAM=1 ORME=1 LIFE=1 OFFLINE=1 node v4/adventure.mjs` pour la quête d’Orme. Le scénario `OFFLINE=1 node v4/hearth93.mjs` utilise un profil de démonstration isolé avec deux victoires simulées pour vérifier le pacte, le sort et la nuit.
+
 ## Version 9.0.0 · La compagnie des Marches
 
 Dans **Aventure**, ouvrez **Équipe** entre Camp et Règles. Le bouton prend le nom de votre allié actif. Touchez sa figurine et glissez pour la faire pivoter. Un seul compagnon suit le chevalier et intervient en soutien, sans prendre de siège ni consommer de points de manœuvre. Le bouton **Voyager seul** permet de laisser le compagnon en réserve.

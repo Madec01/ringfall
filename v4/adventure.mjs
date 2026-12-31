@@ -174,6 +174,16 @@ try {
       kit: 1,
     })
   await snap('arena')
+  if (process.env.LIFE) {
+    await tap('#call93')
+    await snap('appel')
+    await tap('#accept93')
+    assert.equal((await read()).ashes.run.history.at(-1).type, 'call93')
+    await tap('#undo')
+    assert.equal((await read()).ashes.run.history.length, 0)
+    await tap('#call93')
+    await tap('#accept93')
+  }
   for (let n = 0; n < 12; n++) {
     const s = (await read()).ashes.run.base
     if (s.result) break
@@ -234,6 +244,18 @@ try {
   await page.waitForSelector('#track72')
   await pause(850)
   await snap('return')
+  if (process.env.LIFE) {
+    assert.equal((await read()).ashes.life93.xp, 10)
+    await tap('#camp76')
+    await page.waitForSelector('#hearth93[data-ready]')
+    await tap('[data-tab="Héros"]')
+    await snap('talents')
+    await tap('[data-life=skill3]')
+    await tap('[data-tab="Maëlle"]')
+    await tap('[data-life=say1]')
+    await tap('#close')
+    assert.deepEqual((await read()).ashes.life93.levels, [3])
+  }
   if (process.env.ORME) {
     await tap('#march')
     await snap('orme')
@@ -288,6 +310,8 @@ try {
       await page.evaluate(async () => (await fetch('assets/knight.glb')).ok),
     )
     if (process.env.TEAM) assert.equal((await read()).ashes.partner90, 'ysee')
+    if (process.env.LIFE)
+      assert.deepEqual((await read()).ashes.life93.levels, [3])
     console.log('Reprise hors ligne vérifiée')
   }
   assert.deepEqual(errors, [])
