@@ -1,3 +1,4 @@
+import { pins98 } from './journey98.js'
 import { introTime } from './tempo94.js'
 import { arrival } from './arrival94.js'
 import { party, look90 } from './company90.js'
@@ -283,6 +284,7 @@ export function stage(canvas, opts = {}) {
             modelType,
             s.ash,
             s.crystal?.weapon,
+            pins98(s.k97),
             s.core?.id,
             s.partner?.id,
             job,
@@ -364,7 +366,7 @@ export function stage(canvas, opts = {}) {
                   weapon: job === 3 ? 2 : 0,
                   ...s.ash,
                   itemId: s.crystal?.weapon,
-                  stones: [s.core?.id, s.partner?.id],
+                  stones: s.k97 ? pins98(s.k97) : [s.core?.id, s.partner?.id],
                 })
               piece.m.add(model)
               world.add(piece.m)

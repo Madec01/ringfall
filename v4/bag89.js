@@ -1,3 +1,4 @@
+import { slot98, improve, grade98 } from './journey98.js'
 import {
   items,
   equip,
@@ -59,7 +60,10 @@ export function bag89(w, profile, save, sound, render, forge = false) {
           sound.play('move')
         }
         function draw(message = '', question = null) {
-          const m = items[selected],
+          const m = {
+              ...items[selected],
+              slot: slot98(w, selected, items[selected].slot),
+            },
             owned = w.bag.includes(selected)
           const equipped = w.equipped[m.slot] === selected
           const now = stats(w)
@@ -74,7 +78,7 @@ export function bag89(w, profile, save, sound, render, forge = false) {
             before = activeSuit(w.equipped),
             after = activeSuit(draft.equipped)
           const metal = yieldMetal(m),
-            forged = w.forged?.includes(selected)
+            forged = grade98(w, selected)
           const options = []
           function button(id, text, disabled = false, primary = false) {
             options.push(
@@ -100,7 +104,14 @@ export function bag89(w, profile, save, sound, render, forge = false) {
               button('sell89', 'Vendre · ' + rewardPrice(selected) + ' or')
             if (smith && metal) button('scrap89', 'Recycler · +' + metal)
             button('wear89', 'Équiper', locked, true)
-          } else if (smith && !forged && m.slot !== 'charm') {
+          } else if (smith && w.k97 && forged < 2) {
+            button(
+              'rank98',
+              'Rang ' + (forged + 1) + ' · ' + (forged ? 12 : 8) + ' or',
+              w.gold < (forged ? 12 : 8),
+              true,
+            )
+          } else if (smith && !w.k97 && !forged && m.slot !== 'charm') {
             button(
               'temper89',
               'Forger +1 ' +
@@ -110,7 +121,9 @@ export function bag89(w, profile, save, sound, render, forge = false) {
               true,
             )
           }
-          const pieces = w.bag.filter((id) => items[id].slot === m.slot)
+          const pieces = w.bag.filter(
+            (id) => slot98(w, id, items[id].slot) === m.slot,
+          )
           if (smith && m.slot === 'weapon' && !w.bag.includes(27))
             pieces.push(27)
           const tag = (id) =>
@@ -154,16 +167,20 @@ export function bag89(w, profile, save, sound, render, forge = false) {
               ? 'PV ramenés à ' + next.max + '.'
               : ''
           const hint =
-            smith && w.bag.includes(27)
-              ? 'Une amélioration par arme ou armure.'
-              : smith
-                ? 'Le recyclage détruit la pièce. 6 métal pour le marteau solaire.'
-                : w.tale?.end
-                  ? 'Recyclage chez Orme à Brumelande.'
-                  : 'Libérez Orme pour ouvrir la forge.'
+            w.k97 && smith
+              ? 'Deux rangs par pièce portée.'
+              : smith && w.bag.includes(27)
+                ? 'Une amélioration par arme ou armure.'
+                : smith
+                  ? 'Le recyclage détruit la pièce. 6 métal pour le marteau solaire.'
+                  : w.tale?.end
+                    ? 'Recyclage chez Orme à Brumelande.'
+                    : 'Libérez Orme pour ouvrir la forge.'
           holder.innerHTML = `
        <div class="numbers89">${line('attack', 'Attaque')}${line('guard', 'Garde')}${line('max', 'PV max.')}</div>
-       <div class="tabs89">${Object.entries(slots)
+       <div class="tabs89">${Object.entries(
+         w.k97 ? { ...slots, boots: 'Bottes' } : slots,
+       )
          .map(
            ([k, title]) =>
              '<button data-slot="' +
@@ -171,7 +188,9 @@ export function bag89(w, profile, save, sound, render, forge = false) {
              '" aria-pressed="' +
              (k === m.slot) +
              '" ' +
-             (w.bag.some((i) => items[i].slot === k) ? '' : 'disabled') +
+             (w.bag.some((i) => slot98(w, i, items[i].slot) === k)
+               ? ''
+               : 'disabled') +
              '>' +
              title +
              '</button>',
@@ -179,7 +198,7 @@ export function bag89(w, profile, save, sound, render, forge = false) {
          .join('')}</div>
        <div class="strip89">${pieces.map(tag).join('')}</div>
        <div class="info89" aria-live="polite">
-       <small data-grade="${rarity[grade(m)]}">${rarity[grade(m)]} · ${equipped ? 'Équipé' : owned ? 'Essayage' : 'Plan de forge'}${forged ? ' · Forgé +1' : ''}</small>
+       <small data-grade="${rarity[grade(m)]}">${rarity[grade(m)]} · ${equipped ? 'Équipé' : owned ? 'Essayage' : 'Plan de forge'}${forged ? ' · Forgé +' + forged : ''}</small>
        <h3>${m.name}</h3>
        <div>${m.desc}</div>
        ${combo ? '<div class="bonus89">' + combo + '</div>' : ''}
@@ -203,7 +222,10 @@ export function bag89(w, profile, save, sound, render, forge = false) {
                 (b.onclick = () =>
                   choose(
                     w.equipped[b.dataset.slot] ??
-                      w.bag.find((id) => items[id].slot === b.dataset.slot),
+                      w.bag.find(
+                        (id) =>
+                          slot98(w, id, items[id].slot) === b.dataset.slot,
+                      ),
                   )),
             )
           holder
@@ -245,6 +267,18 @@ export function bag89(w, profile, save, sound, render, forge = false) {
               rewardPrice(selected) +
               ' or ?' +
               (forged ? ' Amélioration perdue.' : ''),
+          )
+          ask(
+            'rank98',
+            improve,
+            'Améliorer pour ' +
+              (forged ? 12 : 8) +
+              ' or ? ' +
+              (m.slot === 'weapon'
+                ? '+1 attaque'
+                : m.slot === 'armor'
+                  ? '+1 à la première garde'
+                  : '+1 PV maximum'),
           )
           ask('make89', craft, 'Dépenser 6 métal pour créer le marteau ?')
           ask(

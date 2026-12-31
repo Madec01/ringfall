@@ -1,3 +1,5 @@
+import { pins98 } from './journey98.js'
+import { slot98 } from './journey98.js'
 import { items, stats, equip } from './ashes.js'
 import { ornaments, weaponShape } from './gear85.js'
 import { runes } from './runes.js'
@@ -7,9 +9,9 @@ export function appearance(w, profile) {
     ...stats(w),
     itemId: w.equipped.weapon,
     armorId: w.equipped.armor,
-    boots: w.equipped.charm === 22,
+    boots: !!w.equipped.boots || w.equipped.charm === 22,
     ornaments: { ...w.ornaments },
-    stones: [profile?.runeId, profile?.secondRune],
+    stones: w.k97 ? pins98(w.k97) : [profile?.runeId, profile?.secondRune],
   }
 }
 export function fitting(w, profile, save) {
@@ -23,7 +25,7 @@ export function fitting(w, profile, save) {
     if (ids.some((id) => !w.bag.includes(id))) return false
     const copy = structuredClone(w)
     // Resolve the complete set before clipping HP, including a change of charm.
-    for (const id of ids) copy.equipped[items[id].slot] = id
+    for (const id of ids) copy.equipped[slot98(w, id, items[id].slot)] = id
     if (equipped.charm !== w.equipped.charm) {
       copy.equipped.charm = w.equipped.charm
       equip(copy, equipped.charm)
@@ -39,12 +41,19 @@ export function fitting(w, profile, save) {
   function mount(box, update, confirm) {
     const el = document.createElement('section')
     el.id = 'try85'
-    const labels = { weapon: 'Arme', armor: 'Plastron', charm: 'Talisman' }
+    const labels = {
+      ...(w.k97 ? { boots: 'Bottes' } : {}),
+      weapon: 'Arme',
+      armor: 'Plastron',
+      charm: 'Talisman',
+    }
     el.innerHTML =
       '<div>' +
       Object.entries(labels)
         .map(([slot, title]) => {
-          const list = w.bag.filter((id) => items[id].slot === slot)
+          const list = w.bag.filter(
+            (id) => slot98(w, id, items[id].slot) === slot,
+          )
           return list.length
             ? '<label>' +
                 title +
@@ -131,10 +140,10 @@ export function fitting(w, profile, save) {
         el.querySelector('#hint85').textContent =
           'Utilisez les provisions en surplus avant de retirer le sac.'
     }
-    const footer = document.createElement("div")
-    footer.id = "fitActions85"
+    const footer = document.createElement('div')
+    footer.id = 'fitActions85'
     box.append(footer)
-    footer.append(box.querySelector("#back81"), el.querySelector("#wear85"))
+    footer.append(box.querySelector('#back81'), el.querySelector('#wear85'))
     refresh()
   }
   return { preview, apply, equipped, trim, mount }

@@ -954,5 +954,11 @@ export function casting(s, next, target) {
     tag: fx.tag,
     muted: fx.silence ? target : -1,
     wake: fx.wake,
+    weaken98: fx.weaken,
+    reduced98:
+      cards[s.ids[victim.slot]]?.kind === 'attack' &&
+      !s.spent.includes(s.ids[victim.slot]) &&
+      s.mute !== s.ids[victim.slot],
+    refresh98: fx.refresh,
   }
 }

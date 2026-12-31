@@ -1,3 +1,6 @@
+import { jewelBox } from './stones98.js'
+import { region, survey, slot98, gift } from './journey98.js'
+import { remembrance } from './memory99.js'
 import { smith } from './smith97.js'
 import { grow, findTile } from './khaatys.js'
 import { pending, trail } from './life93.js'
@@ -155,7 +158,7 @@ export function openWorld(
     sound.place(w.surface ? 'depths' : 'overland')
     $('#region73').textContent = w.surface
       ? 'La prison de verre'
-      : 'Marches · ' + sky(w).weather
+      : (w.k97 ? region(w) : 'Marches') + ' · ' + sky(w).weather
     goal = q.goal
     map.show(
       {
@@ -366,6 +369,7 @@ export function openWorld(
     busy = true
     root.classList.add('marching')
     const { taken, msg } = journey74(w, route)
+
     trail(w, taken)
     const visitStop = w.pos === stopover
     if (w.pos !== selected) {
@@ -503,6 +507,24 @@ export function openWorld(
           )
           .join(''),
     )
+    if (w.k97 && !w.surface && ['village', 'shrine'].includes(site?.kind)) {
+      const btn = document.createElement('button')
+      btn.id = 'shop98'
+      btn.textContent =
+        site.kind === 'village'
+          ? 'Marchand de runes · 7 or'
+          : 'Runes · offrande et amélioration'
+      btn.onclick = () =>
+        jewelBox(
+          w,
+          () => {
+            save()
+            render()
+          },
+          () => $('#astro97').click(),
+        )
+      box.append(btn)
+    }
     if (forgeOpen(w)) {
       const smith = document.createElement('button')
       smith.textContent = 'Forge et recyclage · ' + (w.metal || 0) + ' métal'
@@ -523,6 +545,9 @@ export function openWorld(
         (b.onclick = () => {
           const before = w.bag.slice()
           let msg = act(w, b.dataset.visit)
+          survey(w)
+          if (w.k97 && w.tale?.end && !w.k97.claimed.includes('orme'))
+            msg += ' · ' + gift(w, 0, 'orme')
           if (w.k97) {
             if (b.dataset.visit === 'open' && w.bag.length > before.length) {
               grow(w, 'chest' + w.pos, 10)
@@ -551,7 +576,7 @@ export function openWorld(
             (b.dataset.visit === 'open' || b.dataset.visit.startsWith('story-'))
           ) {
             const m = items[item],
-              on = w.equipped[m.slot] === item
+              on = w.equipped[slot98(w, item, m.slot)] === item
             const reward = sheet(
               'Butin',
               '<section class="prize87 ' +
@@ -567,7 +592,7 @@ export function openWorld(
                 '</section>' +
                 (!on
                   ? '<button id="put87">Équiper à la place de ' +
-                    items[w.equipped[m.slot]].name +
+                    items[w.equipped[slot98(w, item, m.slot)]].name +
                     '</button>'
                   : '') +
                 '<button class="primary" id="continue87">' +
@@ -650,7 +675,10 @@ export function openWorld(
   }
   function compare(w, id) {
     const current = stats(w),
-      out = stats({ ...w, equipped: { ...w.equipped, [items[id].slot]: id } })
+      out = stats({
+        ...w,
+        equipped: { ...w.equipped, [slot98(w, id, items[id].slot)]: id },
+      })
     const changes = [
       ['attack', 'Attaque'],
       ['guard', 'Garde'],
@@ -812,14 +840,20 @@ export function openWorld(
             ? 'Une défaite met fin à cette vie.'
             : 'En cas de défaite, vos choix sont conservés.') +
           '</p>'
-        : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route se déclenchent au terme d’un trajet, au plus une fois par jour. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez l’arme ou l’armure portée pour 8 or. La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
+        : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route se déclenchent au terme d’un trajet, au plus une fois par jour. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez votre équipement à la forge. ' +
+          (w.k97 ? 'Les runes se changent dans Astrolabe → Runes.' : '') +
+          ' La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
         rules +
         '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
     $('#again72').onclick = () => {
       sheet(
         'Repartir à zéro ?',
-        '<p>Vous perdrez votre équipement et vos quêtes des Marches. Votre collection et vos autres modes seront conservés.</p><button id="yes72">Effacer les Marches et repartir</button>',
+        w.k97
+          ? '<p>Retraite · +' +
+              remembrance(w, 'Retraite') +
+              ' XP de profil (20 %). Les runes de voyage, les dalles trouvées et les améliorations disparaîtront.</p><button id="yes72">Terminer cette vie</button>'
+          : '<p>Vous perdrez votre équipement et vos quêtes des Marches. Votre collection et vos autres modes seront conservés.</p><button id="yes72">Effacer les Marches et repartir</button>',
       )
       $('#yes72').onclick = () => exit(restart)
     }

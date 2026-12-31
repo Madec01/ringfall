@@ -94,7 +94,8 @@ export async function actor72(
     if (action === current) play('idle')
   })
   const gear = ['knight', 'guardian'].includes(type) ? fittings(actor) : null
-  const dye = { value: 0 }
+  const dye = { value: 0 },
+    fanal = { value: 0 }
   const personal = []
   if (type === 'knight' || companion)
     actor.traverse((obj) => {
@@ -108,6 +109,28 @@ export async function actor72(
               shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 '#include <color_fragment>\n if(diffuseColor.b>diffuseColor.r*1.6) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(diffuseColor.b*1.32,diffuseColor.g*.36,diffuseColor.b*.57),purple85);',
+              )
+          }
+        }
+        // Sword is a bone in the shared mesh. Tint only vertices bound to it.
+        const bone = obj.skeleton.bones.findIndex((b) => b.name === 'Sword')
+        if (bone >= 0 && obj.material.name.startsWith('Métal')) {
+          obj.material.customProgramCacheKey = () => 'fanal-' + bone
+          obj.material.onBeforeCompile = (shader) => {
+            shader.uniforms.fanal98 = fanal
+            shader.vertexShader =
+              'varying float blade98;\n' +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nblade98 = abs(skinIndex.x - ' +
+                  bone +
+                  '.0) < .5 ? skinWeight.x : 0.0;',
+              )
+            shader.fragmentShader =
+              'varying float blade98; uniform float fanal98;\n' +
+              shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.095,.015),blade98*fanal98); totalEmissiveRadiance+=vec3(.55,.018,.004)*blade98*fanal98;',
               )
           }
         }
@@ -164,6 +187,7 @@ export async function actor72(
     },
     equip(items) {
       equipment = { ...equipment, ...items }
+      fanal.value = equipment.itemId === 28 ? 1 : 0
       dye.value = equipment.ornaments?.cloak ? 1 : 0
       for (const m of personal) {
         if (m.name.startsWith('Métal'))

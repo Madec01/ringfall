@@ -1,3 +1,4 @@
+import { inscription } from './weave95.js'
 import { unseal } from './seal.js'
 import {
   initGifts,
@@ -17,6 +18,7 @@ import { cards, wheels } from './engine.js'
 import { ranks, art, sign, detail, modal } from './cards.js'
 import { portrait } from './profilePortrait.js'
 
+const spellPrice = [20, 48, 120, 300]
 const dust = [4, 10, 24, 55],
   prices = [16, 40, 90, 180]
 export const outfits = [
@@ -239,6 +241,7 @@ export function award(
 }
 export function openPack(p, random = Math.random) {
   if (p.packs < 1) return null
+  const journey = p.seals99 > 0
   const drawn = []
   for (let i = 0; i < 3; i++) {
     const r = random(),
@@ -252,19 +255,22 @@ export function openPack(p, random = Math.random) {
           : i === 2 || r < 0.4
             ? 1
             : 0
-    const isSpell = i === 1 || (i === 2 && p.opened % 2 === 1)
+    const isSpell = journey || i === 1 || (i === 2 && p.opened % 2 === 1)
     const pool = (isSpell ? spells : cards).filter(
       (c) =>
         c.rarity === tier &&
         !drawn.some((d) => d.id === c.id + (isSpell ? 60 : 0)),
     )
     const id = pool[Math.floor(random() * pool.length)].id + (isSpell ? 60 : 0)
-    const value = pocket(p, id).includes(id % 60) ? dust[tier] : 0
+    const value = pocket(p, id).includes(id % 60)
+      ? (journey ? [5, 12, 30, 75] : dust)[tier]
+      : 0
     if (value) p.amber += value
     else pocket(p, id).push(id % 60)
     drawn.push({ id, value })
   }
   p.packs--
+  if (journey) p.seals99--
   p.opened++
   p.pity = drawn.some((d) => inventoryCard(d.id).rarity === 3) ? 0 : p.pity + 1
   const skin =
@@ -272,8 +278,11 @@ export function openPack(p, random = Math.random) {
       ? outfits.findIndex((o, i) => i > 1 && !p.skins.includes(i))
       : -1
   if (skin > 1) p.skins.push(skin)
+  p.spare99 = journey && skin < 0 && p.opened % 3 === 0 ? 30 : 0
+  p.amber += p.spare99
   p.last = drawn
-  extras(p, random)
+  if (journey) p.gifts = null
+  else extras(p, random)
   p.bonusSkin = skin
   p.bonusAmber = badges(p)
   return drawn
@@ -284,10 +293,10 @@ export function craft(p, id) {
     !c ||
     !Number.isInteger(id) ||
     pocket(p, id).includes(id % 60) ||
-    p.amber < prices[c.rarity]
+    p.amber < (id >= 60 ? spellPrice : prices)[c.rarity]
   )
     return false
-  p.amber -= prices[c.rarity]
+  p.amber -= (id >= 60 ? spellPrice : prices)[c.rarity]
   pocket(p, id).push(id % 60)
   p.crafted++
   badges(p)
@@ -346,7 +355,7 @@ export function collection(data, save, sound, leave, category = 0) {
           ? id < 60 && p.cardLevels[id] > 1
             ? 'Niv. ' + p.cardLevels[id]
             : '✓ Acquise'
-          : '◆ ' + prices[c.rarity]) +
+          : '◆ ' + (id >= 60 ? spellPrice : prices)[c.rarity]) +
       '</strong></button>'
     )
   }
@@ -425,9 +434,12 @@ export function collection(data, save, sound, leave, category = 0) {
           '</h3><div class="pDrop"><div class="pLoot">' +
           p.last.map(mini).join('') +
           '</div>' +
-          bonusView(p, inventoryCard) +
+          (p.gifts
+            ? bonusView(p, inventoryCard)
+            : '<p>Trois pages pour le coffre de Lise. Choisissez vos sorts au prochain départ.</p>') +
           '</div><p>' +
           [
+            p.spare99 ? 'Garde-robe complète · +30 ambres' : '',
             p.bonusSkin > 1 ? 'Tenue obtenue · ' + outfits[p.bonusSkin][0] : '',
             p.bonusAmber ? 'Succès · +' + p.bonusAmber + ' ambre' : '',
           ]
@@ -436,6 +448,7 @@ export function collection(data, save, sound, leave, category = 0) {
           '</p><button id="pCollect">Fermer le coffre</button>'
         : '<img class="sealPoster" src="assets/seal.webp" alt="Coffre à trois anneaux">' +
           '<h3>' +
+          (p.seals99 ? 'Khaatys · ' + p.seals99 + ' à trois sorts<br>' : '') +
           p.packs +
           ' Ringpack' +
           (p.packs === 1 ? '' : 's') +
@@ -453,7 +466,7 @@ export function collection(data, save, sound, leave, category = 0) {
       (!reveal && p.last.length
         ? '<button id="pLast">Revoir la dernière ouverture</button>'
         : '') +
-      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Trois cartes distinctes dont au moins une dalle, un sort et une carte rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p><p>Chaque coffre donne une à deux pièces de rune ou une rune complète (18 %). Une rune complète déjà possédée donne trois fragments. Les probabilités des runes sont de 48 % communes, 30 % rares, 16 % épiques et 6 % légendaires.</p><p>Un éclat de dalle par coffre et par doublon. Un fragment d’accessoire jusqu’à collection complète. Deux fragments débloquent l’accessoire. Une carte holographique au premier coffre, puis 20 % de chance si le tirage permet une nouvelle finition.</p></details>'
+      '<details><summary>Règles des coffres</summary><p>Un Ringpack par niveau. Les coffres gagnés à la fin d’une vie de Khaatys s’ouvrent en premier. Trois sorts distincts, un rare ou supérieur garanti. Doublons · 5, 12, 30 ou 75 ambres. Tous les trois coffres, une tenue ou 30 ambres si les tenues achetables sont complètes. Les autres coffres contiennent au moins une dalle, un sort et une carte rare ou supérieure. La chance de légendaire augmente après quatre coffres sans légendaire. Au huitième, elle est garantie.</p><p>Pour ces autres coffres, les doublons donnent 4, 10, 24 ou 55 ambres selon leur rareté. Une tenue supplémentaire tous les trois coffres tant qu’il reste des tenues à acheter.</p><p>Les coffres classiques donnent une à deux pièces de rune ou une rune complète (18 %). Une rune complète déjà possédée donne trois fragments. Les probabilités des runes sont de 48 % communes, 30 % rares, 16 % épiques et 6 % légendaires.</p><p>Un éclat de dalle par coffre et par doublon. Un fragment d’accessoire jusqu’à collection complète. Deux fragments débloquent l’accessoire. Une carte holographique au premier coffre, puis 20 % de chance si le tirage permet une nouvelle finition.</p></details>'
     )
   }
   function wardrobe() {
@@ -605,7 +618,15 @@ export function collection(data, save, sound, leave, category = 0) {
     bind('data-pcard', (v) => {
       const id = +v
       if (id < 60) detail(id, { cardLevels: p.cardLevels })
-      else inspect(id - 60)
+      else
+        inspect(
+          id - 60,
+          '',
+          '<b>Khaatys</b><br>' +
+            inscription(id - 60) +
+            '<br><b>Combat libre</b><br>' +
+            spells[id - 60].desc,
+        )
       if (p.holo.includes(id))
         document
           .querySelector('#overlay .relic')
@@ -654,7 +675,7 @@ export function collection(data, save, sound, leave, category = 0) {
         return
       }
       const d = document.querySelector('#overlay'),
-        price = prices[inventoryCard(id).rarity]
+        price = (id >= 60 ? spellPrice : prices)[inventoryCard(id).rarity]
       const button = document.createElement('button')
       button.id = 'pCraft'
       button.className = 'primary'

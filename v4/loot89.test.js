@@ -5,7 +5,7 @@ import { suits, activeSuit, icon89 } from './loot89.js'
 import { technique } from './techniques.js'
 
 test('Arsenal · chaque pièce a sa vignette, sept ensembles activables sans cumul', () => {
-  assert.equal(new Set(items.map((i) => icon89(i.id))).size, 28)
+  assert.equal(new Set(items.map((i) => icon89(i.id))).size, items.length)
   assert.equal(suits.length, 7)
   for (const set of suits) {
     const w = newWorld(1)

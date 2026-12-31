@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.7.0.
+Jeu original pour MaDeC Games, version 9.9.0.
+
+## Les souvenirs de Khaatys
+
+Les vignettes du Fanal rouge et des Grèves de cuivre sont dessinées en SVG dans loot89.js. Le Fanal utilise le modèle de lame de Ringfall, avec une couleur émissive liée aux sommets de la lame. Les médaillons réutilisent les gravures originales de Ringfall.
 
 ## Le coffre de Lise
 

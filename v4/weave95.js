@@ -390,3 +390,24 @@ export function weave(s, id, t, c, tag) {
       return { fx: {}, text: '', on: false }
   }
 }
+
+export function inscription(id) {
+  return weave(
+    {
+      units: [
+        { slot: 4, hp: 32, max: 32 },
+        { slot: 0, hp: 16 },
+      ],
+      crystal: { origins: {} },
+      ids: [],
+      origin: 4,
+      spent: [],
+      turn: 1,
+      upcoming: {},
+    },
+    id,
+    1,
+    {},
+    '',
+  ).text
+}

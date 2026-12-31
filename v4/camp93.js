@@ -1,4 +1,4 @@
-import { inscription } from './home97.js'
+import { inscription } from './weave95.js'
 import { active, party } from './company90.js'
 import {
   bonds,

@@ -1,3 +1,5 @@
+import { survey } from './journey98.js'
+import { grade98, slot98 } from './journey98.js'
 import { count, victory } from './life93.js'
 import { active } from './company90.js'
 import { activeSuit, forgeOpen, yieldMetal } from './loot89.js'
@@ -316,6 +318,8 @@ export const items = [
   ['Dagues de suie', 'weapon', 7, 1, 0, 0, 12],
   ['Bâton du veilleur', 'weapon', 8, 1, 0, 2, 18],
   ['Marteau solaire', 'weapon', 9, 2, 0, 0, 72],
+  ['Fanal rouge', 'weapon', 3, 0, 0, 0, 22, 'Lame d’Orme'],
+  ['Grèves de cuivre', 'boots', 0, 0, 0, 0, 10, 'Après un pas, +1 garde'],
 ].map(([name, slot, tier, attack, guard, hp, price, special], id) => ({
   id,
   name,
@@ -352,10 +356,13 @@ export function stats(w) {
       (w.k97?.level || 0) * 2 +
       count(w, 3) * 3 +
       sum('hp') +
+      (w.k97
+        ? grade98(w, w.equipped.charm) + grade98(w, w.equipped.boots)
+        : 0) +
       (set?.max || 0),
     hp: w.hp,
-    attack: sum('attack') + Number(!!w.forged?.includes(w.equipped.weapon)),
-    guard: sum('guard') + Number(!!w.forged?.includes(w.equipped.armor)),
+    attack: sum('attack') + grade98(w, w.equipped.weapon),
+    guard: sum('guard') + (w.k97 ? 0 : grade98(w, w.equipped.armor)),
   }
 }
 export const rewardPrice = (id) => Math.floor(items[id].price / 2)
@@ -660,7 +667,7 @@ function give(w, id) {
     return item.name + ' déjà obtenu · +' + coins + ' or'
   }
   w.bag.push(id)
-  const old = items[w.equipped[item.slot]]
+  const old = items[w.equipped[slot98(w, id, item.slot)]]
   if (!old || !old.price) {
     equip(w, id)
     return item.name + ' équipé · ' + item.desc
@@ -670,9 +677,9 @@ function give(w, id) {
 export function equip(w, id) {
   if (w.fight || !w.bag.includes(id)) return ''
   const item = items[id]
-  if (item.slot === 'charm' && id !== 23 && supplies(w) > 5)
+  if (slot98(w, id, item.slot) === 'charm' && id !== 23 && supplies(w) > 5)
     return 'Utilisez les provisions en surplus avant de retirer le sac.'
-  w.equipped[item.slot] = id
+  w.equipped[slot98(w, id, item.slot)] = id
   w.hp = Math.min(w.hp, stats(w).max)
   reveal(w)
   return item.name + ' équipé'
@@ -686,6 +693,7 @@ export function recycle(w, id) {
   )
     return ''
   w.bag.splice(w.bag.indexOf(id), 1)
+  if (w.k97?.improved) delete w.k97.improved[id]
   if (w.forged) w.forged = w.forged.filter((i) => i !== id)
   const n = yieldMetal(items[id])
   w.metal = (w.metal || 0) + n
@@ -700,6 +708,7 @@ export function craft(w, id) {
     return 'Marteau solaire créé · dans le sac'
   }
   if (
+    w.k97 ||
     !Object.values(w.equipped).includes(id) ||
     !w.bag.includes(id) ||
     items[id].slot === 'charm' ||
@@ -716,10 +725,11 @@ export function sell(w, id) {
     w.cells[w.pos].site?.kind !== 'village' ||
     !w.bag.includes(id) ||
     Object.values(w.equipped).includes(id) ||
-    [4, 27].includes(id) ||
+    [4, 27, 28].includes(id) ||
     !rewardPrice(id)
   )
     return 'Vente impossible'
+  if (w.k97?.improved) delete w.k97.improved[id]
   if (w.forged) w.forged = w.forged.filter((i) => i !== id)
   w.bag.splice(w.bag.indexOf(id), 1)
   w.gold += rewardPrice(id)
@@ -849,6 +859,7 @@ export function step(w, id) {
   const cost = travelCost(w, id)
   if (cost > remaining(w)) return ''
   w.pos = id
+  survey(w)
   const arrival = tick(w, cost)
   w.steps++
   if (w.surface) return ''
@@ -887,7 +898,10 @@ function options(w, s) {
       'Provision · ' + price(w) + ' or · ' + supplies(w) + '/' + capacity(w),
       w.gold < price(w) || supplies(w) >= capacity(w),
     )
-    for (const id of shop[key])
+    for (const id of [
+      ...shop[key],
+      ...(w.k97 ? [29, ...(w.tale?.end && key === 'home' ? [28] : [])] : []),
+    ])
       if (!w.bag.includes(id)) {
         const t = items[id]
         add(

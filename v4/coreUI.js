@@ -1,3 +1,5 @@
+import { pins98 } from './journey98.js'
+import { list98 } from './stones98.js'
 import { studioButton } from './studio81.js'
 import { styleOf } from './techniques.js'
 import { pairing } from './runes.js'
@@ -66,19 +68,21 @@ export function coreInfo(s, slot = null) {
         .join('')
     html +=
       '<h3>Vos runes</h3>' +
-      ([c, s.partner]
-        .filter(Boolean)
-        .map(
-          (r) =>
-            '<p>' +
-            runes[r.id].name +
-            ' · Niv. ' +
-            r.level +
-            '<br>' +
-            runeDesc(r.id, r.level) +
-            '</p>',
-        )
-        .join('') || '<p>Aucune rune équipée</p>')
+      (list98(s) ||
+        [c, s.partner]
+          .filter(Boolean)
+          .map(
+            (r) =>
+              '<p>' +
+              runes[r.id].name +
+              ' · Niv. ' +
+              r.level +
+              '<br>' +
+              runeDesc(r.id, r.level) +
+              '</p>',
+          )
+          .join('') ||
+        '<p>Aucune rune équipée</p>')
     if (res) html += '<p>✦ ' + res[2] + ' · ' + res[3] + '</p>'
     if (s.hostile.length)
       html +=
@@ -154,7 +158,7 @@ export function coreInfo(s, slot = null) {
     box,
     {
       ...s.ash,
-      stones: [s.core?.id, s.partner?.id],
+      stones: s.k97 ? pins98(s.k97) : [s.core?.id, s.partner?.id],
       itemId: s.crystal?.weapon,
     },
     () => coreInfo(s, slot),

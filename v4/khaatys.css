@@ -292,3 +292,63 @@
   height: 100%;
   margin: 0;
 }
+.gem98,
+.slots98 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.gem98 svg {
+  flex: none;
+  width: 47px;
+  height: 47px;
+}
+.gem98 b,
+.slots98 {
+  color: #f6cb81;
+}
+.slots98 {
+  justify-content: center;
+  margin: 14px auto;
+}
+.slots98 svg,
+.slots98 i {
+  width: 62px;
+  height: 62px;
+}
+.slots98 i {
+  display: grid;
+  place-items: center;
+  border: 3px double #b68b53;
+  border-radius: 50%;
+  font-size: 30px;
+  background: #140f19;
+}
+.stones98 section {
+  background: linear-gradient(110deg, #49304455, #120d17);
+  border-top: 1px solid #816044;
+  padding: 9px;
+  margin: 6px auto;
+}
+#overlay.stones98 section > button {
+  width: 100%;
+  margin-top: 7px;
+}
+#overlay.stones98 p {
+  font-size: 16px;
+}
+#overlay.smith97 nav {
+  flex-wrap: wrap;
+}
+#lives99 {
+  display: block;
+  color: #ffdfa9;
+  font: 17px ale;
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 6px;
+  border: 1px solid #916544;
+  border-radius: 8px;
+  background: #1a121cde;
+}

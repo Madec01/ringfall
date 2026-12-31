@@ -1,29 +1,11 @@
+import { modal } from './cards.js'
+import { items } from './ashes.js'
 import { coffer } from './coffer97.js'
 import { outfits } from './profile.js'
 import { birth, schools } from './khaatys.js'
 import { spells, flow } from './magic.js'
 import { atlasArt } from './cards.js'
-import { weave } from './weave95.js'
-export function inscription(id) {
-  return weave(
-    {
-      units: [
-        { slot: 4, hp: 32, max: 32 },
-        { slot: 0, hp: 16 },
-      ],
-      crystal: { origins: {} },
-      ids: [],
-      origin: 4,
-      spent: [],
-      turn: 1,
-      upcoming: {},
-    },
-    id,
-    1,
-    {},
-    '',
-  ).text
-}
+import { inscription } from './weave95.js'
 export function home97(data, start, back, sound) {
   const root = document.querySelector('#home97'),
     p = data.profile
@@ -101,6 +83,61 @@ export function home97(data, start, back, sound) {
         step === 0
           ? `<small>Les chroniques de</small><h1>Khaatys</h1><p>Deux bols sur la table. La chambre de Lise a disparu.</p>`
           : `<small>Sous le couvercle</small><h2>De la main de Lise</h2><p>« Si tu m’oublies, cherche sous le poirier. Le guet a gardé mon nom. »</p>`
+      const memories = Object.values(p.lives99 || {}).reverse()
+      if (memories.length) {
+        const btn = document.createElement('button')
+        btn.id = 'lives99'
+        btn.textContent = 'Souvenirs · ' + memories.length
+        btn.onclick = () =>
+          modal(
+            'Le registre de Lise',
+            '<p>Profil · niv. ' +
+              p.level +
+              ' · ' +
+              p.xp +
+              '/100 XP · ' +
+              p.packs +
+              (p.packs > 1 ? ' Ringpacks' : ' Ringpack') +
+              '</p>' +
+              memories
+                .map(
+                  (l) =>
+                    '<section><h3>' +
+                    l.reason +
+                    ' · jour ' +
+                    l.day +
+                    '</h3>' +
+                    l.schools.map((i) => schools[i][0]).join(' · ') +
+                    ' · niv. ' +
+                    l.level +
+                    '<p>' +
+                    items[l.weapon].name +
+                    ' · ' +
+                    (l.runes.join(' et ') || 'sans rune') +
+                    '</p>' +
+                    l.regions.join(' · ') +
+                    '<p>' +
+                    (l.tale.end === 'watch'
+                      ? 'Vous avez armé le guet.'
+                      : l.tale.end === 'woods'
+                        ? 'Vous avez armé les rôdeurs.'
+                        : '') +
+                    '</p><b>' +
+                    l.won +
+                    (l.won > 1 ? ' victoires · ' : ' victoire · ') +
+                    l.local +
+                    ' XP locales<br>+' +
+                    l.xp +
+                    ' XP de profil · ' +
+                    l.packs +
+                    (l.packs > 1 ? ' Ringpacks' : ' Ringpack') +
+                    '</b></section>',
+                )
+                .join(''),
+            'smith97 stones98',
+          )
+        bar.prepend(btn)
+      }
       bar.insertAdjacentHTML(
         'afterbegin',
         '<p>' +

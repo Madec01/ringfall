@@ -1,3 +1,4 @@
+import { stones98 } from './journey98.js'
 import { party } from './company90.js'
 import { styleOf } from './techniques.js'
 import { cards, resolve } from './engine.js'
@@ -29,7 +30,7 @@ export function forecastAction(s, target) {
   const label = {
     base: cards[action.card].name,
     level: 'Niveau de la dalle',
-    engrave: 'Gravure ou surcharge',
+    engrave: s.k97 ? 'Provenance et gravure' : 'Gravure ou surcharge',
     convert: 'Conversion · ' + cast,
     spell: cast || 'Sort',
     class: heroes[s.heroClass ?? 0].name,
@@ -44,10 +45,15 @@ export function forecastAction(s, target) {
     ring: s.inner
       ? 'Centre · ' + glyphs[s.inner[s.units[0].slot]][0]
       : 'Effet du siège',
-    rune:
-      'Rune · ' +
-      runes[s.core?.id]?.name +
-      (s.partner ? ' + ' + runes[s.partner.id].name : ''),
+    rune: s.k97
+      ? 'Runes · ' +
+        (s.k97.gems || [])
+          .filter((g) => g.on)
+          .map((g) => stones98[g.id][0])
+          .join(' + ')
+      : 'Rune · ' +
+        runes[s.core?.id]?.name +
+        (s.partner ? ' + ' + runes[s.partner.id].name : ''),
     reaction: recipes[action.reaction]?.name,
     fort: 'Siège fortifié',
     armor: 'Armure',

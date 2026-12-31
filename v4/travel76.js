@@ -8,7 +8,12 @@ export const supplies = (w) => w.food ?? 3
 export const land = (c) => c.land || c.terrain
 export const cost76 = (w, id) =>
   ({
-    forest: w.equipped?.charm === 22 || w.k97?.schools[1] === 5 ? 1 : 2,
+    forest:
+      w.equipped?.boots === 22 ||
+      w.equipped?.charm === 22 ||
+      w.k97?.schools[1] === 5
+        ? 1
+        : 2,
     pass: 3,
     marsh: 3,
   })[land(w.cells[id])] || 1

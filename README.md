@@ -4,6 +4,18 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## 9.9.0 · Les souvenirs de Khaatys
+
+**9.8 · Armes et runes.** Ouvrez **Astrolabe → Runes**. Deux logements, six places en réserve et douze pouvoirs. Brumelande vend Braise et Cendre le premier jour, puis deux autres runes chaque matin pour 7 or pièce. Les deux villages partagent le stock. Chaque sanctuaire offre une seule rune au choix et permet un renforcement à 8 puis 14 or. La fusion de deux exemplaires de même rang est gratuite. Au rang II, la première activation du combat vaut 3 et les suivantes 2. Les runes restent interchangeables hors combat. Orme donne Braise à son retour. Chaque troisième victoire contre une élite apporte une rune. Si la réserve est pleine, le butin automatique vaut 7 or.
+
+- Feu et Braise renforcent une frappe. Cendre apporte une garde quand une brûlure accompagne la frappe. Le Fanal rouge ne crée pas de feu. Sa lame donne +2 sur le feu et +1 sur les autres frappes.
+- Marée soigne en mouillant, Cuivre renforce la décharge. Givre protège en affaiblissant une attaque, Faille amplifie la fracture. Ronce renvoie des dégâts absorbés, Sève renforce le soin. Prisme protège sur une dalle adverse, Nuit entame la garde avec l’ombre. Ressort protège au réveil, Pivot augmente la frappe après deux rotations manuelles.
+- Les bottes ont leur propre emplacement. Les Grèves de cuivre donnent 1 de garde après un pas. Après le retour d’Orme, achetez le Fanal à Brumelande pour 22 or. À la forge, choisissez une pièce portée. Chaque rang coûte 8 puis 12 or et ajoute 1 à l’attaque de l’arme, à la première garde de l’armure ou aux PV maximum des bottes et talismans. Les rangs sont perdus à la vente ou au recyclage.
+
+**9.9 · Les souvenirs.** Mort ou victoire sur Janus, le profil reçoit 40 % des XP locales, 10 par région visitée et 40 pour la victoire finale. La carte existante compte quatre zones de surface et la prison. Une retraite volontaire via le guide donne 20 % sans prime. Le retour après défaite à la limite des tours reste possible si le héros a des PV. Ouvrez **Aventure → Souvenirs** pour lire le registre de Lise. Chaque tranche de 100 XP de profil donne un Ringpack. Les coffres gagnés à cette occasion sont prioritaires et donnent trois sorts distincts dont au moins un rare ou supérieur. Doublons de sorts de ces coffres · 5, 12, 30 ou 75 ambres. Fabrication ciblée de sorts · 20, 48, 120 ou 300. La garantie légendaire au huitième et le compteur de tenue tous les trois coffres sont communs. Les coffres classiques restent mixtes.
+
+[Captures mobiles](screenshots/v990). Depuis v4, utilisez le serveur décrit ci-dessous et lancez `FULL=1 RUNES=1 WIDTH=320 SHOTS=../../pics99 node khaatys.mjs` pour jouer depuis une nouvelle vie. `node trials99.mjs` prépare une sauvegarde de test dans un navigateur isolé pour vérifier la forge, la mort à 1 PV, le rechargement du bilan et le coffre. Le registre est local à l’appareil.
+
 ## Version 9.7.0 · Le coffre de Lise
 
 **Aventure** ouvre la maison de Brumelande. Si une ancienne aventure existe, le menu présente les deux voyages et mémorise chacun séparément sur cet appareil. Le profil, les cosmétiques et les sorts connus restent communs. [Captures mobiles](screenshots/v970).

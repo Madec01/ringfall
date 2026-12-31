@@ -150,7 +150,7 @@ export function scenes(w, k) {
       ['armor', 'Renforcer', 'garde'],
     ]) {
       const id = w.equipped[slot]
-      if (!w.forged?.includes(id))
+      if (!w.k97 && !w.forged?.includes(id))
         add(
           slot,
           title + ' · +1 ' + bonus + ' sur la pièce portée · 8 or',

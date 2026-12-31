@@ -1,3 +1,5 @@
+import { survey, gift, grade98 } from './journey98.js'
+import { closeLife } from './memory99.js'
 import { grow, findTile } from './khaatys.js'
 import { opening } from './life93.js'
 import { support } from './company90.js'
@@ -13,6 +15,7 @@ import { earn } from './profile.js'
 export function ashRun(data) {
   const w = data.ashes
   if (w.run) return w.run
+  survey(w)
   const k = w.k97,
     ids = k?.ids || data.sets[data.index].ids
   const f = w.fight,
@@ -33,7 +36,9 @@ export function ashRun(data) {
     armorId: w.equipped.armor,
     weapon: gear.weapon,
     ornaments: { ...w.ornaments },
-    boots: w.equipped.charm === 22,
+    armour98: k ? grade98(w, w.equipped.armor) : 0,
+    boots98: w.equipped.boots,
+    boots: !!w.equipped.boots || w.equipped.charm === 22,
   }
   base.realm = f.realm
   base.tactics = base.alchemy = base.odyssey = true
@@ -94,13 +99,7 @@ export function settleAsh(data, next) {
     w.fight = null
     w.hp = 0
     k.dead = true
-    const xp = Math.floor(k.xp * 0.4)
-    const n = earn(data.profile, xp)
-    w.run.reward =
-      'Cette vie se termine. Le coffre conserve vos souvenirs. +' +
-      xp +
-      ' XP de profil' +
-      (n ? ' · ' + n + ' Ringpack(s)' : '')
+    w.run.reward = closeLife(w, data.profile, 'Défaite')
     return
   }
   const prior = k?.xp
@@ -124,10 +123,13 @@ export function settleAsh(data, next) {
       (findTile(w, id)
         ? 'Dalle trouvée · ' + cards[id].name
         : '+1 cuivre (doublon ou réserve pleine)')
+    if (!boss && points === 20) {
+      k.elites = (k.elites || 0) + 1
+      if (k.elites % 3 === 0)
+        extra += ' · ' + gift(w, (w.seed + k.elites) % 12, 'elite' + k.elites)
+    }
     if (boss) {
-      const xp = Math.floor(k.xp * 0.4) + 40
-      earn(data.profile, xp)
-      extra += ' · +' + xp + ' XP de profil'
+      extra += ' · ' + closeLife(w, data.profile, 'Victoire')
       k.finished = true
     }
   } else if (win) {

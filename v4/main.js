@@ -1,3 +1,6 @@
+import { pins98 } from './journey98.js'
+import { survey } from './journey98.js'
+import { closeLife } from './memory99.js'
 import { home97 } from './home97.js'
 import { shared } from './fusion94.js'
 import { actionTime, introTime, tempo94 } from './tempo94.js'
@@ -264,6 +267,7 @@ function explore() {
       data,
       (k) => {
         data.ashes = newWorld(crypto.getRandomValues(new Uint32Array(1))[0])
+        k.lifeId = crypto.randomUUID?.() || String(data.ashes.seed)
         data.ashes.k97 = k
         save()
         explore()
@@ -274,6 +278,7 @@ function explore() {
     return
   }
   const w = data.ashes
+  survey(w)
   save()
   if (w.run || w.fight) {
     roaming = true
@@ -293,6 +298,7 @@ function explore() {
     menu,
     explore,
     () => {
+      if (w.k97) closeLife(w, data.profile, 'Retraite')
       data.ashes = null
       save()
       explore()
@@ -1008,7 +1014,22 @@ function info(s, next, i, current = null, acted = false, event = null) {
   const guard = v.shield !== u.shield && !current ? ' → ' + v.shield : ''
   const forecast = !current && delta ? ' → ' + v.hp : ''
   return `<button class="unit ${i && target ? 'aimed' : ''}" data-unit="${i}" aria-pressed="${!!target}">
- <span class="who">${i ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name : (s.crystal && s.core ? '<span class="worn79">' + runeSVG(s.core.id, s.core.level) + (s.partner ? runeSVG(s.partner.id, s.partner.level) : '') + '</span> Vous' : '1 · Vous') + (status ? ' · ' + status : '')} ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
+ <span class="who">${
+   i
+     ? (target ? '◆ ' : '') + (i + 1) + ' · ' + u.name
+     : (s.k97?.gems?.some((g) => g.on)
+         ? '<span class="worn79">' +
+           pins98(s.k97)
+             .map((id) => runeSVG(id))
+             .join('') +
+           '</span> Vous'
+         : s.crystal && s.core
+           ? '<span class="worn79">' +
+             runeSVG(s.core.id, s.core.level) +
+             (s.partner ? runeSVG(s.partner.id, s.partner.level) : '') +
+             '</span> Vous'
+           : '1 · Vous') + (status ? ' · ' + status : '')
+ } ${face ? '' : '<strong>' + life.hp + forecast + ' PV</strong>'}${s.fort === u.slot ? '<small class="fort">Fort −3</small>' : ''}</span>
  ${face ? '' : `<span class="life" style="--before:${(life.hp * 100) / u.max}%;--after:${((current || v).hp * 100) / u.max}%"></span>`}
  <span class="what">${!life.hp ? 'Vaincu' : !current && !v.hp && i && !acted ? 'Éliminé avant son action' : !current && s.hunt && next.result === 'Victoire' && i && !acted ? 'Objectif atteint' : (elite ? '<small>' + elite + ' · </small>' : '') + cardLabel(s, id)}${shield || guard ? '<small> ◈ ' + shield + guard + '</small>' : ''}</span>${mod ? '<span class="modifier">' + glyphs[mod][0] + '</span>' : ''}${tip}${power ? '<span class="instinct">' + power + '</span>' : ''}</button>`
 }
@@ -2023,7 +2044,14 @@ function result() {
         s.ash.name +
         ' · ' +
         s.turn +
-        ' tour(s)</p><p>' +
+        (s.turn === 1 ? ' tour' : ' tours') +
+        '</p>' +
+        (closed
+          ? data.ashes.k97.dead
+            ? '<h3>Un coup bref. Deux longs.</h3><p>Dans la maison vide, une page se tourne. Ton nom vient de rejoindre celui de Lise.</p>'
+            : '<h3>La cloche de Brumelande</h3><p>Janus tombe. À travers le cuivre de l’Astrolabe, ta sœur répond enfin. « Je me souviens de toi. »</p>'
+          : '') +
+        '<p>' +
         currentRun().reward +
         '</p><button class="primary" id="toMap">' +
         (closed ? 'Retour au menu' : 'Retour aux Marches') +

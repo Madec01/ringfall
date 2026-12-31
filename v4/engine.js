@@ -1,3 +1,4 @@
+import { apply98 } from './journey98.js'
 import { summon, roadBonus } from './life93.js'
 import { assist, party } from './company90.js'
 import { technique, styleOf } from './techniques.js'
@@ -810,6 +811,7 @@ export function maneuver(s, op) {
         ? { ...s, inner: shiftInner(s.inner, n), points: points - cost }
         : null
     const q = rotate(s, n)
+    if (s.k97) q.turns98 = (s.turns98 || 0) + 1
     if (free97) q.crank97 = true
     if (s.inner && s.splitMode === 'opposite') q.inner = shiftInner(s.inner, -n)
     return { ...q, points: points - cost }
@@ -1047,6 +1049,7 @@ export function resolve(s, targetIndex = 1, trace = null) {
     upcoming = { ...s.upcoming }
   const stones = s.core ? stonesOf(s) : []
   let next = { ...s, units, upcoming, points: 2, rune: null }
+  if (s.k97) next.turns98 = 0
   const perks = s.passives?.length ? triggers(s, next) : null
   const selected =
     targetIndex > 0 && units[targetIndex]?.hp
@@ -1220,6 +1223,9 @@ export function resolve(s, targetIndex = 1, trace = null) {
           parts,
         )
     if (s.partner) c = resonate(s, actor, c, family, parts)
+    if (s.k97 && !actor) {
+      c = apply98(s, next, c, family, parts, units[selected], spell)
+    }
     meter?.('rune', c.value)
     if (s.k97 && !actor && c.kind === 'attack') {
       const cap =

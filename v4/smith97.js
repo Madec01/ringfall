@@ -1,7 +1,8 @@
+import { jewelBox } from './stones98.js'
 import { cards } from './engine.js'
 import { art, atlasArt, modal } from './cards.js'
 import { spells } from './magic.js'
-import { inscription } from './home97.js'
+import { inscription } from './weave95.js'
 import { gates, schools, tier, trade, practice } from './khaatys.js'
 export function smith(w, save) {
   const k = w.k97,
@@ -51,7 +52,7 @@ export function smith(w, save) {
     modal(
       'Astrolabe',
       `<center>Niv. ${k.level} · ${k.xp} / ${gates[k.level + 1] || '★'} XP · ${w.gold} or · ${k.copper} cuivre</center>
- <nav>${['Dalles', 'Sorts', 'Talents'].map((name, m) => btn('tab', m, name, m === tab)).join('')}</nav>
+ <nav>${['Dalles', 'Sorts', 'Talents', 'Runes'].map((name, m) => btn('tab', m, name, m === tab)).join('')}</nav>
  <strong role="status">${note}</strong>` +
         (tab === 0
           ? `<div class="dial97">${ring}<em>${moving ? 'Où placer<br>' + c.name + ' ?' : '3 de vous<br>3 ennemies<br>2 du lieu'}</em></div>
@@ -136,6 +137,7 @@ export function smith(w, save) {
           const { op, value } = b.dataset,
             id = +value
           note = ''
+          if (op === 'tab' && id === 3) return jewelBox(w, save, draw)
           if (op === 'tab') {
             tab = id
             moving = false

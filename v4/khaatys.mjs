@@ -18,6 +18,10 @@ try {
   })
   p.setDefaultTimeout(140000)
   const errors = []
+  p.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('Shader Error'))
+      errors.push(m.text())
+  })
   p.on('pageerror', (e) => {
     errors.push(e.message)
     console.log(e.stack)
@@ -59,6 +63,15 @@ try {
   if (process.env.FULL) {
     await tap('#astro97')
     await snap('astro')
+    if (process.env.RUNES) {
+      await tap('[data-op=tab][data-value="3"]')
+      await snap('marchand')
+      await tap('[data-gem=take][data-i="0"]')
+      await tap('[data-gem=take][data-i="0"]')
+      await tap('[data-gem=wear]')
+      await snap('braise')
+      assert.equal((await read()).ashes.k97.gems[0].on, true)
+    }
     await tap('#close')
     for (const sel of [
       '#march',
@@ -127,6 +140,19 @@ try {
     await p.waitForSelector('#adventure')
     assert.deepEqual((await read()).ashes.k97, end.ashes.k97)
     console.log('Reprise OK')
+    if (process.env.RUNES) {
+      await tap('#adventure')
+      await tap('#toMap')
+      await tap('#guide72')
+      await tap('#again72')
+      await tap('#yes72')
+      await tap('#lives99')
+      await snap('registre')
+      const d = await read()
+      assert.equal(d.ashes, null)
+      assert.equal(Object.keys(d.profile.lives99).length, 1)
+      console.log('Retraite OK')
+    }
   }
   assert.deepEqual(errors, [])
 } finally {

@@ -41,6 +41,7 @@ export const styles = {
     'Soleil',
     'Marteau',
   ],
+  28: ['Fanal rouge', '+2 dégâts de feu, +1 sur les autres frappes', 'Fanal'],
   30: ['Arc', 'Les techniques de tir gagnent 2 dégâts', 'Arc', 'Arc'],
   31: ['Dagues', '+1 dégât contre une cible sans garde', 'Dagues'],
   32: ['Bâton', 'Attaques élémentaires +1', 'Sort'],
@@ -76,6 +77,9 @@ export function technique(s, actor, target, c, family, parts) {
     'Lumière',
   ].includes(family)
   switch (kind) {
+    case 'Fanal':
+      x.value += family === 'Feu' ? 2 : 1
+      break
     case 'Lame':
       if (family === 'Lame') x.value++
       break

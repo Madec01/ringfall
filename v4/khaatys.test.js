@@ -117,7 +117,7 @@ test('Mort · le bilan ne peut pas être versé deux fois', () => {
   settleAsh(d, end)
   settleAsh(d, end)
   assert.ok(d.ashes.k97.dead)
-  assert.equal(d.profile.xp, 39)
+  assert.equal(d.profile.xp, 49)
   assert.equal(d.profile.packs, 1)
 })
 test('144 rencontres de référence · trois lieux, six écoles', () => {
