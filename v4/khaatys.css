@@ -352,3 +352,105 @@
   border-radius: 8px;
   background: #1a121cde;
 }
+.plate10 {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  height: clamp(114px, 24dvh, 230px);
+  background: #201628;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  margin: 6px auto 12px;
+}
+.plate10:before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url(assets/chapters10.png);
+  background-size: 200% 300%;
+  background-position: calc(var(--column) * 100%) calc(var(--row) * 50%);
+  transform: translateY(-3%);
+  z-index: -1;
+}
+.plate10 span {
+  background: linear-gradient(transparent, #0b0714f5);
+  font: clamp(16px, 4.6vw, 23px) cin;
+  color: #ffdf9a;
+  padding: 38px 6px 9px;
+  text-align: center;
+  text-shadow: 0 2px 6px #000;
+}
+.proof10 {
+  display: flex;
+  justify-content: space-evenly;
+  font-size: 16px;
+  gap: 4px;
+  color: #cebfad;
+}
+.proof10 .lit10 {
+  color: #86e7d0;
+}
+.need10 {
+  margin: 8px 0;
+  padding: 8px 2px;
+  border-bottom: 1px solid #73573d;
+  text-align: left;
+}
+.need10 summary {
+  cursor: pointer;
+  color: #f7d598;
+  padding: 6px;
+}
+#overlay.book10 {
+  padding: 10px 14px 14px;
+}
+#overlay.book10 p {
+  font-size: clamp(17px, 2.4dvh, 21px);
+  line-height: 1.18;
+}
+#overlay.book10 button:not(#close) {
+  min-height: 44px;
+  margin: 6px auto;
+}
+#overlay.book10 button.primary small {
+  color: #3a2218;
+}
+#overlay.book10 h2 {
+  margin: 6px auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plate10:before {
+    animation: rise10 1.4s ease-out both;
+  }
+  @keyframes rise10 {
+    from {
+      transform: translateY(-3%) scale(1.055);
+      opacity: 0.65;
+    }
+  }
+}
+@media (max-height: 650px) {
+  #overlay.book10 .plate10 {
+    height: 92px;
+    margin: 3px auto 6px;
+  }
+  #overlay.book10 .plate10::before {
+    top: -12px;
+  }
+  #overlay.book10 h2 {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  #overlay.book10 p {
+    margin: 8px auto;
+  }
+  #overlay.book10 button:not(#close) {
+    margin: 4px auto;
+  }
+  #overlay .proof10 + .need10 summary {
+    font-size: 16px;
+  }
+}

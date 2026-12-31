@@ -1,3 +1,4 @@
+import { signature10 } from './boss10.js'
 import { apply98 } from './journey98.js'
 import { summon, roadBonus } from './life93.js'
 import { assist, party } from './company90.js'
@@ -899,6 +900,24 @@ function reposition(state, notes, events) {
     move(u, step)
     return !!step
   }
+  if (state.ash?.signature && a.hp && !b) {
+    switch (state.ash.signature) {
+      case 'Nérée':
+        if (free(units, (a.slot + 1) & 7)) move(a, 1)
+        return
+      case 'Orion':
+        follow(a, hero, true)
+        return
+      case 'Horloger':
+        move(
+          a,
+          [1, -1].find(
+            (d) => free(units, (a.slot + d) & 7) && ready((a.slot + d) & 7),
+          ),
+        )
+        return
+    }
+  }
   if (units[3]?.hp) {
     const decision = state.tactics === true ? pursuit(state, 3) : null
     if (decision != null) move(units[3], decision)
@@ -1187,6 +1206,14 @@ export function resolve(s, targetIndex = 1, trace = null) {
             : null) ||
           (!actor && spell?.tag) ||
           familyOf(baseCard)
+    if (actor === 1 && s.ash?.signature)
+      c = signature10(
+        s.ash.signature,
+        c,
+        family,
+        distance(user.slot, hero.slot),
+        parts,
+      )
     const lifeBonus = actor ? 0 : roadBonus(s, c, family)
     if (lifeBonus) {
       c = { ...c, value: c.value + lifeBonus }

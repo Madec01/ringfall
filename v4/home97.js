@@ -103,7 +103,7 @@ export function home97(data, start, back, sound) {
                 .map(
                   (l) =>
                     '<section><h3>' +
-                    l.reason +
+                    (l.finale?.title || l.reason) +
                     ' · jour ' +
                     l.day +
                     '</h3>' +
@@ -131,7 +131,15 @@ export function home97(data, start, back, sound) {
                     ' XP de profil · ' +
                     l.packs +
                     (l.packs > 1 ? ' Ringpacks' : ' Ringpack') +
-                    '</b></section>',
+                    '</b>' +
+                    (l.finale
+                      ? '<details><summary>✧ ' +
+                        l.finale.mark +
+                        '</summary>' +
+                        l.finale.text.map((t) => '<p>' + t + '</p>').join('') +
+                        '</details>'
+                      : '') +
+                    '</section>',
                 )
                 .join(''),
             'smith97 stones98',

@@ -1,3 +1,5 @@
+import { tells10 } from './boss10.js'
+import { won10 } from './saga10.js'
 import { survey, gift, grade98 } from './journey98.js'
 import { closeLife } from './memory99.js'
 import { grow, findTile } from './khaatys.js'
@@ -53,6 +55,13 @@ export function ashRun(data) {
         (i === 1 ? f.type : f.ally) === 'goblin' ? 'Gobelin' : 'Squelette'
     u.hp = u.max = i === 2 && !boss ? Math.ceil(f.enemyHp * 0.65) : f.enemyHp
   }
+  if (w.saga && tells10[f.name]) {
+    base.units[1].name = f.name
+    base.ash.signature = f.name
+    base.ash.terrain = [tells10[f.name], base.ash.terrain]
+      .filter(Boolean)
+      .join(' · ')
+  }
   awaken(base)
   if (f.effect?.shield) base.units[1].shield = f.effect.shield
   enchant(base, {
@@ -107,8 +116,18 @@ export function settleAsh(data, next) {
   let extra = ''
   if (win && k) {
     const points = boss ? 35 : battle.ally || battle.level >= 3 ? 20 : 10
-    grow(w, 'fight:' + (battle.site ?? 'patrol' + battle.patrol), points)
-    if (['raven', 'mine', 'throne'].includes(battle.site))
+    const chapter = won10(w, battle)
+    if (chapter) w.run.chapter = battle.site
+    grow(
+      w,
+      'fight:' +
+        (w.saga && boss ? 'Janus' : (battle.site ?? 'patrol' + battle.patrol)),
+      points,
+    )
+    if (
+      (!w.saga || battle.site === 'throne') &&
+      ['raven', 'mine', 'throne'].includes(battle.site)
+    )
       grow(w, 'seal:' + battle.site, 20)
     const s = w.run.start,
       foes = s.ids.filter((id) => s.crystal.origins[id] === 1)
@@ -128,7 +147,10 @@ export function settleAsh(data, next) {
       if (k.elites % 3 === 0)
         extra += ' · ' + gift(w, (w.seed + k.elites) % 12, 'elite' + k.elites)
     }
-    if (boss) {
+    if (chapter) extra += ' · ' + chapter
+    if (boss && w.saga) {
+      w.saga.pending = true
+    } else if (boss) {
       extra += ' · ' + closeLife(w, data.profile, 'Victoire')
       k.finished = true
     }

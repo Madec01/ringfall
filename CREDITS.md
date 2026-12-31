@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 9.9.0.
+Jeu original pour MaDeC Games, version 10.0.0.
+
+## La piste de Lise
+
+Les six illustrations originales de chapitres réunies dans `assets/chapters10.png` ont été créées pour Ringfall avec le générateur d’images d’OpenAI. Les scènes, textes, décisions et épilogues sont écrits pour Khaatys. Les gardiens réemploient les miniatures et animations du jeu.
 
 ## Les souvenirs de Khaatys
 

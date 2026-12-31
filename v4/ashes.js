@@ -1,3 +1,13 @@
+import { tells10 } from './boss10.js'
+import {
+  challenger,
+  lock10,
+  options10,
+  choose10,
+  travel10,
+  storyStart,
+  tasks10,
+} from './saga10.js'
 import { survey } from './journey98.js'
 import { grade98, slot98 } from './journey98.js'
 import { count, victory } from './life93.js'
@@ -763,7 +773,7 @@ function startFight(w, patrol = null) {
         11 + patrol.level * 5,
         patrol.type === 'goblin' ? 1 : 0,
       ]
-    : guards[site.key]
+    : challenger(w, site.key) || guards[site.key]
   w.fight = {
     name,
     type,
@@ -786,9 +796,12 @@ function clear(w, s) {
       : 'Le Prévôt tombe. Sous vos pieds, les mineurs continuent de compter les pièces.'
   if (s.key === 'king') {
     w.victory = true
+    if (w.saga) return ''
     return 'Janus est tombé. Les Marches sont libres !'
   }
-  return seals.includes(s.key) ? 'Sceau obtenu · ' + sealCount(w) + '/3' : ''
+  return !w.saga && seals.includes(s.key)
+    ? 'Sceau obtenu · ' + sealCount(w) + '/3'
+    : ''
 }
 const line = (...parts) => parts.filter(Boolean).join(' · ')
 export function resolveAshes(w, win, hp) {
@@ -828,7 +841,12 @@ export function resolveAshes(w, win, hp) {
   if (w.surface) w.vaultWins = (w.vaultWins || 0) + 1
   if (battle.patrol != null)
     w.enemies = w.enemies.filter((e) => e.id !== battle.patrol)
-  const message = battle.site ? clear(w, keyCell(w, battle.site).site) : ''
+  const message =
+    w.saga && battle.name === 'Horloger'
+      ? 'Les chaînes cèdent.'
+      : battle.site
+        ? clear(w, keyCell(w, battle.site).site)
+        : ''
   const amount =
     5 +
     3 * battle.level +
@@ -884,8 +902,10 @@ const shop = {
   home: [24, 25, 26, 22, 23, 6, 2, 12, 15],
   east: [24, 25, 26, 22, 23, 7, 3, 17, 16, 13, 11],
 }
+const price10 = (w, id) =>
+  items[id].price - (id === 28 && w.saga?.choices.fire === 2 ? 10 : 0)
 function options(w, s) {
-  const actions = scenes(w, s.key)
+  const actions = [...scenes(w, s.key), ...options10(w, s.key)]
   function add(id, label, disabled = false) {
     actions.push({ id, label, disabled })
   }
@@ -906,8 +926,8 @@ function options(w, s) {
         const t = items[id]
         add(
           'buy' + id,
-          t.name + ' · ' + t.price + ' or · ' + t.desc,
-          w.gold < t.price,
+          t.name + ' · ' + price10(w, id) + ' or · ' + t.desc,
+          w.gold < price10(w, id),
         )
       }
     return actions
@@ -918,20 +938,22 @@ function options(w, s) {
     add('pay', 'Payer le grain · 9 or', w.gold < 9)
     add('sacrifice', 'Retenir la roue · −6 PV', w.hp <= 6)
   }
-  if (guards[key]) {
-    const [name, , , hp, , , ally] = guards[key]
-    const locked = key === 'king' && sealCount(w) < 3
+  if (guards[key] || challenger(w, key)) {
+    const [name, , , hp, , , ally] = challenger(w, key) || guards[key]
+    const lock = lock10(w, key)
+    const locked = w.saga ? !!lock : key === 'king' && sealCount(w) < 3
     add(
       'fight',
       locked
-        ? 'Sceaux requis · ' + sealCount(w) + '/3'
+        ? lock || 'Sceaux requis · ' + sealCount(w) + '/3'
         : 'Affronter ' +
             name +
             ' · ' +
             hp +
             ' PV · 1 h' +
             (engagement(w) ? ' · ' + engagement(w).text : '') +
-            (ally ? ' et son allié' : ''),
+            (ally ? ' et son allié' : '') +
+            (w.saga && tells10[name] ? ' · ' + tells10[name] : ''),
       locked,
     )
   }
@@ -951,7 +973,7 @@ function options(w, s) {
     add('coins', 'Prendre 9 or')
     add('dig', 'Creuser plus loin · −5 PV, +20 or', w.hp <= 5)
   }
-  if (key === 'arches') {
+  if (!w.saga && key === 'arches') {
     add('solve', 'Achever la mosaïque · 3 coffres ouverts', chests(w) < 3)
   }
   if (key === 'spire' || key === 'south') {
@@ -1017,8 +1039,24 @@ export function describe(w, id = w.pos) {
   }
 }
 export function act(w, id) {
-  if (typeof id === 'string' && id.startsWith('story-'))
-    return chooseStory(w, id, give, reveal)
+  if (w.saga && typeof id === 'string') {
+    if (id === 'scene10') return ''
+    if (id.startsWith('choose10-'))
+      return choose10(w, w.cells[w.pos].site?.key, +id.slice(9), give)
+    if (id.startsWith('link10-')) {
+      const msg = travel10(w, id)
+      if (msg) {
+        survey(w)
+        reveal(w)
+      }
+      return msg
+    }
+  }
+  if (typeof id === 'string' && id.startsWith('story-')) {
+    const result = chooseStory(w, id, give, reveal)
+    if (result && id === 'story-start') storyStart(w)
+    return result
+  }
   if (!describe(w).actions.some((a) => a.id === id && !a.disabled)) return ''
   const s = w.cells[w.pos].site
   if (id === 'down') {
@@ -1036,7 +1074,7 @@ export function act(w, id) {
   }
   if (id.startsWith('buy')) {
     const n = Number(id.slice(3))
-    w.gold -= items[n].price
+    w.gold -= price10(w, n)
     return give(w, n)
   }
   const message = clear(w, s)
@@ -1100,7 +1138,7 @@ export function quests(w) {
     has(w, 'cache') || w.victories > (w.vaultWins || 0),
   )
   add(
-    'Le premier sceau',
+    w.saga ? 'Le registre du guet' : 'Le premier sceau',
     'Libérez la Tour du Corbeau.',
     'raven',
     has(w, 'raven'),
@@ -1173,11 +1211,28 @@ export function quests(w) {
   else if (w.tale?.end) add('Le dernier sonneur', '', 'home', true)
   if (w.secret)
     add('La fausse quille', 'Fouillez la barque du passeur.', 'boat', !!w.hoard)
+  if (w.saga) {
+    const story = tasks10(w)
+    const secondary = tasks.filter((q) =>
+      [
+        'Le dernier sonneur',
+        'La prison de verre',
+        'La fausse quille',
+        'La guérisseuse',
+      ].includes(q.title),
+    )
+    return [
+      ...story,
+      ...(!w.saga.wins.raven ? tasks.slice(0, 2) : []),
+      ...secondary,
+    ]
+  }
   return tasks
 }
 export function objective(w) {
   const list = quests(w)
   const q =
+    (w.saga && !w.surface && tasks10(w)[0]) ||
     list.find((q) => q.title === 'Le dernier sonneur' && !q.done) ||
     list.find((q) => !q.done)
   return q

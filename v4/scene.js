@@ -272,13 +272,17 @@ export function stage(canvas, opts = {}) {
             !Object.entries(look).some(([k, n]) => k !== 'heroClass' && n))
           ? 'knight'
           : null
-        : u.name === 'Gardien'
+        : ['Morne', 'Bront', 'Vulcain', 'Horloger'].includes(u.name)
           ? 'guardian'
-          : u.name === 'Gobelin'
-            ? 'goblin'
-            : u.name === 'Squelette'
-              ? 'skeleton'
-              : null
+          : ['Nérée', 'Orion'].includes(u.name)
+            ? 'nox'
+            : u.name === 'Gardien'
+              ? 'guardian'
+              : u.name === 'Gobelin'
+                ? 'goblin'
+                : u.name === 'Squelette'
+                  ? 'skeleton'
+                  : null
       const key = modelType
         ? JSON.stringify([
             modelType,

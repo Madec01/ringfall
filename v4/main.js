@@ -1,3 +1,5 @@
+import { beginSaga } from './saga10.js'
+import { finale10, page10 } from './pages10.js'
 import { pins98 } from './journey98.js'
 import { survey } from './journey98.js'
 import { closeLife } from './memory99.js'
@@ -269,6 +271,7 @@ function explore() {
         data.ashes = newWorld(crypto.getRandomValues(new Uint32Array(1))[0])
         k.lifeId = crypto.randomUUID?.() || String(data.ashes.seed)
         data.ashes.k97 = k
+        beginSaga(data.ashes)
         save()
         explore()
       },
@@ -2030,16 +2033,23 @@ function result() {
   const s = currentRun().base
   sound.play(s.result === 'Égalité' ? 'tap' : s.result)
   if (roaming) {
+    if (data.ashes.saga?.pending)
+      return finale10(data.ashes, data.profile, save, () => {
+        data.ashes = null
+        save()
+        menu()
+      })
     const closed = data.ashes.k97?.dead || data.ashes.k97?.finished
     const d = modal(
       s.result,
-      (currentRun().loot89 != null
-        ? '<section class="prize87 ' +
-          (opts.reduced ? 'still' : '') +
-          '">' +
-          lootBadge(travelItems[currentRun().loot89], data.ashes) +
-          '</section>'
-        : '') +
+      (currentRun().chapter ? page10(currentRun().chapter) : '') +
+        (currentRun().loot89 != null && !currentRun().chapter
+          ? '<section class="prize87 ' +
+            (opts.reduced ? 'still' : '') +
+            '">' +
+            lootBadge(travelItems[currentRun().loot89], data.ashes) +
+            '</section>'
+          : '') +
         '<p>' +
         s.ash.name +
         ' · ' +
@@ -2054,7 +2064,11 @@ function result() {
         '<p>' +
         currentRun().reward +
         '</p><button class="primary" id="toMap">' +
-        (closed ? 'Retour au menu' : 'Retour aux Marches') +
+        (closed
+          ? 'Retour au menu'
+          : data.ashes.saga
+            ? 'Reprendre la route'
+            : 'Retour aux Marches') +
         '</button>',
     )
     const go = () => {

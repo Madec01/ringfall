@@ -1,3 +1,4 @@
+import { territory } from './territory10.js'
 import { cards } from './engine.js'
 import { setBoard } from './boards.js'
 import { runeStart } from './runes.js'
@@ -19,6 +20,12 @@ export const hearts = [
 export function locationHeart(w) {
   const c = w.cells[w.pos]
   if (w.surface) return 9
+  if (w.saga)
+    return w.fight?.site
+      ? ({ raven: 0, tomb: 0, mine: 1, bell: 2, ice: 3, arches: 4, king: 5 }[
+          w.fight.site
+        ] ?? territory(w, c))
+      : territory(w, c)
   const fixed = {
     mine: 1,
     raven: 4,

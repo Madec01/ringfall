@@ -113,9 +113,10 @@ export function trade(w, kind, i, j, cards) {
       k.etch[i] === j ||
       (!k.etch[i] &&
         Object.keys(k.etch).length >= (rank >= 3 ? 2 : rank >= 1 ? 1 : 0)) ||
-      !pay(5)
+      (!k.freeEtch && !pay(5))
     )
       return false
+    if (k.freeEtch) k.freeEtch--
     k.etch[i] = j
   } else if (kind === 'melt' && k.stash.includes(i)) {
     k.stash.splice(k.stash.indexOf(i), 1)
@@ -129,9 +130,10 @@ export function trade(w, kind, i, j, cards) {
       (n === 1 &&
         (k.level < 5 ||
           Object.values(k.ink).filter((x) => x === 2).length >= 2)) ||
-      !pay(n ? 9 : 5)
+      (!k.freeInk && !pay(n ? 9 : 5))
     )
       return false
+    if (k.freeInk) k.freeInk--
     k.ink[i] = n + 1
   } else if (
     kind === 'buy' &&

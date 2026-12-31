@@ -1,3 +1,4 @@
+import { available } from './saga10.js'
 import { country } from './land94.js'
 import { support, party, look90, active } from './company90.js'
 import { beacons } from './beacons88.js'
@@ -294,7 +295,7 @@ export function world72(canvas, onHex, opts = {}) {
       const goal = w.goal === c.id
       if (
         !seen.has(c.id) ||
-        (!goal && (!c.site || c.site.done)) ||
+        (!goal && (!c.site || (c.site.done && !available(w, c.site.key)))) ||
         c.id === w.pos
       )
         continue

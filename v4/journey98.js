@@ -1,3 +1,4 @@
+import { territory, realms10 } from './territory10.js'
 // The order is part of the save format. A stone belongs to one life.
 export const stones98 = [
   ['Braise', 'Feu · +@ dégât', 0],
@@ -19,6 +20,7 @@ export const pins98 = (k) =>
   (k?.gems || []).filter((g) => g.on).map((g) => symbol98(g.id))
 export function region(w, c = w.cells[w.pos]) {
   if (w.surface) return 'Prison de verre'
+  if (w.saga) return realms10[territory(w, c || w.cells[w.pos])][0]
   if (c.r <= -4) return 'Cols du Nord'
   if (c.r >= 4) return 'Rives du Sud'
   if (c.q >= 2) return 'Terres de l’Est'

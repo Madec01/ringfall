@@ -101,7 +101,13 @@ export function scenes(w, k) {
     list = []
   const add = (id, label, blocked = false) =>
     list.push({ id: 'story-' + id, label, disabled: blocked })
-  if (k === 'home' && !q) add('start', 'Chercher Orme · Quête facultative')
+  if (k === 'home' && !q)
+    add(
+      'start',
+      w.saga
+        ? 'Montrer le bol · Partir avec Maëlle'
+        : 'Chercher Orme · Quête facultative',
+    )
   if (k === 'cache' && q && !q.route && done(w, k)) {
     add('scout', 'Suivre Ysée · Vue étendue et indice secret · Rôdeurs +1')
     add('arms', 'Vendre les chaînes · +6 or · Guet +1')

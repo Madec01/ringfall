@@ -1,8 +1,25 @@
-# RINGFALL IX · L’anneau partagé
+# RINGFALL X · La piste de Lise
 
 **[Jouer à Ringfall](https://madec01.github.io/ringfall/)** · [Règles et essais](V4.md) · [60 cartes et 14 modèles](v4/catalogue.md) · [Crédits](CREDITS.md)
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
+
+## 10.0.0 · La piste de Lise
+
+Commencez une **nouvelle aventure** et parlez à Maëlle à Brumelande. La Tour du Corbeau ouvre la piste du Caveau des rois. Dans le carnet, touchez un objectif pour préparer le chemin. Les aventures déjà en cours conservent leurs règles. Terminer ou abandonner une vie est définitif.
+
+Les six régions partagent les 217 hexagones et les 30 lieux des Marches. Seize histoires proposent chacune deux décisions à confirmer. Un passage ouvert peut épargner plusieurs heures de marche. Ce que vous confiez aux familles aura aussi des conséquences au Cadran. Retrouvez les pages et les décisions dans le journal.
+
+<details><summary>Les chemins vers Janus et la troisième fin</summary>
+
+- Obtenez le Témoin auprès de Morne, puis le Contrat aux Forges ou au Temple. Trouvez le Passage au Sanctuaire gelé ou à l’Observatoire.
+- L’Horloger puis Janus occupent le Cadran noir. Vous pouvez encore repartir après l’Horloger.
+- Pour présenter les témoignages, ouvrez la vanne du Guet du sud pour deux cuivres. Réunissez deux voix parmi les familles du Temple, la novice et la libraire. Les familles comptent une seule fois, par la Nef ou les deux voies du Contrat.
+- Après Janus, confirmez une des fins disponibles. Le sceau du registre est un souvenir narratif, sans effet sur les statistiques.
+
+</details>
+
+[Captures mobiles](screenshots/v1000). Les portraits de chapitre accompagnent les modèles 3D existants. Lancez `npm test` pour vérifier les branches et les traversées. Avec la version compilée servie sur le port 3970 et Chromium dans /usr/bin, lancez depuis v4 `WIDTH=393 node tests10.mjs`. Deux sauvegardes préparées dans un navigateur isolé permettent de tester la Nef et le dernier duel. La variable URL permet de viser la version publiée.
 
 ## 9.9.0 · Les souvenirs de Khaatys
 

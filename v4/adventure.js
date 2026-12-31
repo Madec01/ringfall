@@ -1,3 +1,5 @@
+import { journal10, dialogue10, plate, evidence } from './pages10.js'
+import { route10, available } from './saga10.js'
 import { jewelBox } from './stones98.js'
 import { region, survey, slot98, gift } from './journey98.js'
 import { remembrance } from './memory99.js'
@@ -204,6 +206,8 @@ export function openWorld(
       hint = 'Explorez le village pour rencontrer Maëlle.'
     if (here && w.surface && w.pos === 0 && !w.keyUsed)
       hint = 'Touchez la cage ou la forge pour comparer.'
+    if (here && available(w, w.cells[id].site?.key))
+      hint = 'Rencontre · ' + available(w, w.cells[id].site.key)[3]
     if (!here) {
       if (!preview)
         hint =
@@ -341,6 +345,10 @@ export function openWorld(
     if (planned.length > 2) map.framePath(planned)
   }
   function track(id) {
+    if (w.saga && !w.surface) {
+      route10(w, id)
+      save()
+    }
     if (id == null) return journal()
     if (id === w.pos) return visit()
     mode = 'Rapide'
@@ -454,16 +462,29 @@ export function openWorld(
       sound.cue('traveller')
     const d = describe(w)
     const quote = d.text.match(/^« (.+?) » — ([^·]+)(.*)$/)
-    const intro = person
-      ? panel(w, person, quote?.[3]?.replace(/^· /, '') || '', opts.reduced)
-      : quote
-        ? '<blockquote class="speech86"><strong>' +
-          quote[2].trim() +
-          '</strong>' +
-          quote[1] +
-          '</blockquote>' +
-          (quote[3] ? '<p>' + quote[3].replace(/^· /, '') + '</p>' : '')
-        : '<p>' + d.text + '</p>'
+    const intro =
+      w.saga?.wins.king && site?.key === 'king'
+        ? plate(5, 'Avant Janus') +
+          '<p>Dernière halte. Après ce duel, tu ne pourras plus retourner en ville.</p>' +
+          evidence(w)
+        : w.saga && site?.key === 'home' && !w.tale
+          ? plate(0, 'Maëlle · Le bol de trop') +
+            '<p>« Ce bol bleu… Je l’ai offert à ta sœur. Pourquoi son nom a-t-il disparu du guet ? Orme réparait la cloche cette nuit. Ysée a vu ses ravisseurs près de la malle. »</p>'
+          : person
+            ? panel(
+                w,
+                person,
+                quote?.[3]?.replace(/^· /, '') || '',
+                opts.reduced,
+              )
+            : quote
+              ? '<blockquote class="speech86"><strong>' +
+                quote[2].trim() +
+                '</strong>' +
+                quote[1] +
+                '</blockquote>' +
+                (quote[3] ? '<p>' + quote[3].replace(/^· /, '') + '</p>' : '')
+              : '<p>' + d.text + '</p>'
     const box = sheet(
       d.title,
       intro +
@@ -543,6 +564,19 @@ export function openWorld(
     box.querySelectorAll('[data-visit]').forEach(
       (b) =>
         (b.onclick = () => {
+          if (b.dataset.visit === 'scene10')
+            return dialogue10(
+              w,
+              (n) => {
+                const msg = act(w, 'choose10-' + n)
+                save()
+                box.close()
+                render()
+                sound.play('card')
+                note(msg)
+              },
+              visit,
+            )
           const before = w.bag.slice()
           let msg = act(w, b.dataset.visit)
           survey(w)
@@ -558,14 +592,20 @@ export function openWorld(
             if (msg && b.dataset.visit.startsWith('story-') && !w.fight)
               grow(w, b.dataset.visit, 15)
           }
-          if (['up', 'down', 'story-tunnel'].includes(b.dataset.visit)) {
+          if (
+            b.dataset.visit.startsWith('link10-') ||
+            ['up', 'down', 'story-tunnel'].includes(b.dataset.visit)
+          ) {
             reset()
             delete w.trip76
           }
           save()
           box.close()
           render()
-          if (['up', 'down', 'story-tunnel'].includes(b.dataset.visit))
+          if (
+            b.dataset.visit.startsWith('link10-') ||
+            ['up', 'down', 'story-tunnel'].includes(b.dataset.visit)
+          )
             map.center()
           if (w.fight) return encounter()
           map.action('interact')
@@ -633,8 +673,9 @@ export function openWorld(
   }
   function journal() {
     const box = sheet(
-      'Journal de route',
-      standing(w) +
+      w.saga && !w.surface ? 'Le carnet de Lise' : 'Journal de route',
+      (w.saga && !w.surface ? journal10(w) : '') +
+        standing(w) +
         (w.hoard
           ? '<p>Galerie du passeur · Barque ↔ Frêne creux · 2 h</p>'
           : '') +
@@ -646,7 +687,9 @@ export function openWorld(
           : '') +
         quests(w)
           .filter(
-            (q) => w.surface || q.done || q.title !== 'La prison de verre',
+            (q) =>
+              w.surface ||
+              (!q.main10 && (q.done || q.title !== 'La prison de verre')),
           )
           .map(
             (q, i) =>
@@ -844,7 +887,9 @@ export function openWorld(
           (w.k97 ? 'Les runes se changent dans Astrolabe → Runes.' : '') +
           ' La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
         rules +
-        '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois sceaux pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
+        '<p>Faites glisser la carte pour explorer. Pincez pour zoomer. Les villages permettent de récupérer vos PV et de vendre votre butin. Équipez-le dans le sac.</p><p>Combattez avec votre roue active et vos sorts. Retrouvez les trois ' +
+        (w.saga ? 'preuves du carnet' : 'sceaux') +
+        ' pour défier Janus. Votre progression est enregistrée automatiquement.</p><button id="again72">Nouvelle aventure</button>',
     )
     $('#again72').onclick = () => {
       sheet(

@@ -61,7 +61,7 @@ export function smith(w, save) {
  <nav>${ready ? btn('move', i, moving ? 'Annuler' : 'Échanger') : btn('melt', i, 'Fondre · +1 cuivre')}${ready && t >= 2 && !k.ids.slice(3, 5).includes(i) ? btn('pin', i, k.preferred === i ? 'Libérer' : 'Garantir') : ''}
  ${n < 2 ? btn('level', i, t < 1 + n * 2 ? 'Renfort niv. ' + (2 + 4 * n) : 'Renfort · ' + (n ? 8 : 4) + ' or + ' + (n + 1) + ' cuivre', t < 1 + n * 2) : ''}</nav>
  <p>Attaque, garde ou soin sur votre dalle +1, sur la leur −1. Même règle pour eux. Le renfort profite aux deux camps.</p>
- ${t ? '<details><summary>Gravure · 5 or</summary>Une gravure par dalle. ' + (t >= 3 ? 2 : 1) + ' en tout. ' + (c.kind === 'attack' ? btn('etch', 'Feu', 'Feu · convertit l’attaque') + btn('etch', 'Faille', 'Faille · brise 2') : '') + btn('etch', 'Refuge', 'Refuge · garde +2') + '</details>' : ''}
+ ${t ? '<details><summary>Gravure · ' + (k.freeEtch ? k.freeEtch + ' gratuite(s)' : '5 or') + '</summary>Une gravure par dalle. ' + (t >= 3 ? 2 : 1) + ' en tout. ' + (c.kind === 'attack' ? btn('etch', 'Feu', 'Feu · convertit l’attaque') + btn('etch', 'Faille', 'Faille · brise 2') : '') + btn('etch', 'Refuge', 'Refuge · garde +2') + '</details>' : ''}
  <h3>Réserve · ${k.stash.length} / 8</h3>${k.stash.map((id) => btn('tile', id, cards[id].name)).join('') || 'Ouvrez des coffres et gagnez des combats.'}
  <h3>Échoppe · 6 or par dalle</h3>${
    [0, 1, 2]
@@ -92,8 +92,12 @@ export function smith(w, save) {
                           r
                             ? k.level < 5
                               ? 'Niv. 5 requis'
-                              : 'Encrer · 9 or'
-                            : 'Encrer · 5 or',
+                              : k.freeInk
+                                ? 'Encre offerte'
+                                : 'Encrer · 9 or'
+                            : k.freeInk
+                              ? 'Encre offerte'
+                              : 'Encrer · 5 or',
                           r && k.level < 5,
                         )
                       : '') +
