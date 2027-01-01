@@ -786,3 +786,68 @@
     top: calc(clamp(62px, 18vw, 75px) + env(safe-area-inset-top));
   }
 }
+#moving12 {
+  display: none;
+}
+#overland.marching #moving12 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: absolute;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 98%;
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #211729f7, #0e0b17f5);
+  border: 1px solid #aa8558;
+  pointer-events: auto;
+  font: 600 16px ale;
+  color: #ffe7bd;
+}
+#overland #moving12 button:not(.primary) {
+  padding: 0 10px;
+  border-radius: 14px;
+  min-height: 44px;
+  background: #423243;
+  font: 600 17px ale;
+}
+#overland #moving12 #stop12 {
+  background: #ffdf9a;
+  color: #271a20;
+}
+#overland.marching :is(.lens72, #track72, .dock72, #note72) {
+  display: none;
+}
+#overlay.road12 #close {
+  display: none;
+}
+#overlay.road12 button:not(#close) {
+  display: block;
+  width: 100%;
+}
+#overlay.road12 button small {
+  color: #8fefdc;
+}
+#overland #paths76:has(#speed12) {
+  display: flex;
+  flex-wrap: wrap;
+}
+#overland #paths76 #speed12 {
+  color: #93e5d8;
+  border-color: #528577;
+  min-width: 60px;
+}
+#overland #paths76:has(button:nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+#overland #paths76:has(button:nth-child(5)) button {
+  grid-column: span 2;
+}
+#overland #paths76:has(button:nth-child(5)) button:nth-child(4) {
+  grid-column: 2/4;
+}

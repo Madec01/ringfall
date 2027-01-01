@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 10.1.1.
+Jeu original pour MaDeC Games, version 10.4.0.
+
+## La vie sur les routes
+
+Les rencontres réutilisent les peintures régionales de Khaatys. Les villageois reprennent les figurines animées du jeu et la diligence reprend la charrette de Cent Saisons 2 créditée ci-dessous. Les effets d’eau et les lucioles sont générés dans [landscape12.js](v4/landscape12.js).
 
 ## Les chemins en fleurs
 

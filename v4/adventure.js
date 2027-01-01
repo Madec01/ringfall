@@ -1,3 +1,4 @@
+import { question, wayJournal } from './travelPanel.js'
 import { explore11, record11 } from './visit11.js'
 import { journal10, dialogue10, plate, evidence } from './pages10.js'
 import { route10, available } from './saga10.js'
@@ -76,6 +77,7 @@ export function openWorld(
   root.innerHTML = `<canvas aria-label="Carte des Marches"></canvas>
  <div class="crest72"><button id="leave72" aria-label="Menu">‹</button><div><span id="region73"></span><small id="day72"></small></div><button id="guide72" aria-label="Guide">?</button></div>
  <button id="track72"></button>
+ <div id="moving12"><span id="pace12" aria-live="polite"></span><button id="paceNext12"></button><button id="stop12">Arrêter</button></div>
  <div class="lens72"><button aria-label="Zoom avant">+</button><button aria-label="Zoom arrière">−</button><button aria-label="Tourner">${icon('tour')}</button><button aria-label="Recentrer">${icon('centre')}</button></div>
  <div id="note72" role="status"></div>
  <div class="dock72"><div id="paths76"></div><div id="place72" aria-live="polite"></div>
@@ -103,6 +105,21 @@ export function openWorld(
     clearTimeout(timer)
     $('#note72').textContent = msg
     timer = setTimeout(() => ($('#note72').textContent = ''), 3500)
+  }
+  const speeds = ['Marche', '×3', 'Instantané']
+  let speed = w.pace12 ?? (opts.fast ? 1 : 0),
+    stop = false
+  const changeSpeed = () => {
+    speed = (speed + 1) % 3
+    w.pace12 = speed
+    save()
+    $('#paceNext12').textContent = speeds[speed]
+    if (!busy) render()
+  }
+  $('#paceNext12').onclick = changeSpeed
+  $('#stop12').onclick = $('#stop12').onpointerdown = () => {
+    stop = true
+    $('#stop12').textContent = 'Arrêt…'
   }
   function render() {
     $('#team90').textContent = party[active(w)]?.name || 'Équipe'
@@ -150,6 +167,14 @@ export function openWorld(
           },
           picking || via != null,
         )
+    }
+    if (!here && preview && !opts.reduced) {
+      const b = document.createElement('button')
+      b.id = 'speed12'
+      b.textContent = speeds[speed]
+      b.setAttribute('aria-label', 'Changer la vitesse · ' + speeds[speed])
+      b.onclick = changeSpeed
+      paths.append(b)
     }
     $('#camp76').textContent =
       (pending(w) > 0 ? 'Camp ↑ · ' : 'Camp · ') +
@@ -237,7 +262,7 @@ export function openWorld(
           route.length +
           ' case' +
           (route.length === 1 ? '' : 's')
-        if (!danger && !preview.halt && stopover != null)
+        if (!danger && !preview.halt && stopover != null && !preview.discovery)
           hint =
             'Visite · ' +
             describe(w, stopover).title +
@@ -251,6 +276,13 @@ export function openWorld(
             (w.overtime && used(w) + preview.hours >= limit(w)
               ? ' · −1 PV après combat'
               : '')
+        if (preview.discovery)
+          hint =
+            'Rencontre en chemin · ' +
+            preview.hours +
+            ' h · ' +
+            route.length +
+            ' cases'
         if (preview.loss) hint += ' · −' + preview.loss + ' PV'
         if (w.surface) hint += ' · ' + preview.hours + ' h'
         if (via != null) hint += ' · via ' + describe(w, via).title
@@ -290,6 +322,8 @@ export function openWorld(
         : preview?.halt
           ? camp
           : reset
+    if (!here && route.length && w.continueTo === selected && !preview.contact)
+      $('#march').textContent = 'Reprendre'
     if (picking) {
       $('#march').textContent = 'Annuler l’étape'
       $('#march').onclick = () => {
@@ -373,28 +407,72 @@ export function openWorld(
     await wait(opts.reduced ? 20 : opts.fast ? 440 : 820)
     exit(battle)
   }
+  function crossroads() {
+    question(w, stats(w).max, (n) => {
+      const msg = act(w, 'road12-' + n)
+      save()
+      render()
+      if (w.fight) return encounter()
+      if (planned.length) map.framePath(planned)
+      else map.center(w.pos)
+      if (msg) note(msg)
+    })
+  }
   async function walk(route) {
-    if (busy) return
+    if (busy || !route.length) return
     busy = true
+    stop = false
+    const target = selected,
+      plannedVisit = stopover,
+      messages = []
+    let cursor = 0,
+      visitStop = false
     root.classList.add('marching')
-    const { taken, msg } = journey74(w, route)
-
-    trail(w, taken)
-    const visitStop = w.pos === stopover
-    if (w.pos !== selected) {
-      w.continueTo = selected
-      w.trip76 = {
-        mode: visitStop ? 'Rapide' : mode,
-        via: taken.includes(via) ? null : via,
-      }
-    } else {
-      delete w.continueTo
-      delete w.trip76
-    }
-    save()
+    $('#stop12').textContent = 'Arrêter'
+    $('#paceNext12').textContent = speeds[speed]
+    $('#paceNext12').hidden = !!opts.reduced
     sound.play('move')
     try {
-      await map.walk(taken, w.seen)
+      while (cursor < route.length && !stop) {
+        const instant = opts.reduced || speed === 2
+        const leg = instant ? route.slice(cursor) : [route[cursor]]
+        $('#pace12').textContent =
+          cursor + 1 + ' / ' + route.length + ' · ' + remaining(w) + ' h'
+        if (!instant) await map.walk(leg, [], speed, cursor + 1 < route.length)
+        const result = journey74(w, leg)
+        if (!result.taken.length) break
+        cursor += result.taken.length
+        trail(w, result.taken)
+        if (result.msg) messages.push(result.msg)
+        if (result.taken.includes(via)) via = null
+        visitStop = w.pos === plannedVisit
+        if (w.pos !== target) {
+          w.continueTo = target
+          w.trip76 = { mode: visitStop ? 'Rapide' : mode, via }
+        } else {
+          delete w.continueTo
+          delete w.trip76
+        }
+        save()
+        if (!instant) {
+          map.progress(w)
+          $('#day72').textContent =
+            'Jour ' +
+            w.day +
+            ' · ' +
+            clock(w) +
+            ' · ' +
+            remaining(w) +
+            ' h libres · ' +
+            w.hp +
+            ' PV'
+          $('#region73').textContent = w.surface
+            ? 'La prison de verre'
+            : (w.k97 ? region(w) : 'Marches') + ' · ' + sky(w).weather
+        }
+        if (w.fight || w.road12?.pending || result.halt || visitStop || instant)
+          break
+      }
     } finally {
       busy = false
       root.classList.remove('marching')
@@ -404,14 +482,28 @@ export function openWorld(
       picking = false
       render()
     }
-    if (w.fight) return encounter()
+    const msg = messages.join(' · ')
+    if (w.fight) {
+      map.center(w.pos)
+      return encounter()
+    }
+    if (w.road12?.pending) {
+      map.center(w.pos)
+      return crossroads()
+    }
+    if (stop && cursor < route.length) {
+      map.center(w.pos)
+      note('Halte · Reprendre pour poursuivre')
+      return
+    }
     if (w.continueTo != null) {
       map.framePath(planned)
       if (visitStop) return visit()
       return camp()
     }
+    map.center(w.pos)
     if (msg) note(msg)
-    else if (active(w) && taken.length > 1 && !describe(w).actions.length) {
+    else if (active(w) && cursor > 1 && !describe(w).actions.length) {
       const id = active(w)
       const lines = {
         maelle: ['Je surveille la route.', 'Le guet connaît ce passage.'],
@@ -423,7 +515,7 @@ export function openWorld(
       }
       note(party[id].name + ' · ' + lines[id][(w.day + w.pos) % 2])
     }
-    if (describe(w).actions.length) visit()
+    if (describe(w).actions.length) visit(msg)
     else if (roadside(w)) stopOnRoad()
   }
   function stopOnRoad() {
@@ -453,7 +545,7 @@ export function openWorld(
         note(result)
       }
   }
-  function visit() {
+  function visit(arrival = '') {
     const site = w.cells[w.pos].site
     const person = speaker(w, site?.key)
     if (person)
@@ -489,6 +581,9 @@ export function openWorld(
     const box = sheet(
       d.title,
       intro +
+        (typeof arrival === 'string' && arrival
+          ? '<small>' + arrival + '</small>'
+          : '') +
         '<p>' +
         w.hp +
         '/' +
@@ -565,6 +660,17 @@ export function openWorld(
     box.querySelectorAll('[data-visit]').forEach(
       (b) =>
         (b.onclick = () => {
+          if (b.dataset.visit === 'coach') {
+            const fare = act(w, 'coach')
+            if (fare) {
+              box.close()
+              reset()
+              save()
+              sound.play('move')
+              note(fare)
+            }
+            return
+          }
           if (b.dataset.visit === 'tour11')
             return explore11(
               w,
@@ -686,7 +792,7 @@ export function openWorld(
   function journal() {
     const box = sheet(
       w.saga && !w.surface ? 'Le carnet de Lise' : 'Journal de route',
-      (w.saga && !w.surface ? journal10(w) + record11(w) : '') +
+      (w.saga && !w.surface ? journal10(w) + wayJournal(w) + record11(w) : '') +
         standing(w) +
         (w.hoard
           ? '<p>Galerie du passeur · Barque ↔ Frêne creux · 2 h</p>'
@@ -895,7 +1001,7 @@ export function openWorld(
             ? 'Une défaite met fin à cette vie.'
             : 'En cas de défaite, vos choix sont conservés.') +
           '</p>'
-        : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route se déclenchent au terme d’un trajet, au plus une fois par jour. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez votre équipement à la forge. ' +
+        : '<p>À Brumelande, choisissez Explorer pour rencontrer Maëlle et descendre dans la prison. Les rencontres de route peuvent interrompre le trajet une fois par jour. Touchez Marche pour changer de vitesse, Arrêter pour finir le pas en cours, puis Reprendre pour continuer. Les mouvements réduits rendent la marche instantanée. Après une première visite à Rochebrune, la diligence relie les villages en 2 h pour 4 or. Lumière et météo changent sans modifier les coûts.</p><p>Le journal affiche votre réputation. Après le retour d’Orme, améliorez votre équipement à la forge. ' +
           (w.k97 ? 'Les runes se changent dans Astrolabe → Runes.' : '') +
           ' La vente retire son amélioration. Un cadeau déjà obtenu rapporte sa valeur de revente.</p>') +
         rules +
@@ -928,4 +1034,5 @@ export function openWorld(
     )
   render()
   if (planned.length) map.framePath(planned)
+  if (w.road12?.pending) crossroads()
 }

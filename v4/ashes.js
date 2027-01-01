@@ -1,3 +1,4 @@
+import { reach, chooseRoad, coach, travelCoach } from './wayfarer.js'
 import { local, silenced } from './districts11.js'
 import { tells10 } from './boss10.js'
 import {
@@ -458,12 +459,18 @@ export function journey74(w, route) {
     taken = []
   const messages = []
   for (const id of route) {
+    if (w.road12?.pending) break
     if (w.fight || !passable(w, id) || !w.cells[w.pos].near.includes(id)) break
     if (travelCost(w, id) > remaining(w)) break
     const message = step(w, id)
     taken.push(id)
     if (w.fight) break
     if (message) messages.push(message)
+    if (w.saga && !w.surface) {
+      const event = reach(w, stats(w).max)
+      if (event) messages.push(event)
+      if (w.road12.pending) break
+    }
   }
   return {
     taken,
@@ -472,7 +479,8 @@ export function journey74(w, route) {
     day: w.day,
     contact: w.fight?.name || null,
     effect: w.fight?.effect?.text || '',
-    halt: !w.fight && taken.length < route.length,
+    ...(w.road12?.pending ? { discovery: true } : {}),
+    halt: !w.road12?.pending && !w.fight && taken.length < route.length,
 
     stop: w.pos,
   }
@@ -921,6 +929,20 @@ function options(w, s) {
         '/3',
     )
   if (s.kind === 'village') {
+    const dest = coach(w)
+    if (dest)
+      add(
+        'coach',
+        'Diligence vers ' +
+          dest.site.name +
+          ' · 4 or · 2 h' +
+          (w.overtime
+            ? ' · nuit −' +
+              Math.max(0, Math.min(2, used(w) + 2 - limit(w))) +
+              ' PV'
+            : ''),
+        w.gold < 4 || remaining(w) < 2 || !!enemy(w, dest.id),
+      )
     if (key === 'home') add('down', 'Descendre · La prison de verre')
     add('rest', 'Auberge · tous les PV et 12 h · 4 or', w.gold < 4)
     add(
@@ -1053,6 +1075,11 @@ export function describe(w, id = w.pos) {
   }
 }
 export function act(w, id) {
+  if (w.road12?.pending)
+    return /^road12-[012]$/.test(id)
+      ? chooseRoad(w, +id.at(-1), stats(w).max, reveal)
+      : ''
+  if (id === 'coach') return travelCoach(w, stats(w).max, reveal, survey)
   if (w.saga && typeof id === 'string') {
     if (id === 'scene10' || id === 'tour11') return ''
     if (id.startsWith('choose10-'))

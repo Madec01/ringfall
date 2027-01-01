@@ -226,7 +226,9 @@ export function country(scene, time, low) {
     )
     for (const side of [-1, 1]) {
       for (const i of [-1, 1]) {
-        const s = horse ? 0 : Math.sin(t * 2.7) * i * side * 0.17
+        const s = horse
+          ? 0.15 * Math.sin(t * 5) * i * side
+          : Math.sin(t * 2.7) * i * side * 0.17
         part(
           2,
           legs,
@@ -312,7 +314,7 @@ export function country(scene, time, low) {
         false,
       )
     if (cart) {
-      const x = cart.x - 0.63,
+      const x = cart.x - 0.63 + 0.18 * Math.sin(t * 0.83),
         y = cart.y + 0.02,
         z = cart.z + 0.59
       part(1, 0x613925, x, y + 0.145, z, 0.48, 0.088, 0.286)

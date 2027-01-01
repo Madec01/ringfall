@@ -208,7 +208,12 @@ export function terrain72(c, fog, cleared = false) {
   if (fog) anim = 3
   else if (river) anim = 2
   else if (c.terrain !== 'vault') anim = 5
-  const border = rim(0, ground, 0, fog ? 1.013 : river ? 1.005 : 0.981)
+  const border = rim(
+    0,
+    ground,
+    0,
+    fog ? 1.013 : river ? 1.005 : c.terrain === 'vault' ? 0.981 : 0.999,
+  )
   for (let i = 0; i < 6; i++) {
     const a = border[i],
       b = border[(i + 1) % 6]
@@ -541,7 +546,7 @@ export function terrain72(c, fog, cleared = false) {
         )
     }
   }
-  const density = forest ? 9 : mount ? 3 : kind ? 2 : rand() < 0.48 ? 2 : 0
+  const density = forest ? 11 : mount ? 3 : kind ? 2 : rand() < 0.48 ? 2 : 0
   if (!mount) {
     for (let i = 0; i < 5; i++) {
       const a = rand() * tau,
@@ -884,6 +889,7 @@ export function paint72(time) {
       clock: time,
       sun: { value: new T.Vector3(1, 1, 1) },
       mist: { value: 0 },
+      planning: { value: 0 },
     },
     side: T.DoubleSide,
     vertexColors: true,
@@ -915,7 +921,7 @@ export function paint72(time) {
   }`,
     fragmentShader: `
   uniform float clock;
-  uniform vec3 sun; uniform float mist;
+  uniform vec3 sun; uniform float mist;uniform float planning;
   float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
   float noise74(vec2 p){
    vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -935,6 +941,7 @@ export function paint72(time) {
      vec2 q=uv*.86+vec2(clock*.042,clock*.015);
      float n=noise74(q)*.6+noise74(q*2.5)*.24+noise74(q*5.2)*.12+noise74(q*13.)*.04;
      col=mix(vec3(.006,.005,.021),vec3(.102,.103,.188),n*n);
+     col+=vec3(.06,.046,.09)*smoothstep(.44,.9,n+noise74(uv*.38-clock*.012)*.26);
    }else if(land.z>1.5&&land.z<2.5){
      vec2 stream=vec2(uv.x-.43*uv.y,uv.y-clock*.36);
      float tide=noise74(stream*3.);
@@ -944,6 +951,13 @@ export function paint72(time) {
      col+=vec3(.12,.27,.25)*smoothstep(.71,.95,ripple)+vec3(.64,.87,.94)*smoothstep(.78,.97,glint);
    }
    if(land.z<2.5||land.z>3.5){
+     if(land.z>4.5&&planning>.5){
+       vec2 size=vec2(1.7320508,3.);
+       vec2 a=mod(uv+size*.5,size)-size*.5,b=mod(uv,size)-size*.5;
+       vec2 v=abs(dot(a,a)<dot(b,b)?a:b);
+       float edge=max(v.x,dot(v,vec2(.5,.8660254)));
+       col+=vec3(.14,.115,.049)*smoothstep(.821,.85,edge);
+     }
      col*=sun;
      if(mist>0.)col=mix(col,vec3(.62,.67,.76),mist*noise74(uv*.72+vec2(clock*.14,clock*.04)));
    }

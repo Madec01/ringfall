@@ -1,3 +1,4 @@
+import { landscape } from './landscape12.js'
 import { available } from './saga10.js'
 import { country } from './land94.js'
 import { support, party, look90, active } from './company90.js'
@@ -81,6 +82,7 @@ export function world72(canvas, onHex, opts = {}) {
   rim.position.set(1, 4, -4)
   scene.add(key, rim)
   const sky = atmosphere(scene, clock, opts, material, key, rim)
+  const vistas = landscape(scene, clock, opts)
   const lamps = beacons(scene, clock)
   const province = country(scene, clock, opts.low)
   const scenery = scenery74(scene, clock, opts.low)
@@ -268,8 +270,10 @@ export function world72(canvas, onHex, opts = {}) {
   let cryptFloor
   function show(state, selected = null, path = []) {
     duelAt = 0
+    if (!flying && initialized) action('idle')
     w = state
     sky.change(w)
+    vistas.show(w)
     lamps.show(w)
     byId = new Map(w.cells.map((c) => [c.id, c]))
     seen = new Set(w.seen)
@@ -364,6 +368,7 @@ export function world72(canvas, onHex, opts = {}) {
         scene.remove(p.root)
         units.delete(id)
       }
+    material.uniforms.planning.value = Number(path.length > 0)
     markRoute(selected, path || [])
     if (!initialized) {
       initialized = true
@@ -420,21 +425,38 @@ export function world72(canvas, onHex, opts = {}) {
     units.get('ally:' + active(w))?.actor?.userData.play(name)
     dirty = true
   }
-  function walk(ids, revealed = []) {
+  function progress(state) {
+    w.pos = state.pos
+    w.spent = state.spent
+    w.hours = state.hours
+    w.steps = state.steps
+    w.seen = state.seen.slice()
+    for (const id of w.seen)
+      if (!seen.has(id)) {
+        seen.add(id)
+        tile(byId.get(id))
+      }
+    sky.change(w)
+    lamps.show(w)
+    scenery.show(tiles)
+    province.update(w, seen, tiles)
+    vistas.show(w)
+    dirty = true
+  }
+  function walk(ids, revealed = [], pace = 0, more = false) {
     if (!ids.length || disposed || flying) return Promise.resolve()
     oldTime = performance.now()
     const player = units.get('hero')
     const points = [player.root.position.clone(), ...ids.map(stand)]
-    if (!w.surface) goalRadius = 6.65
-    const duration = opts.reduced
-      ? 0
-      : Math.min(opts.fast ? 0.15 : 0.39, (opts.fast ? 1.4 : 3.6) / ids.length)
-    action(ids.length > 1 ? 'sprint' : 'walk')
+    if (!w.surface) goalRadius = pace === 1 ? 6.25 : 5.25
+    const duration = opts.reduced ? 0 : pace === 1 ? 0.19 : 0.57
+    action(pace === 1 ? 'sprint' : 'walk')
     heroRing.visible = false
     return new Promise((resolve) => {
       flying = {
         points,
         duration,
+        more,
         resolve,
         t: 0,
         ids,
@@ -470,13 +492,13 @@ export function world72(canvas, onHex, opts = {}) {
     hero.root.position.lerpVectors(a, b, time - i)
     hero.root.position.y += Math.sin(Math.PI * (time - i)) * 0.091
     orient(hero, b.clone().sub(a))
-    desired.copy(hero.root.position)
+    desired.copy(hero.root.position).addScaledVector(b.clone().sub(a), 0.17)
     if (w.surface && goalRadius >= 7.5) desired.set(0.28, 0.11, -2.05)
     if (time === last) {
       hero.slot = p.ids.at(-1)
       heroRing.position.copy(hex(byId.get(hero.slot), 0.03))
       heroRing.visible = true
-      action('idle')
+      if (!p.more) action('idle')
       flying = null
       p.resolve()
     }
@@ -569,6 +591,7 @@ export function world72(canvas, onHex, opts = {}) {
         m.userData.y + 0.047 * Math.sin(clock.value * 2.7 + m.position.x)
     province.tick(camera)
     scenery.tick()
+    vistas.tick(dt)
     renderer.render(scene, camera)
   }
   function pick(e) {
@@ -674,9 +697,20 @@ export function world72(canvas, onHex, opts = {}) {
     sky.dispose()
     lamps.dispose()
     province.dispose()
+    vistas.dispose()
     scenery.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return { show, walk, action, zoom, rotate, center, framePath, destroy }
+  return {
+    show,
+    walk,
+    progress,
+    action,
+    zoom,
+    rotate,
+    center,
+    framePath,
+    destroy,
+  }
 }

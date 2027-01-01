@@ -4,6 +4,16 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## 10.4.0 · La vie sur les routes
+
+Dans **Aventure**, choisissez une destination et touchez **Marche** pour passer à **×3**, puis **Instantané**. En marche animée, **Arrêt** termine le pas en cours. **Reprendre** conserve votre destination. Chaque case franchie est sauvegardée. Le mode mouvements réduits utilise le trajet instantané.
+
+Les aventures de la piste de Lise, y compris celles déjà commencées en V10, peuvent rencontrer 30 scènes de route, dont six combats facultatifs et trois missions suivies dans le journal. Après quatre à sept pas, cherchez une case inexplorée en dehors des lieux. Une seule rencontre de route par jour, sans répétition pendant cette vie. **Passer mon chemin** ne coûte rien. Les anciens voyages conservent leurs règles.
+
+Une fois Rochebrune découverte, choisissez **Explorer** dans un des deux villages pour prendre la diligence. Prévoyez 4 or et 2 h. Le convoi visible sur la carte est décoratif. En qualité normale, la lumière change en chemin, les villageois circulent et les lucioles apparaissent au crépuscule.
+
+[Captures mobiles](screenshots/v1040). Pour reproduire les essais tactiles, servez le contenu de dist sur le port 3984 après `npm run build`. Depuis v4, utilisez `WIDTH=320 FULL=1 REDUCED=1 node travel104.mjs`, `WIDTH=393 STOP=1 node travel104.mjs` ou `COACH=1 REDUCED=1 node travel104.mjs`. Le script utilise une sauvegarde de test dans un navigateur isolé.
+
 ## 10.1.1 · Les chemins en fleurs
 
 Sur la carte, le troupeau broute dans les prés, les canards nagent entre les roseaux et les nénuphars. Buissons de bruyère, troncs, souches, ruches, menhirs et charrettes marquent le paysage. Brumelande a son puits, Rochebrune sa fontaine. Les scènes de quartier reprennent ces éléments, avec des potagers et des bancs fleuris. Les animaux sont décoratifs. Les règles de voyage, les sauvegardes et les quêtes restent inchangées.
