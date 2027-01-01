@@ -1,6 +1,10 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 10.4.0.
+Jeu original pour MaDeC Games, version 10.5.0.
+
+## Le sceau de MaDeC Games
+
+Monogramme et astrolabe animés en SVG et CSS pour Ringfall. L’ouverture reprend les illustrations home.webp et brumelande97.png, le thème depths.mp3, le souffle de vault.mp3 et les prises de foley.mp3 et foley-86.mp3 déjà intégrées au jeu.
 
 ## La vie sur les routes
 

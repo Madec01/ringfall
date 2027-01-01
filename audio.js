@@ -76,7 +76,7 @@ export function audio(opt, prefix = '') {
   }
   function wanted() {
     if (intensity) return battle
-    if (location === 'depths') return 'depths'
+    if (location === 'depths' || location === 'studio') return 'depths'
     return location === 'overland' ? 'travel' : ''
   }
   // Fade out and release the old location, including its decoded PCM.
@@ -482,7 +482,26 @@ export function audio(opt, prefix = '') {
       arrange()
     }
   }
+  function prelude() {
+    if (!window.AudioContext) return
+    location = 'studio'
+    init()
+    const chime = () => {
+      if (ctx.state !== 'running') return
+      ctx.removeEventListener('statechange', chime)
+      if (location !== 'studio') return
+      cue('map')
+      setTimeout(() => {
+        if (location !== 'studio') return
+        hit(19.45, 1.52, 0.55, 0.88)
+        hit(4.23, 0.35, 0.72, 1.1, 0.42)
+      }, 790)
+    }
+    ctx.addEventListener('statechange', chime)
+    chime()
+  }
   return {
+    prelude,
     place,
     cue,
     film,

@@ -9,28 +9,59 @@
     <meta name="theme-color" content="#100e17" />
     <link rel="icon" href="assets/192.png" />
     <link rel="manifest" href="game.webmanifest" />
-    <title>Ringfall VIII · L’anneau partagé</title>
+    <title>Ringfall X · Les anneaux du destin</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="game.js"></script>
   </head>
   <body>
-    <main id="menu">
+    <button id="prologue" type="button" aria-label="Ouverture de Ringfall">
+      <span class="dawn"></span>
+      <span class="studio">
+        <svg viewBox="-110 -110 220 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="alloy" x2="0.35" y2="1">
+              <stop stop-color="#ae6338"/><stop offset=".36" stop-color="#fff5c3"/><stop offset=".64" stop-color="#df9e53"/><stop offset="1" stop-color="#804420"/>
+            </linearGradient>
+            <g id="point"><path d="M0 -105 L5 -87 0 -75 -5 -87Z" fill="url(#alloy)"/><circle cy="-69" r="1.7" fill="#abfff2"/></g>
+          </defs>
+          <g stroke="url(#alloy)" fill="none">
+            <g class="orbit"><circle r="88" stroke-width="2"/><circle r="94" stroke-dasharray="1 5.1523" stroke-width="5"/>
+             <use href="#point"/><use href="#point" transform="rotate(45)"/><use href="#point" transform="rotate(90)"/><use href="#point" transform="rotate(135)"/><use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(225)"/><use href="#point" transform="rotate(270)"/><use href="#point" transform="rotate(315)"/>
+            </g>
+            <g class="dial"><circle r="77"/><circle r="73" stroke-width="2" stroke-dasharray="49 8.334"/><path d="M0 -87 87 0 0 87 -87 0Z" opacity=".55"/></g>
+          </g>
+          <path class="sigil" fill="url(#alloy)" d="M-51 36 -39 31 -39 -37 -48 -45 -26 -45 0 8 26 -45 48 -45 39 -37 39 31 51 36 18 36 26 31 26 -24 0 30 -31 -27 -31 31 -21 36Z"/>
+          <path class="spark" fill="#aefff9" d="M0 -58 8 -38 0 -15 -8 -38Z M0 37 5 45 0 54 -5 45Z"/>
+        </svg>
+        <span>MaDeC</span><small>Games</small>
+      </span>
+      <span class="openingTitle">Ringfall<small>Les anneaux du destin</small></span>
+      <span class="loading">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="prepare">Le jeu se prépare…</span>
+        <small id="phase" role="status">Ouverture de Khaatys</small>
+      </span>
+    </button>
+    <main id="menu" inert>
       <nav>
         <button id="installHome" data-install>Installer</button>
         <button id="daily">Défi du jour</button>
         <button id="prefs" class="prefs" aria-label="Réglages"></button>
       </nav>
       <section id="portal">
-        <h1>Ringfall <span>VIII</span></h1>
-        <div class="subtitle">L’anneau partagé</div>
+        <h1>Ringfall</h1>
+        <div class="subtitle">Les anneaux du destin</div>
         <div id="home86">
           <button id="firstFight">Premiers pas · Duel guidé <span>›</span></button>
           <button class="gate86" id="adventure">Aventure</button>
           <button class="gate86" id="combat86">Combat<small>Duel, campagne ou expédition</small></button>
           <button class="primary" id="resume" hidden>Reprendre</button>
           <div class="shelf86">
-            <button id="vault">Collection</button><button id="edit">Atelier</button><button id="book">Grimoire</button>
-            <button id="runeMenu">Runes</button><button id="fieldGuide">Codex</button><button id="labMenu">Laboratoire</button>
+            <button id="vault">Collection</button><button id="edit">Atelier</button>
+            <button id="more105" aria-expanded="false" aria-controls="extras105">Plus <span>⌄</span></button>
+          </div>
+          <div class="shelf86" id="extras105" hidden>
+            <button id="book">Grimoire</button><button id="runeMenu">Runes</button><button id="fieldGuide">Codex</button><button id="labMenu">Laboratoire</button>
           </div>
         </div>
         <div id="arena86" hidden>

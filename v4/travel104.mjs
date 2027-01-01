@@ -63,6 +63,7 @@ try {
   )
   async function resume() {
     await p.reload()
+    await p.tap('#prologue.ready')
     await tap('#adventure')
     await p.waitForSelector('#march')
   }

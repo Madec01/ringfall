@@ -1,0 +1,313 @@
+#prologue {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #173639,
+    #0e0e19 43%,
+    #05050b 85%
+  );
+  color: #ffe4ae;
+  font: 20px ale;
+  touch-action: manipulation;
+  cursor: default;
+}
+#prologue:active {
+  transform: none;
+  filter: none;
+}
+#prologue .dawn {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.65s;
+  background:
+    linear-gradient(
+      #070714f7 0%,
+      #0908129c 26%,
+      transparent 48%,
+      #07091760 62%,
+      #070713 94%
+    ),
+    url(assets/home.webp) 70% 50% / cover;
+}
+.studio,
+.openingTitle,
+.loading {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.studio {
+  top: 48%;
+  transform: translateY(-50%);
+  transition: opacity 0.4s;
+}
+.studio svg {
+  width: min(59vw, 33dvh, 295px);
+  overflow: visible;
+  animation: cast105 0.9s both;
+}
+.orbit,
+.dial {
+  transform-origin: 0 0;
+  animation: lock105 1.65s cubic-bezier(0.15, 0.55, 0.2, 1.08) both;
+}
+.dial {
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.8, -0.08, 0.85, 0.45);
+}
+.sigil,
+.studio span,
+.studio small {
+  animation: cast105 0.92s 0.45s both;
+}
+.spark {
+  filter: drop-shadow(0 0 6px #41fffc);
+  animation: cast105 0.4s 1.26s both;
+}
+.studio span,
+.openingTitle {
+  font: clamp(34px, min(13vw, 8dvh), 72px)/1.15 cin;
+  letter-spacing: 0.085em;
+  text-indent: 0.085em;
+  text-transform: uppercase;
+  background: linear-gradient(#ffe49c, #fff6dc 36%, #c68745 76%, #ffda91);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 4px #000);
+}
+.studio span {
+  margin-top: 3dvh;
+}
+.studio small,
+.openingTitle small {
+  color: #efd8ab;
+  font: clamp(12px, 3.8vw, 16px) cin;
+  letter-spacing: 0.48em;
+  text-indent: 0.48em;
+  text-transform: uppercase;
+}
+.studio small:before,
+.studio small:after {
+  content: '';
+  display: inline-block;
+  width: 36px;
+  border-top: 1px solid #c0894d;
+  vertical-align: middle;
+  margin: 0 12px;
+}
+.openingTitle,
+.loading {
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+.openingTitle {
+  top: max(11%, env(safe-area-inset-top));
+}
+.openingTitle small {
+  letter-spacing: 0.21em;
+  text-indent: 0.21em;
+  margin-top: 6px;
+}
+.loading {
+  bottom: max(10%, env(safe-area-inset-bottom));
+  gap: 10px;
+  padding: 0 10px;
+}
+#phase {
+  font: 17px ale;
+  color: #c2d5da;
+  min-height: 1.2em;
+}
+#prepare {
+  font: clamp(16px, 4.7vw, 23px) cin;
+  text-shadow: 0 1px 5px #000;
+}
+.spinner {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #e6bd7659;
+  border-top-color: #ffe9b0;
+  border-radius: 50%;
+  animation: turn105 1.3s linear infinite;
+  margin-bottom: 7px;
+}
+.spinner:after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: #a5fff2;
+  box-shadow: 0 0 14px #4deade;
+  transform: rotate(45deg);
+}
+#prologue.preparing .studio {
+  opacity: 0;
+}
+#prologue.preparing :is(.dawn, .openingTitle, .loading) {
+  opacity: 1;
+}
+#prologue.ready {
+  cursor: pointer;
+}
+.ready .spinner {
+  border-color: transparent;
+  animation: none;
+}
+.ready .spinner:after {
+  animation: beat105 1.6s ease-in-out infinite alternate;
+}
+#prologue.reduced * {
+  animation: none;
+  transition: none;
+}
+#prologue.reduced:not(.ready) .spinner {
+  animation: beat105 1s ease-in-out infinite alternate;
+}
+@keyframes lock105 {
+  from {
+    transform: rotate(-173deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+@keyframes cast105 {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: scale(0.84);
+  }
+}
+@keyframes turn105 {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes beat105 {
+  to {
+    opacity: 0.48;
+  }
+}
+#menu {
+  background:
+    linear-gradient(#080611b3, #0e0a13a3 27%, #09081193 40%, #090810 97%),
+    url(assets/brumelande97.png) center 52% / cover;
+}
+#menu nav #installHome,
+#menu nav #daily,
+#menu nav .prefs {
+  border: none;
+  background: none;
+  color: #f1ddba;
+  font: 17px ale;
+  padding: 8px;
+}
+#menu nav .prefs {
+  margin-left: auto;
+}
+#menu nav #installHome:not([hidden]) ~ .prefs {
+  margin-left: 0;
+}
+#menu #portal h1 {
+  letter-spacing: 0.08em;
+  font-size: min(12vw, 7.3dvh, 59px);
+}
+#menu #portal .subtitle {
+  letter-spacing: 0.18em;
+  margin-bottom: clamp(16px, 7dvh, 86px);
+}
+#menu #portal .gate86 {
+  height: clamp(85px, 15dvh, 144px);
+  border-radius: 6px;
+  border-color: #c49c687a;
+  box-shadow: 0 5px 20px #0006;
+}
+#portal .gate86:before,
+#portal .gate86:after {
+  inset: 0;
+  border-radius: 5px;
+}
+#portal .gate86:after {
+  background: linear-gradient(
+    90deg,
+    #120e18 2%,
+    #100d17f2 30%,
+    #100e19aa 55%,
+    transparent 90%
+  );
+}
+#portal .gate86 small {
+  color: #e4d7c1;
+}
+#menu #portal #firstFight {
+  background: none;
+  color: #ffdc97;
+  font: 18px ale;
+}
+#portal .shelf86 button {
+  border: 0;
+  background: none;
+  font-size: 18px;
+}
+#portal #extras105 {
+  grid-template-columns: repeat(2, 1fr);
+  margin: 0;
+  padding: 0;
+}
+#more105 span {
+  color: #9fe0d4;
+}
+#more105[aria-expanded='true'] span {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+@media (max-height: 710px) {
+  #menu #portal .subtitle {
+    margin-bottom: 1vh;
+  }
+  #menu #portal .gate86 {
+    height: 15dvh;
+  }
+}
+#portal #adventure:before {
+  background-position: 149% 46%;
+  background-size: 78% auto;
+  mask-image: linear-gradient(90deg, transparent 34%, black 68%);
+}
+#portal #combat86:before {
+  mask-image: linear-gradient(90deg, transparent 22%, black 60%);
+}
+#portal .gate86 small {
+  text-wrap: balance;
+}
+@media (max-height: 710px) {
+  #menu #portal {
+    margin-top: 4dvh;
+  }
+  #menu #portal .subtitle {
+    margin-bottom: 4dvh;
+  }
+  #home86 {
+    gap: 1.55dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #prologue * {
+    animation: none;
+    transition: none;
+  }
+}

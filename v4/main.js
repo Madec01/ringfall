@@ -47,7 +47,7 @@ import { daily } from './daily.js'
 import {
   applicationSettings,
   install,
-  startUpdates,
+
   atMenu,
 } from '../application.js'
 import { tools, jewel, draft, seats } from './tactics.js'
@@ -2154,5 +2154,12 @@ function result() {
 btn('#installHome', () => install(modal))
 profile(data)
 save()
-startUpdates()
+import { welcome } from './prologue.js'
+btn('#more105',()=>{
+ const extras=$('#extras105')
+ extras.hidden=!extras.hidden
+ $('#more105').setAttribute('aria-expanded',!extras.hidden)
+ if(!extras.hidden) extras.scrollIntoView({block:'nearest'})
+})
 menu()
+welcome(sound,opts)

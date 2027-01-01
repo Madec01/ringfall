@@ -19,7 +19,26 @@ let message = '',
   installedHere = false
 const version = RINGFALL_VERSION
 
+let report,
+  installing = false
 function paint() {
+  report?.(
+    pending || downloading || !!checking,
+    pending || installing
+      ? 'Installation de la mise à jour…'
+      : downloading
+        ? navigator.serviceWorker.controller
+          ? 'Téléchargement de la mise à jour…'
+          : 'Téléchargement du jeu hors connexion…'
+        : checking
+          ? 'Recherche de mises à jour…'
+          : !navigator.onLine
+            ? 'Mode hors connexion'
+            : /impossible|interrompu/.test(message)
+              ? 'Mise à jour indisponible · Version ' + version
+              : 'Jeu à jour · ' + version,
+  )
+
   const status = $('#updateState')
   if (status)
     status.textContent = pending
@@ -82,6 +101,11 @@ export async function install(modal) {
 function reload() {
   if (reloading) return
   reloading = true
+  if ($('#prologue')) {
+    try {
+      sessionStorage.setItem('rf.update', Date.now())
+    } catch {}
+  }
   location.reload()
 }
 export function atMenu() {
@@ -109,6 +133,8 @@ function watch(worker) {
   downloading = true
   paint()
   const change = () => {
+    installing = ['installed', 'activating'].includes(worker.state)
+    paint()
     if (worker.state === 'redundant' || worker.state === 'activated') {
       downloading = false
       message =
@@ -148,7 +174,7 @@ async function check(manual = false) {
       )
       watch(registration.installing)
     }
-    if (!registration.installing) {
+    if (!registration.installing && !downloading) {
       await registration.update()
       message = manual
         ? 'Ringfall est à jour.'
@@ -166,8 +192,9 @@ async function check(manual = false) {
     paint()
   }
 }
-export function startUpdates() {
-  if (!supported) return
+export function startUpdates(notify) {
+  if (!supported) return notify?.(false, 'Version locale · ' + version)
+  report = notify
   let controlled = !!navigator.serviceWorker.controller
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (controlled) {

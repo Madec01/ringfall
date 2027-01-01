@@ -4,6 +4,12 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## 10.5.0 · Le sceau de MaDeC Games
+
+Le sceau animé précède la préparation du jeu. L’anneau tourne pendant la vérification des mises à jour et l’installation hors ligne. Une fois le cristal allumé, touchez l’écran pour entrer. Si le navigateur bloque le son, touchez le sceau pour activer l’ambiance. Les réglages de volume et de mouvements réduits sont respectés. Après 30 secondes sur un réseau lent, vous pouvez entrer avec la version disponible pendant que la vérification continue.
+
+**Plus** regroupe le grimoire, les runes, le codex et le laboratoire. [Captures mobiles](screenshots/v1050). Après `npm run build`, utilisez `node pwa.test.mjs` pour tester les mises à jour et le mode hors connexion. Pour vérifier l’ouverture, servez dist sur le port 3985 et lancez `WIDTH=393 node welcome.mjs`.
+
 ## 10.4.0 · La vie sur les routes
 
 Dans **Aventure**, choisissez une destination et touchez **Marche** pour passer à **×3**, puis **Instantané**. En marche animée, **Arrêt** termine le pas en cours. **Reprendre** conserve votre destination. Chaque case franchie est sauvegardée. Le mode mouvements réduits utilise le trajet instantané.
