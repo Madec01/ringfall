@@ -4,6 +4,12 @@
 
 Un jeu tactique en français de MaDeC Games. Placez deux techniques favorites dans l’Atelier. En combat, l’anneau réunit trois techniques de chaque camp et deux du lieu. Chaque combattant utilise la dalle devant lui avec son arme. Vous pouvez tourner la roue ou déplacer votre figurine pour deux points de manœuvre par tour.
 
+## 10.1.1 · Les chemins en fleurs
+
+Sur la carte, le troupeau broute dans les prés, les canards nagent entre les roseaux et les nénuphars. Buissons de bruyère, troncs, souches, ruches, menhirs et charrettes marquent le paysage. Brumelande a son puits, Rochebrune sa fontaine. Les scènes de quartier reprennent ces éléments, avec des potagers et des bancs fleuris. Les animaux sont décoratifs. Les règles de voyage, les sauvegardes et les quêtes restent inchangées.
+
+[Captures mobiles](screenshots/v1011). Pour vérifier la carte et une visite depuis deux positions préparées, lancez `WIDTH=320 node countryside.mjs` depuis v4 avec la version compilée servie sur le port 3982. Les modèles et leur provenance figurent dans [les crédits](CREDITS.md).
+
 ## 10.1.0 · Les feux du guet
 
 À Brumelande ou à Rochebrune, choisissez **Explorer** puis **Parcourir les quartiers**. Au Caveau des rois et au Temple des noyés, cherchez **Explorer les salles**. Ces détours sont disponibles dans les aventures de la piste de Lise, y compris les vies commencées sous la 10.0. Les anciens voyages gardent leurs règles.

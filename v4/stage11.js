@@ -1,3 +1,4 @@
+import { canopy } from './land94.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { actor72 } from './actors72.js'
@@ -63,8 +64,14 @@ export function stage(canvas, loc, w, reduced, pins) {
   const library = models74(),
     mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide })
   materials.push(mat)
+  const crowns = new Map()
   function prop(name, x, z, s, angle = 0) {
-    const m = new T.Mesh(library[name], mat)
+    if (name.startsWith('Bois35') && !crowns.has(name)) {
+      const g = canopy(library[name], name === 'Bois35Meleze')
+      crowns.set(name, g)
+      geometries.push(g)
+    }
+    const m = new T.Mesh(crowns.get(name) || library[name], mat)
     m.position.set(x, 0, z)
     m.scale.setScalar(s)
     m.rotation.y = angle
@@ -97,6 +104,16 @@ export function stage(canvas, loc, w, reduced, pins) {
   } else {
     for (let i = -4; i <= 4; i++)
       prop(i % 2 ? 'Tour' : 'Bois35Meleze', i * 1.9, -6, 7 + Math.abs(i % 3), i)
+    prop(warm ? 'Fontaine' : 'Puits', 0, -3.39, 3.8, 0.24)
+    prop('Banc310', -2.27, -1.28, 5, 0.31)
+    prop('Jardin', 2.45, -1.18, 5, -0.19)
+    prop('Charrette36', -2.72, 1.45, 3.75, 0.27)
+    prop('Cagette36', 2.83, 1.67, 4, 0.27)
+    prop('Tonneaux310', 2.34, 1.32, 4.4, 0.15)
+    for (const dir of [-1, 1]) {
+      prop('Bouquet3', dir * 1.78, -2.16, 4.5, 0.4)
+      prop('Bouquet1', dir * 2.26, 2.24, 3.7, 0.1)
+    }
     prop(warm ? 'Tour' : 'Auberge', 0, -4.5, 6.6)
     for (const sign of [-1, 1]) {
       prop(warm ? 'Colombages' : 'Pecheur', sign * 3.1, -2.55, 7, -sign * 0.45)

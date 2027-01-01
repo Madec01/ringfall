@@ -774,3 +774,15 @@
   bottom: auto;
   font-size: 16px;
 }
+/* Reserve two lines when a long region name shares the header with weather. */
+#overland .crest72 {
+  line-height: 1.08;
+}
+#overland .crest72 > div {
+  min-width: 0;
+}
+@media (max-width: 500px) {
+  #overland #track72 {
+    top: calc(clamp(62px, 18vw, 75px) + env(safe-area-inset-top));
+  }
+}

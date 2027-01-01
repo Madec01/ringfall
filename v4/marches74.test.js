@@ -243,3 +243,33 @@ test('Une visite, une étape imposée et une heure par combat, sans double factu
   resolveAshes(w, true, 18)
   assert.equal(elapsed(w), h + 1)
 })
+
+test('Berges de Khaatys · faune déterministe, ponts dégagés et géométries finies', () => {
+  const w = newWorld(21),
+    lib = models74()
+  const found = new Set()
+  for (const c of w.cells) {
+    const tile = terrain72({ ...c, banks: [0, Math.PI] }, false)
+    for (const p of tile.userData.props) {
+      found.add(p.name)
+      if (c.terrain === 'bridge') assert.notEqual(p.name, 'Canard')
+      assert.ok([p.x, p.y, p.z, p.angle, p.size].every(Number.isFinite))
+    }
+    tile.dispose()
+  }
+  for (const name of [
+    'Mouton',
+    'Canard',
+    'Nenuphar37',
+    'Massette37',
+    'Charrette36',
+    'Grotte37',
+    'Puits',
+    'Fontaine',
+    'Ruche37',
+  ]) {
+    assert.ok(found.has(name), name)
+    for (const a of Object.values(lib[name].attributes))
+      assert.ok(a.array.every(Number.isFinite), name)
+  }
+})

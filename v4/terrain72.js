@@ -368,6 +368,29 @@ export function terrain72(c, fog, cleared = false) {
     })
   }
   if (river) {
+    if (c.terrain === 'water') {
+      if (c.id % 4 === 0 || c.id % 4 === 1) {
+        prop('Canard', -0.17, 0.04, 0.122, 0, 0xffffff, true)
+        if (c.id % 2) prop('Canard', 0.14, 0.29, 0.076, 0, 0xffffff, true)
+      }
+      if (c.banks?.length) {
+        const a = c.banks[c.id % c.banks.length]
+        prop('Massette37', 0.64 * cos(a), 0.64 * sin(a), 1.48, a)
+        if (c.id % 3 !== 0) {
+          const theta = a + (c.id % 2 ? 0.72 : -0.65)
+          prop(
+            'Nenuphar37',
+            0.49 * cos(theta),
+            0.49 * sin(theta),
+            1.22 + 0.16 * (c.id % 4),
+            a,
+            0xffffff,
+            true,
+          )
+          props.at(-1).y = ground + 0.014
+        }
+      }
+    }
     // Foam and reeds along the landward edges, never across a water seam.
     for (const angle of c.banks || []) {
       const dx = cos(angle),
@@ -574,6 +597,54 @@ export function terrain72(c, fog, cleared = false) {
       i === 2 || i === 4,
     )
   }
+  // A second, stable distribution leaves the original terrain seed intact.
+  if (!kind && !mount) {
+    const variant = c.id % 5
+    if (forest) {
+      prop(
+        c.id % 2 ? 'Tronc35' : 'Souche35',
+        0.37,
+        0.37,
+        1.05,
+        -0.4,
+        0xffffff,
+        true,
+      )
+      prop('Bruyere35', -0.31, 0.42, 1.6, 0.6, 0xffffff, true)
+    } else if (c.land === 'marsh') {
+      prop('Massette37', 0.45, -0.22, 1.65, 0)
+      prop('Massette37', -0.38, 0.34, 1.24, 0.52, 0xffffff, true)
+    } else {
+      const theta = c.id * 2.39996,
+        tint = [0xfffbea, 0xffcb21, 0xff5265, 0xa690ff, 0x689bff][variant]
+      prop(
+        'Bouquet0',
+        0.57 * cos(theta),
+        0.57 * sin(theta),
+        1.5,
+        theta,
+        tint,
+        true,
+      )
+      prop(
+        'Bouquet0',
+        0.69 * cos(theta + 0.29),
+        0.69 * sin(theta + 0.29),
+        1.05,
+        0.8,
+        tint,
+        true,
+      )
+      if (!c.land && c.id % 7 !== 0 && variant === 0) {
+        prop('Mouton', -0.47, -0.15, 0.137, 2.4)
+        prop('Mouton', 0.41, 0.35, 0.11, -1.7, 0xffffff, true)
+        prop('Mouton', 0.56, -0.1, 0.089, 0.42, 0xffffff, true)
+      } else if (!c.land && variant === 1 && c.id % 3 === 0) {
+        prop('Ruche37', 0.5, -0.06, 1.25, -0.6)
+        prop('Bouquet0', 0.46, 0.25, 1.6, 0.3, 0xffcb21, true)
+      }
+    }
+  }
   if (!kind) return build()
   const roof = pick([0x99392a, 0x29667d, 0x963029])
   function flag(x, z, h, col) {
@@ -657,6 +728,14 @@ export function terrain72(c, fog, cleared = false) {
       prop('Ailes', 0, -0.021, 1.53, 0)
       props.at(-1).y = y + 0.92
     } else {
+      prop(
+        c.site.key === 'home' ? 'Puits' : 'Fontaine',
+        0.337,
+        0.335,
+        1.17,
+        -0.37,
+      )
+      prop('Jardin', -0.307, 0.29, 1.15, 0.4, 0xffffff, true)
       tower(-0.04, -0.49, 0.203, 0.93)
       box(-0.43, y + 0.53, -0.32, 0.104, 0.43, 0.105, 0x775345)
       box(-0.43, y + 0.96, -0.32, 0.135, 0.042, 0.132, 0x553b32)
@@ -740,6 +819,8 @@ export function terrain72(c, fog, cleared = false) {
     cyl(0, y + 0.34, z, 0.025, 0.27, m, 6, 0.193)
     cyl(0, y + 0.61, z, 0.193, 0.31, m, 6, 0.014)
   } else if (kind === 'camp') {
+    prop('Charrette36', 0.35, 0.4, 1.26, -0.1)
+    prop('Botte36', -0.38, 0.37, 1.25, 0.4, 0xffffff, true)
     for (let j of [-1, 1])
       box(j * 0.31, y, -0.24, 0.42, 0.49, 0.59, 0xa54a28, 0.01, 1)
     for (let j = 0; j < 7; j++)
@@ -756,6 +837,7 @@ export function terrain72(c, fog, cleared = false) {
         0,
       )
   } else if (kind === 'ruin') {
+    prop('Menhir37', -0.59, -0.14, 0.85, 0.3)
     prop('Ruines', 0.29, 0.17, 0.98, -0.31)
     for (let i of [-1, 1]) {
       cyl(0.265 * i, y, z, 0.139, 0.733, stone, 7, 0.099)
@@ -764,6 +846,10 @@ export function terrain72(c, fog, cleared = false) {
     box(0, y + 0.786, z, 0.838, 0.16, 0.31, stone)
     gem(0, y + 0.866, z + 0.172, 0.069, cleared ? edge : gold)
     rock(-0.38, y, 0.15, 0.18, 0.247, edge)
+  } else if (kind === 'cave') {
+    prop('Grotte37', 0, -0.17, 1.1, 0)
+    prop('Bruyere35', -0.53, 0.31, 1.34, 0.3)
+    glow(0.22, y + 0.18, 0.16)
   } else {
     rock(0, y, -0.21, 0.704, 0.85, 0x65555d)
     for (let i = 0; i < 16; i++) {

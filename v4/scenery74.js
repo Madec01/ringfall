@@ -26,6 +26,24 @@ export function scenery74(scene, time, low) {
  `,
       )
   }
+  // Local movement stays within the animal's own hex, even at the fog boundary.
+  const flock = mat.clone()
+  flock.onBeforeCompile = (shader) => {
+    shader.uniforms.grazingTime = time
+    shader.vertexShader =
+      'uniform float grazingTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      float phase=grazingTime*1.35+instanceMatrix[3].x*4.2+instanceMatrix[3].z;
+      float nod=smoothstep(.5,.99,sin(phase));
+      float neck=smoothstep(.59,1.04,position.x)*smoothstep(.72,1.18,position.y);
+      transformed.y-=nod*neck*.86;
+      transformed.x+=nod*neck*.12;
+    `,
+      )
+  }
+  let ducks = []
   const crowns = new Map()
   let last
   return {
@@ -40,6 +58,7 @@ export function scenery74(scene, time, low) {
           if (!batches.has(item.name)) batches.set(item.name, [])
           batches.get(item.name).push(item)
         }
+      ducks = batches.get('Canard') || []
       for (const group of groups.values()) group.visible = false
       for (const [name, batch] of batches) {
         let g = groups.get(name)
@@ -52,7 +71,11 @@ export function scenery74(scene, time, low) {
             crowns.set(name, canopy(library[name], name === 'Bois35Meleze'))
           g = new T.InstancedMesh(
             crowns.get(name) || library[name],
-            name.startsWith('Bois35') ? foliage : mat,
+            name.startsWith('Bois35')
+              ? foliage
+              : name === 'Mouton'
+                ? flock
+                : mat,
             Math.max(8, batch.length * 2),
           )
           scene.add(g)
@@ -73,6 +96,27 @@ export function scenery74(scene, time, low) {
       }
     },
     tick() {
+      if (ducks.length) {
+        const g = groups.get('Canard')
+        ducks.forEach(({ x, y, z, size }, i) => {
+          const a = time.value * 0.67 + Math.floor(x) * 0.27
+          dummy.position.set(
+            x + 0.28 * Math.sin(a),
+            y + 0.009 * Math.sin(a * 6),
+            z + 0.15 * Math.cos(a),
+          )
+          dummy.rotation.set(
+            0,
+            Math.atan2(0.15 * Math.sin(a), 0.28 * Math.cos(a)),
+            0.038 * Math.sin(a * 5),
+          )
+          dummy.scale.setScalar(size)
+          dummy.updateMatrix()
+          g.setMatrixAt(i, dummy.matrix)
+        })
+        g.instanceMatrix.needsUpdate = true
+      }
+
       const wings = groups.get('Ailes')
       if (wings?.visible) {
         wings.getMatrixAt(0, dummy.matrix)
@@ -86,6 +130,7 @@ export function scenery74(scene, time, low) {
     dispose() {
       for (const g of groups.values()) g.dispose()
       for (const g of crowns.values()) g.dispose()
+      flock.dispose()
       foliage.dispose()
       mat.dispose()
     },

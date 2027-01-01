@@ -1,6 +1,12 @@
 # RINGFALL · Les anneaux du destin
 
-Jeu original pour MaDeC Games, version 10.1.0.
+Jeu original pour MaDeC Games, version 10.1.1.
+
+## Les chemins en fleurs
+
+Les générateurs de [countryside.js](v4/countryside.js) sont adaptés de [Cent Saisons 2, src/main.js, révision 8f01250](https://github.com/Madec01/cent-saisons-2/blob/8f01250ca6048a469685e35f86d62c7d86a86705/src/main.js). Bouquets, sous-bois, plantes aquatiques, ruches, grottes, menhirs, charrettes, mobilier et potagers proviennent de la bibliothèque procédurale. Les moutons et canards reprennent les formes de la fonction spawn, regroupées par espèce pour Ringfall. Animations et placement adaptés à la carte hexagonale de Khaatys.
+
+Copyright (c) 2026 Feux de Brume contributors. [Licence MIT intégrale](assets/cent-saisons.txt).
 
 ## Les feux du guet
 

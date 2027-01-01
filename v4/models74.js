@@ -1,5 +1,6 @@
 // Adapted from Madec01/cent-saisons-2 @ 8f01250, src/main.js (MIT).
 // Copyright (c) 2026 Feux de Brume contributors. See assets/cent-saisons.txt.
+import { countryside } from './countryside.js'
 import * as T from 'three'
 const { cos, sin, floor, min, max, PI } = Math
 let library
@@ -31,8 +32,9 @@ export function models74() {
     brick = 'ad4030',
     glass = '243d45',
     honey = 'ffb935'
-  function model(name, fn) {
+  function model(name, fn, imported = false) {
     if (
+      !imported &&
       ![
         'Moulin',
         'Ailes',
@@ -751,5 +753,6 @@ export function models74() {
     }
     b(oak, 0, 0, 0.01, 0.082, 0.082, 0.095)
   })
+  countryside((name, fn) => model(name, fn, true), rnd, timber35, oak)
   return (library = lib)
 }
